@@ -1,0 +1,16 @@
+{
+  "autoSearchEnabled": false,
+  "intervalMinutes": 30,
+  "lastAutoScanAt": "2026-12-12T08:13:27.805Z",
+  "nextAutoScanAt": null,
+  "lastScanFoundCount": 15,
+  "isAutoScanning": false,
+  "queue": [],
+  "processing": false,
+  "currentTitle": null,
+  "batchTotal": 0,
+  "batchCompleted": 0,
+  "batchFailed": 0,
+  "totalAutoPublished": 0,
+  "recentPublished": []
+}

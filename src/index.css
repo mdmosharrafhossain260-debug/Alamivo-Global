@@ -1,0 +1,115 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-serif: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  html[lang^="bn"] {
+    --font-serif: "Noto Serif Bengali", "Fraunces", Georgia, serif;
+    --font-sans: "Noto Sans Bengali", "Hind Siliguri", system-ui, sans-serif;
+    --font-mono: "Noto Sans Bengali", "JetBrains Mono", ui-monospace, monospace;
+  }
+
+  html[lang^="hi"] {
+    --font-serif: "Noto Serif Devanagari", "Fraunces", Georgia, serif;
+    --font-sans: "Noto Sans Devanagari", "Plus Jakarta Sans", system-ui, sans-serif;
+    --font-mono: "Noto Sans Devanagari", "JetBrains Mono", ui-monospace, monospace;
+  }
+
+  html[lang^="ar"] {
+    --font-serif: "Amiri", "Fraunces", Georgia, serif;
+    --font-sans: "Cairo", "Plus Jakarta Sans", system-ui, sans-serif;
+    --font-mono: "Cairo", "JetBrains Mono", ui-monospace, monospace;
+  }
+
+  html[lang^="ur"] {
+    --font-serif: "Noto Nastaliq Urdu", "Amiri", Georgia, serif;
+    --font-sans: "Noto Nastaliq Urdu", "Cairo", system-ui, sans-serif;
+    --font-mono: "Cairo", "Noto Nastaliq Urdu", ui-monospace, monospace;
+    line-height: 1.85;
+  }
+
+  html[lang^="zh"] {
+    --font-serif: "Noto Serif SC", "Fraunces", serif;
+    --font-sans: "Noto Sans SC", "Plus Jakarta Sans", system-ui, sans-serif;
+    --font-mono: "Noto Sans SC", "JetBrains Mono", ui-monospace, monospace;
+  }
+
+  html[lang^="ja"] {
+    --font-serif: "Shippori Mincho", "Fraunces", serif;
+    --font-sans: "Noto Sans JP", "Plus Jakarta Sans", system-ui, sans-serif;
+    --font-mono: "Noto Sans JP", "JetBrains Mono", ui-monospace, monospace;
+  }
+
+  html[lang^="ko"] {
+    --font-serif: "Noto Serif KR", "Fraunces", serif;
+    --font-sans: "Noto Sans KR", "Plus Jakarta Sans", system-ui, sans-serif;
+    --font-mono: "Noto Sans KR", "JetBrains Mono", ui-monospace, monospace;
+  }
+
+  html[lang^="ru"] {
+    --font-serif: "Playfair Display", Georgia, serif;
+    --font-sans: "PT Sans", "Plus Jakarta Sans", system-ui, sans-serif;
+    --font-mono: "PT Sans", "JetBrains Mono", ui-monospace, monospace;
+  }
+
+  html[lang^="es"],
+  html[lang^="fr"],
+  html[lang^="pt"],
+  html[lang^="de"],
+  html[lang^="it"],
+  html[lang^="tr"] {
+    --font-serif: "Fraunces", "Playfair Display", Georgia, serif;
+    --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  }
+}
+
+@keyframes marqueeScroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: inline-flex;
+  padding-right: 2rem;
+  animation-name: marqueeScroll;
+  animation-duration: 38s;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media print {
+  .print\:hidden {
+    display: none !important;
+  }
+}

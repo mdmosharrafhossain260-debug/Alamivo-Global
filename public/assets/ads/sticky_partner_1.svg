@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 728 90" fill="none">
+  <rect width="728" height="90" rx="6" fill="#0F172A"/>
+  <rect x="1" y="1" width="726" height="88" rx="5" stroke="#334155" stroke-width="1"/>
+  <text x="28" y="38" font-family="Georgia, serif" font-weight="700" font-size="22" fill="#F8FAFC">ALAMIVO Global Business Brief</text>
+  <text x="28" y="62" font-family="sans-serif" font-size="13" fill="#CBD5E1">Independent analysis on Wall Street, London, and emerging Asian supply chains.</text>
+  <rect x="576" y="25" width="128" height="40" rx="4" fill="#881337"/>
+  <text x="640" y="50" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="13" fill="#FFFFFF">Explore Desk</text>
+</svg>

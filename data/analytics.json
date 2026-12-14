@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 2,
+  "totalViews": 0,
+  "totalVisitors": 0,
+  "adImpressions": 0,
+  "adClicks": 0,
+  "deviceCounts": {
+    "mobile": 0,
+    "desktop": 0,
+    "tablet": 0
+  },
+  "devices": {
+    "mobile": 0,
+    "desktop": 0,
+    "tablet": 0
+  },
+  "countries": [],
+  "referrers": [],
+  "events": []
+}

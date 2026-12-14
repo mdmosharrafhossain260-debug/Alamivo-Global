@@ -1,0 +1,6 @@
+{
+  "name": "ALAMIVO",
+  "description": "ALAMIVO — Independent global digital journalism, breaking news, finance, technology, interactive broadsheet e-paper, and full newsroom CMS.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,373 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'mdmosharrafhossain260@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidArticle(data) {
+      return data.keys().hasAll(['id', 'title', 'slug', 'content', 'categoryId', 'categoryName', 'authorName', 'status', 'publishedAt'])
+        && data.keys().hasOnly([
+          'id', 'title', 'slug', 'excerpt', 'content', 'categoryId', 'categoryName',
+          'subCategoryId', 'authorId', 'authorName', 'authorDesignation',
+          'featuredImage', 'imageCaption', 'imageAlt', 'imageTitle', 'imagePhotographer', 'videoUrl',
+          'status', 'approvalStatus', 'scheduledAt', 'newsScope', 'editionLang', 'targetCountry', 'canonicalOverride',
+          'isBreaking', 'isFeatured', 'isTrending', 'viewCount',
+          'readingTimeMinutes', 'tags', 'publishedAt', 'updatedAt',
+          'seoTitle', 'seoDescription', 'focusKeyword', 'geoPlacename', 'geoRegion',
+          'sourceName', 'sourceUrl', 'sourceCountry', 'sourceCountryCode',
+          'rawSourceTitle', 'sourceImageUrl', 'affiliateId'
+        ])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 240
+        && data.slug is string && data.slug.size() >= 3 && data.slug.size() <= 240
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 60000
+        && data.categoryId is string && data.categoryId.size() >= 1 && data.categoryId.size() <= 64
+        && data.categoryName is string && data.categoryName.size() >= 1 && data.categoryName.size() <= 64
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120
+        && data.status in ['published', 'draft', 'scheduled']
+        && data.publishedAt is string && data.publishedAt.size() <= 64
+        && (!('excerpt' in data) || (data.excerpt is string && data.excerpt.size() <= 600))
+        && (!('subCategoryId' in data) || (data.subCategoryId is string && data.subCategoryId.size() <= 64))
+        && (!('authorId' in data) || (data.authorId is string && data.authorId.size() <= 128))
+        && (!('authorDesignation' in data) || (data.authorDesignation is string && data.authorDesignation.size() <= 120))
+        && (!('featuredImage' in data) || (data.featuredImage is string && data.featuredImage.size() <= 2000))
+        && (!('imageCaption' in data) || (data.imageCaption is string && data.imageCaption.size() <= 300))
+        && (!('imageAlt' in data) || (data.imageAlt is string && data.imageAlt.size() <= 300))
+        && (!('imageTitle' in data) || (data.imageTitle is string && data.imageTitle.size() <= 240))
+        && (!('imagePhotographer' in data) || (data.imagePhotographer is string && data.imagePhotographer.size() <= 120))
+        && (!('videoUrl' in data) || (data.videoUrl is string && data.videoUrl.size() <= 2000))
+        && (!('approvalStatus' in data) || data.approvalStatus in ['approved', 'pending_review', 'rejected'])
+        && (!('scheduledAt' in data) || (data.scheduledAt is string && data.scheduledAt.size() <= 64))
+        && (!('newsScope' in data) || data.newsScope in ['international', 'regional'])
+        && (!('editionLang' in data) || (data.editionLang is string && data.editionLang.size() <= 16))
+        && (!('targetCountry' in data) || (data.targetCountry is string && data.targetCountry.size() <= 100))
+        && (!('canonicalOverride' in data) || (data.canonicalOverride is string && data.canonicalOverride.size() <= 2000))
+        && (!('isBreaking' in data) || data.isBreaking is bool)
+        && (!('isFeatured' in data) || data.isFeatured is bool)
+        && (!('isTrending' in data) || data.isTrending is bool)
+        && (!('viewCount' in data) || (data.viewCount is number && data.viewCount >= 0))
+        && (!('readingTimeMinutes' in data) || (data.readingTimeMinutes is number && data.readingTimeMinutes >= 1))
+        && (!('tags' in data) || (data.tags is list && data.tags.size() <= 15 && (data.tags.size() == 0 || data.tags[0] is string)))
+        && (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64))
+        && (!('seoTitle' in data) || (data.seoTitle is string && data.seoTitle.size() <= 260))
+        && (!('seoDescription' in data) || (data.seoDescription is string && data.seoDescription.size() <= 400))
+        && (!('focusKeyword' in data) || (data.focusKeyword is string && data.focusKeyword.size() <= 120))
+        && (!('geoPlacename' in data) || (data.geoPlacename is string && data.geoPlacename.size() <= 120))
+        && (!('geoRegion' in data) || (data.geoRegion is string && data.geoRegion.size() <= 64))
+        && (!('sourceName' in data) || (data.sourceName is string && data.sourceName.size() <= 120))
+        && (!('sourceUrl' in data) || (data.sourceUrl is string && data.sourceUrl.size() <= 2000))
+        && (!('sourceCountry' in data) || (data.sourceCountry is string && data.sourceCountry.size() <= 100))
+        && (!('sourceCountryCode' in data) || (data.sourceCountryCode is string && data.sourceCountryCode.size() <= 16))
+        && (!('rawSourceTitle' in data) || (data.rawSourceTitle is string && data.rawSourceTitle.size() <= 240))
+        && (!('sourceImageUrl' in data) || (data.sourceImageUrl is string && data.sourceImageUrl.size() <= 2000))
+        && (!('affiliateId' in data) || (data.affiliateId is string && data.affiliateId.size() <= 128));
+    }
+
+    function isValidBreakingNews(data) {
+      return data.keys().hasAll(['id', 'title', 'priority', 'isActive', 'createdAt'])
+        && data.keys().hasOnly(['id', 'title', 'articleId', 'articleSlug', 'priority', 'isActive', 'isPinned', 'startTime', 'createdAt', 'expiresAt'])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 240
+        && data.priority is number
+        && data.isActive is bool
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && (!('articleId' in data) || (data.articleId is string && data.articleId.size() <= 128))
+        && (!('articleSlug' in data) || (data.articleSlug is string && data.articleSlug.size() <= 240))
+        && (!('isPinned' in data) || data.isPinned is bool)
+        && (!('startTime' in data) || (data.startTime is string && data.startTime.size() <= 64))
+        && (!('expiresAt' in data) || (data.expiresAt is string && data.expiresAt.size() <= 64));
+    }
+
+    function isValidComment(data) {
+      return data.keys().hasAll(['id', 'articleId', 'authorUid', 'authorName', 'content', 'status', 'createdAt'])
+        && data.keys().hasOnly(['id', 'articleId', 'articleTitle', 'authorUid', 'authorName', 'content', 'status', 'createdAt'])
+        && isValidId(data.id)
+        && data.articleId is string && data.articleId.size() >= 1 && data.articleId.size() <= 128
+        && (!('articleTitle' in data) || (data.articleTitle is string && data.articleTitle.size() <= 240))
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.content is string && data.content.size() >= 2 && data.content.size() <= 2000
+        && data.status in ['approved', 'pending', 'rejected']
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['id', 'name', 'slug', 'order', 'isActive'])
+        && data.keys().hasOnly(['id', 'name', 'slug', 'order', 'color', 'isActive', 'description', 'subCategories'])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 80
+        && data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 80
+        && data.order is number
+        && data.isActive is bool
+        && (!('color' in data) || (data.color is string && data.color.size() <= 32))
+        && (!('description' in data) || (data.description is string && data.description.size() <= 400))
+        && (!('subCategories' in data) || (data.subCategories is list && data.subCategories.size() <= 20));
+    }
+
+    function isValidAdSlot(data) {
+      return data.keys().hasAll(['id', 'name', 'position', 'isEnabled', 'adType'])
+        && data.keys().hasOnly(['id', 'name', 'position', 'isEnabled', 'adType', 'priority', 'adText', 'imageUrl', 'videoUrl', 'targetUrl'])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.position is string && data.position.size() >= 1 && data.position.size() <= 80
+        && data.isEnabled is bool
+        && data.adType in ['banner', 'video', 'notification']
+        && (!('priority' in data) || data.priority is number)
+        && (!('adText' in data) || (data.adText is string && data.adText.size() <= 400))
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 1000))
+        && (!('videoUrl' in data) || (data.videoUrl is string && data.videoUrl.size() <= 1000))
+        && (!('targetUrl' in data) || (data.targetUrl is string && data.targetUrl.size() <= 1000));
+    }
+
+    function isValidSection(data) {
+      return data.keys().hasAll(['id', 'title', 'type', 'postCount', 'order', 'isEnabled'])
+        && data.keys().hasOnly(['id', 'title', 'type', 'categoryId', 'postCount', 'order', 'isEnabled', 'adEnabled', 'adSlotId', 'adTitle'])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.type is string && data.type.size() >= 1 && data.type.size() <= 64
+        && data.postCount is number
+        && data.order is number
+        && data.isEnabled is bool
+        && (!('categoryId' in data) || (data.categoryId is string && data.categoryId.size() <= 64))
+        && (!('adEnabled' in data) || data.adEnabled is bool)
+        && (!('adSlotId' in data) || (data.adSlotId is string && data.adSlotId.size() <= 64))
+        && (!('adTitle' in data) || (data.adTitle is string && data.adTitle.size() <= 160));
+    }
+
+    function isValidReporter(data) {
+      return data.keys().hasAll(['id', 'name', 'designation', 'isActive'])
+        && data.keys().hasOnly(['id', 'name', 'designation', 'beat', 'photoUrl', 'bio', 'username', 'role', 'hasPassword', 'isActive', 'updatedAt'])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.designation is string && data.designation.size() >= 2 && data.designation.size() <= 120
+        && data.isActive is bool
+        && (!('beat' in data) || (data.beat is string && data.beat.size() <= 120))
+        && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 1000))
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 800))
+        && (!('username' in data) || (data.username is string && data.username.size() <= 80))
+        && (!('role' in data) || (data.role is string && data.role.size() <= 64))
+        && (!('hasPassword' in data) || data.hasPassword is bool)
+        && (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    function isValidAffiliate(data) {
+      return data.keys().hasAll(['id', 'title', 'productUrl', 'isActive'])
+        && data.keys().hasOnly(['id', 'title', 'platform', 'productUrl', 'imageUrl', 'badgeText', 'priceText', 'ctaText', 'customShareTitle', 'customShareBody', 'targetCategories', 'isActive', 'clicks'])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 200
+        && data.productUrl is string && data.productUrl.size() >= 1 && data.productUrl.size() <= 1000
+        && data.isActive is bool
+        && (!('platform' in data) || (data.platform is string && data.platform.size() <= 80))
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 1000))
+        && (!('badgeText' in data) || (data.badgeText is string && data.badgeText.size() <= 64))
+        && (!('priceText' in data) || (data.priceText is string && data.priceText.size() <= 64))
+        && (!('ctaText' in data) || (data.ctaText is string && data.ctaText.size() <= 64))
+        && (!('customShareTitle' in data) || (data.customShareTitle is string && data.customShareTitle.size() <= 200))
+        && (!('customShareBody' in data) || (data.customShareBody is string && data.customShareBody.size() <= 600))
+        && (!('targetCategories' in data) || (data.targetCategories is list && data.targetCategories.size() <= 20 && (data.targetCategories.size() == 0 || data.targetCategories[0] is string)))
+        && (!('clicks' in data) || (data.clicks is number && data.clicks >= 0));
+    }
+
+    function isValidSeoSubmission(data) {
+      return data.keys().hasAll(['id', 'channel', 'url', 'mode', 'submittedAt'])
+        && data.keys().hasOnly(['id', 'channel', 'url', 'articleTitle', 'mode', 'status', 'submittedAt'])
+        && isValidId(data.id)
+        && data.channel is string && data.channel.size() <= 80
+        && data.url is string && data.url.size() <= 1000
+        && data.mode in ['auto', 'manual']
+        && data.submittedAt is string && data.submittedAt.size() <= 64
+        && (!('articleTitle' in data) || (data.articleTitle is string && data.articleTitle.size() <= 240))
+        && (!('status' in data) || (data.status is string && data.status.size() <= 64));
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['id', 'action', 'target', 'actor', 'createdAt'])
+        && data.keys().hasOnly(['id', 'action', 'target', 'details', 'actor', 'createdAt'])
+        && isValidId(data.id)
+        && data.action is string && data.action.size() <= 120
+        && data.target is string && data.target.size() <= 200
+        && data.actor is string && data.actor.size() <= 160
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && (!('details' in data) || (data.details is string && data.details.size() <= 500));
+    }
+
+    function isValidPortalSettings(data) {
+      return data.keys().hasAll(['siteName'])
+        && data.keys().hasOnly([
+          'siteName', 'siteTagline', 'siteDescription', 'primaryColor', 'allAdsEnabled', 'showAffiliates',
+          'epaperPrice', 'epaperEdition', 'epaperVolume', 'epaperIssue', 'headerNoticeText',
+          'contactEmail', 'contactPhone', 'officeAddress', 'editorName', 'publisherName',
+          'autoSeoSubmit', 'googleNewsEnabled', 'gscVerificationTag', 'bingVerificationTag', 'yandexVerificationTag',
+          'adsensePublisherId', 'adsenseAutoAds', 'sitemapUrl', 'robotsTxtExtra',
+          'aiAutoPublishEnabled', 'aiApprovalRequired',
+          'facebookUrl', 'xUrl', 'instagramUrl', 'youtubeUrl', 'tiktokUrl', 'linkedinUrl',
+          'redditUrl', 'threadsUrl', 'blueskyUrl', 'snapchatUrl', 'pinterestUrl',
+          'whatsappChannelUrl', 'telegramUrl'
+        ])
+        && data.siteName is string && data.siteName.size() >= 1 && data.siteName.size() <= 80
+        && (!('showAffiliates' in data) || data.showAffiliates is bool)
+        && (!('bingVerificationTag' in data) || (data.bingVerificationTag is string && data.bingVerificationTag.size() <= 200))
+        && (!('yandexVerificationTag' in data) || (data.yandexVerificationTag is string && data.yandexVerificationTag.size() <= 200))
+        && (!('adsensePublisherId' in data) || (data.adsensePublisherId is string && data.adsensePublisherId.size() <= 120))
+        && (!('adsenseAutoAds' in data) || data.adsenseAutoAds is bool)
+        && (!('robotsTxtExtra' in data) || (data.robotsTxtExtra is string && data.robotsTxtExtra.size() <= 4000))
+        && (!('aiAutoPublishEnabled' in data) || data.aiAutoPublishEnabled is bool)
+        && (!('aiApprovalRequired' in data) || data.aiApprovalRequired is bool);
+    }
+
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll(['uid'])
+        && data.keys().hasOnly(['uid', 'displayName', 'bookmarks', 'updatedAt'])
+        && data.uid == uid
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120))
+        && (!('bookmarks' in data) || (data.bookmarks is list && data.bookmarks.size() <= 100 && (data.bookmarks.size() == 0 || data.bookmarks[0] is string)))
+        && (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    // --- Collection Match Rules ---
+    match /test/connection {
+      allow get: if true;
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    match /articles/{articleId} {
+      allow get: if isValidId(articleId) && ((existing().status == 'published' && (!('approvalStatus' in existing()) || existing().approvalStatus == 'approved')) || isAdmin());
+      allow list: if (existing().status == 'published' && (!('approvalStatus' in existing()) || existing().approvalStatus == 'approved')) || isAdmin();
+      allow create: if isValidId(articleId) && isValidArticle(incoming()) && isAdmin() && incoming().id == articleId;
+      allow update: if isValidId(articleId) && isValidArticle(incoming()) && isAdmin() && incoming().id == existing().id;
+      allow delete: if isValidId(articleId) && isAdmin();
+    }
+
+    match /breaking_news/{alertId} {
+      allow get: if isValidId(alertId) && (existing().isActive == true || isAdmin());
+      allow list: if existing().isActive == true || isAdmin();
+      allow create: if isValidId(alertId) && isValidBreakingNews(incoming()) && isAdmin() && incoming().id == alertId;
+      allow update: if isValidId(alertId) && isValidBreakingNews(incoming()) && isAdmin() && incoming().id == existing().id;
+      allow delete: if isValidId(alertId) && isAdmin();
+    }
+
+    match /comments/{commentId} {
+      allow get: if isValidId(commentId) && (existing().status == 'approved' || isOwner(existing().authorUid) || isAdmin());
+      allow list: if existing().status == 'approved' || isOwner(existing().authorUid) || isAdmin();
+      allow create: if isValidId(commentId)
+        && isVerifiedUser()
+        && isValidComment(incoming())
+        && incoming().id == commentId
+        && incoming().authorUid == request.auth.uid
+        && (incoming().status == 'pending' || isAdmin());
+      allow update: if isValidId(commentId)
+        && isValidComment(incoming())
+        && isAdmin()
+        && incoming().id == existing().id
+        && incoming().authorUid == existing().authorUid;
+      allow delete: if isValidId(commentId) && (isAdmin() || isOwner(existing().authorUid));
+    }
+
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if existing().isActive == true || isAdmin();
+      allow create: if isValidId(categoryId) && isValidCategory(incoming()) && isAdmin() && incoming().id == categoryId;
+      allow update: if isValidId(categoryId) && isValidCategory(incoming()) && isAdmin() && incoming().id == existing().id;
+      allow delete: if isValidId(categoryId) && isAdmin();
+    }
+
+    match /ad_slots/{slotId} {
+      allow get: if isValidId(slotId);
+      allow list: if existing().isEnabled == true || isAdmin();
+      allow create: if isValidId(slotId) && isValidAdSlot(incoming()) && isAdmin() && incoming().id == slotId;
+      allow update: if isValidId(slotId) && isValidAdSlot(incoming()) && isAdmin() && incoming().id == existing().id;
+      allow delete: if isValidId(slotId) && isAdmin();
+    }
+
+    match /homepage_sections/{sectionId} {
+      allow get: if isValidId(sectionId);
+      allow list: if existing().isEnabled == true || isAdmin();
+      allow create: if isValidId(sectionId) && isValidSection(incoming()) && isAdmin() && incoming().id == sectionId;
+      allow update: if isValidId(sectionId) && isValidSection(incoming()) && isAdmin() && incoming().id == existing().id;
+      allow delete: if isValidId(sectionId) && isAdmin();
+    }
+
+    match /reporters/{reporterId} {
+      allow get: if isValidId(reporterId);
+      allow list: if existing().isActive == true || isAdmin();
+      allow create: if isValidId(reporterId) && isValidReporter(incoming()) && isAdmin() && incoming().id == reporterId;
+      allow update: if isValidId(reporterId) && isValidReporter(incoming()) && isAdmin() && incoming().id == existing().id;
+      allow delete: if isValidId(reporterId) && isAdmin();
+    }
+
+    match /affiliate_links/{affiliateId} {
+      allow get: if isValidId(affiliateId);
+      allow list: if existing().isActive == true || isAdmin();
+      allow create: if isValidId(affiliateId) && isValidAffiliate(incoming()) && isAdmin() && incoming().id == affiliateId;
+      allow update: if isValidId(affiliateId) && isValidAffiliate(incoming()) && isAdmin() && incoming().id == existing().id;
+      allow delete: if isValidId(affiliateId) && isAdmin();
+    }
+
+    match /seo_submissions/{submissionId} {
+      allow get: if isValidId(submissionId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(submissionId) && isValidSeoSubmission(incoming()) && isAdmin() && incoming().id == submissionId;
+      allow update: if isValidId(submissionId) && isValidSeoSubmission(incoming()) && isAdmin() && incoming().id == existing().id;
+      allow delete: if isValidId(submissionId) && isAdmin();
+    }
+
+    match /audit_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(logId) && isValidAuditLog(incoming()) && isAdmin() && incoming().id == logId;
+      allow update: if false;
+      allow delete: if isValidId(logId) && isAdmin();
+    }
+
+    match /portal_settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if isAdmin();
+      allow create, update: if isValidId(settingId) && isValidPortalSettings(incoming()) && isAdmin();
+      allow delete: if false;
+    }
+
+    match /user_profiles/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isOwner(userId) && isValidUserProfile(incoming(), userId);
+      allow update: if isValidId(userId) && isOwner(userId) && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'bookmarks', 'updatedAt']);
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+  }
+}

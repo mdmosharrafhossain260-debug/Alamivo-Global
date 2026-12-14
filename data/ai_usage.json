@@ -1,0 +1,19 @@
+{
+  "totalRequests": 21,
+  "totalInputTokens": 6009,
+  "totalOutputTokens": 3387,
+  "estimatedCostUsd": 0.001467,
+  "byOperation": {
+    "translate_batch": {
+      "requests": 4,
+      "tokens": 2400,
+      "costUsd": 0.000385
+    },
+    "translate_live": {
+      "requests": 17,
+      "tokens": 6996,
+      "costUsd": 0.001082
+    }
+  },
+  "updatedAt": "2026-12-14T09:25:14.974Z"
+}
