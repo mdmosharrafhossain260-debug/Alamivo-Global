@@ -1,4 +1,5 @@
 import React from 'react';
+import { BrandMark } from './BrandMark';
 
 interface State {
   hasError: boolean;
@@ -50,9 +51,12 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
       return (
         <div className="min-h-screen flex items-center justify-center bg-[#FDFBF7] dark:bg-[#0f1115] px-6 py-12">
           <div className="max-w-lg w-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-lg p-8 space-y-4">
-            <p className="text-xs font-mono uppercase tracking-widest text-rose-800 dark:text-rose-400">
-              ALAMIVO Recovery
-            </p>
+            <div className="flex items-center gap-2.5">
+              <BrandMark size={28} className="w-7 h-7 shrink-0" />
+              <p className="text-xs font-mono uppercase tracking-widest text-rose-800 dark:text-rose-400">
+                ALAMIVO Recovery
+              </p>
+            </div>
             <h1 className="font-serif text-2xl font-bold text-stone-900 dark:text-stone-100">
               Something interrupted this view
             </h1>

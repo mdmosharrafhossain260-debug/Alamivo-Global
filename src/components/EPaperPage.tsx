@@ -168,7 +168,7 @@ export function EPaperPage() {
         {isFront ? (
           <div className="border-b-[3px] border-double border-stone-950 pb-3 text-center space-y-1">
             <div className="flex items-center justify-center gap-2.5">
-              <BrandMark size={34} className="w-8 h-8" />
+              <BrandMark size={34} variant="light" className="w-8 h-8" />
               <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-stone-950">
                 {settings.siteName}
               </h2>
@@ -184,7 +184,7 @@ export function EPaperPage() {
         ) : (
           <div className="border-b-2 border-stone-950 pb-2 flex items-baseline justify-between gap-3">
             <div className="flex items-center gap-2">
-              <BrandMark size={20} className="w-5 h-5" />
+              <BrandMark size={20} variant="light" className="w-5 h-5" />
               <span className="text-base font-extrabold tracking-tight text-stone-900">
                 {settings.siteName}
               </span>

@@ -32,56 +32,133 @@ function drawAlamivoEmblem(
   radius: number
 ) {
   ctx.save();
-  ctx.beginPath();
-  ctx.arc(cx, cy, radius + 4, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-  ctx.fill();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
-  ctx.stroke();
-
-  const scale = radius / 18;
-  ctx.translate(cx - 20 * scale, cy - 20 * scale);
+  const scale = (radius * 2.1) / 48;
+  ctx.translate(cx - 24 * scale, cy - 24 * scale);
   ctx.scale(scale, scale);
 
-  ctx.beginPath();
-  ctx.arc(20, 20, 17.5, 0, Math.PI * 2);
-  ctx.strokeStyle = '#FFFFFF';
-  ctx.lineWidth = 1.9;
-  ctx.stroke();
+  const drawRoundedRect = (x: number, y: number, w: number, h: number, r: number) => {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  };
 
-  ctx.beginPath();
-  ctx.ellipse(20, 20, 8.5, 17.5, 0, 0, Math.PI * 2);
-  ctx.strokeStyle = 'rgba(203, 213, 225, 0.72)';
-  ctx.lineWidth = 1.2;
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(2.5, 20);
-  ctx.lineTo(37.5, 20);
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.arc(20, 13.5, 5.2, 0, Math.PI * 2);
-  ctx.fillStyle = '#D92027';
+  // Rounded-square dark obsidian badge
+  drawRoundedRect(1.5, 1.5, 45, 45, 11.5);
+  const bgGrad = ctx.createRadialGradient(24, 11, 2, 24, 24, 34);
+  bgGrad.addColorStop(0, '#23293A');
+  bgGrad.addColorStop(0.58, '#121622');
+  bgGrad.addColorStop(1, '#07090F');
+  ctx.fillStyle = bgGrad;
   ctx.fill();
 
+  const rimGrad = ctx.createLinearGradient(2, 2, 46, 46);
+  rimGrad.addColorStop(0, 'rgba(251, 191, 36, 0.85)');
+  rimGrad.addColorStop(0.52, 'rgba(217, 32, 39, 0.92)');
+  rimGrad.addColorStop(1, 'rgba(71, 85, 105, 0.72)');
+  ctx.strokeStyle = rimGrad;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Warm sun glow
+  const glowGrad = ctx.createRadialGradient(24, 21, 1, 24, 21, 14);
+  glowGrad.addColorStop(0, 'rgba(245, 158, 11, 0.36)');
+  glowGrad.addColorStop(0.6, 'rgba(239, 68, 68, 0.12)');
+  glowGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+  ctx.fillStyle = glowGrad;
   ctx.beginPath();
-  ctx.moveTo(11.5, 30.5);
-  ctx.lineTo(20, 13.5);
-  ctx.lineTo(28.5, 30.5);
-  ctx.strokeStyle = '#FFFFFF';
-  ctx.lineWidth = 2.6;
+  ctx.arc(24, 21, 14, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Sun rays
+  const rayGrad = ctx.createLinearGradient(24, 8, 24, 20);
+  rayGrad.addColorStop(0, '#FBBF24');
+  rayGrad.addColorStop(1, '#EA580C');
+  ctx.strokeStyle = rayGrad;
+  ctx.lineWidth = 2.05;
+  ctx.lineCap = 'round';
+  const rayCoords: Array<[number, number, number, number]> = [
+    [24, 13.6, 24, 8.4],
+    [19.06, 14.97, 16.85, 11.3],
+    [28.94, 14.97, 31.15, 11.3],
+    [15.52, 18.69, 12.3, 16.95],
+    [32.48, 18.69, 35.7, 16.95],
+  ];
+  for (const [x1, y1, x2, y2] of rayCoords) {
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  }
+
+  // Rising sun dome
+  ctx.beginPath();
+  ctx.arc(24, 25.2, 7.6, Math.PI, 0, false);
+  ctx.closePath();
+  const sunGrad = ctx.createLinearGradient(24, 14, 24, 25);
+  sunGrad.addColorStop(0, '#FEF08A');
+  sunGrad.addColorStop(0.48, '#F59E0B');
+  sunGrad.addColorStop(1, '#D92027');
+  ctx.fillStyle = sunGrad;
+  ctx.fill();
+
+  // Crimson hardcover cradle
+  ctx.beginPath();
+  ctx.moveTo(6.8, 35.6);
+  ctx.bezierCurveTo(12.6, 34.4, 19.8, 35.2, 24, 39.2);
+  ctx.bezierCurveTo(28.2, 35.2, 35.4, 34.4, 41.2, 35.6);
+  ctx.strokeStyle = '#D92027';
+  ctx.lineWidth = 2.7;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   ctx.stroke();
 
+  // Left open page
   ctx.beginPath();
-  ctx.moveTo(14.7, 24.5);
-  ctx.lineTo(25.3, 24.5);
-  ctx.strokeStyle = '#D92027';
-  ctx.lineWidth = 2.3;
+  ctx.moveTo(24, 24.5);
+  ctx.bezierCurveTo(20.4, 20.6, 13.2, 20.6, 8.6, 22.1);
+  ctx.lineTo(8.0, 34.3);
+  ctx.bezierCurveTo(13.2, 33.0, 20.4, 33.4, 24, 37.0);
+  ctx.closePath();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fill();
+  ctx.strokeStyle = '#0F172A';
+  ctx.lineWidth = 1.25;
+  ctx.stroke();
+
+  // Right open page
+  ctx.beginPath();
+  ctx.moveTo(24, 24.5);
+  ctx.bezierCurveTo(27.6, 20.6, 34.8, 20.6, 39.4, 22.1);
+  ctx.lineTo(40.0, 34.3);
+  ctx.bezierCurveTo(34.8, 33.0, 27.6, 33.4, 24, 37.0);
+  ctx.closePath();
+  ctx.fillStyle = '#F1F5F9';
+  ctx.fill();
+  ctx.strokeStyle = '#0F172A';
+  ctx.lineWidth = 1.25;
+  ctx.stroke();
+
+  // Page print lines
+  ctx.strokeStyle = '#94A3B8';
+  ctx.lineWidth = 1.05;
   ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(11.4, 25.4);
+  ctx.bezierCurveTo(14.8, 24.4, 18.2, 24.6, 21.0, 26.2);
+  ctx.moveTo(11.2, 29.4);
+  ctx.bezierCurveTo(14.7, 28.4, 18.1, 28.6, 21.0, 30.2);
+  ctx.moveTo(36.6, 25.4);
+  ctx.bezierCurveTo(33.2, 24.4, 29.8, 24.6, 27.0, 26.2);
+  ctx.moveTo(36.8, 29.4);
+  ctx.bezierCurveTo(33.3, 28.4, 29.9, 28.6, 27.0, 30.2);
   ctx.stroke();
 
   ctx.restore();

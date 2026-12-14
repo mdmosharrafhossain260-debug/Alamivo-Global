@@ -9,11 +9,11 @@ export const TOP_LANGUAGES: LanguageMeta[] = [
     locale: 'en-US',
     dir: 'ltr',
     brandName: 'ALAMIVO',
-    tagline: 'The World, Within Reach.',
+    tagline: 'Explore Beyond the Unknown',
     publisherName: 'ALAMIVO Media Group',
     siteDescription:
-      'ALAMIVO — Independent global and national digital journalism. The World, Within Reach. Timely investigations, business intelligence, world affairs, technology, and culture.',
-    headerNoticeText: 'ALAMIVO Digital & Print Broadsheet: The World, Within Reach.',
+      'ALAMIVO — Independent global and national digital journalism. Explore Beyond the Unknown. Timely investigations, business intelligence, world affairs, technology, and culture.',
+    headerNoticeText: 'ALAMIVO Digital & Print Broadsheet: Explore Beyond the Unknown.',
   },
   {
     code: 'zh',
@@ -23,11 +23,11 @@ export const TOP_LANGUAGES: LanguageMeta[] = [
     locale: 'zh-CN',
     dir: 'ltr',
     brandName: '阿拉米沃',
-    tagline: '世界，触手可及。',
+    tagline: '探索未知之境',
     publisherName: '阿拉米沃传媒集团',
     siteDescription:
-      '阿拉米沃 — 独立全球与国家数字新闻平台。世界，触手可及。深度调查、商业情报、国际事务、前沿科技与人文专栏。',
-    headerNoticeText: '阿拉米沃数字与印刷大报：世界，触手可及。',
+      '阿拉米沃 — 独立全球与国家数字新闻平台。探索未知之境。深度调查、商业情报、国际事务、前沿科技与人文专栏。',
+    headerNoticeText: '阿拉米沃数字与印刷大报：探索未知之境。',
   },
   {
     code: 'hi',
@@ -37,11 +37,11 @@ export const TOP_LANGUAGES: LanguageMeta[] = [
     locale: 'hi-IN',
     dir: 'ltr',
     brandName: 'अलामिवो',
-    tagline: 'दुनिया, आपकी पहुंच में।',
+    tagline: 'अज्ञात से परे खोजें',
     publisherName: 'अलामिवो मीडिया ग्रुप',
     siteDescription:
-      'अलामिवो — स्वतंत्र वैश्विक और राष्ट्रीय डिजिटल पत्रकारिता। दुनिया, आपकी पहुंच में। खोजपूर्ण रिपोर्ट, व्यापार, विश्व मामले, तकनीक और संस्कृति।',
-    headerNoticeText: 'अलामिवो डिजिटल एवं प्रिंट संस्करण: दुनिया, आपकी पहुंच में।',
+      'अलामिवो — स्वतंत्र वैश्विक और राष्ट्रीय डिजिटल पत्रकारिता। अज्ञात से परे खोजें। खोजपूर्ण रिपोर्ट, व्यापार, विश्व मामले, तकनीक और संस्कृति।',
+    headerNoticeText: 'अलामिवो डिजिटल एवं प्रिंट संस्करण: अज्ञात से परे खोजें।',
   },
   {
     code: 'es',
@@ -51,11 +51,11 @@ export const TOP_LANGUAGES: LanguageMeta[] = [
     locale: 'es-ES',
     dir: 'ltr',
     brandName: 'ALAMIVO',
-    tagline: 'El mundo, a tu alcance.',
+    tagline: 'Explora más allá de lo desconocido',
     publisherName: 'Grupo de Medios ALAMIVO',
     siteDescription:
-      'ALAMIVO — Periodismo digital independiente global y nacional. El mundo, a tu alcance. Investigaciones, economía, actualidad internacional, tecnología y cultura.',
-    headerNoticeText: 'Edición Digital e Impresa ALAMIVO: El mundo, a tu alcance.',
+      'ALAMIVO — Periodismo digital independiente global y nacional. Explora más allá de lo desconocido. Investigaciones, economía, actualidad internacional, tecnología y cultura.',
+    headerNoticeText: 'Edición Digital e Impresa ALAMIVO: Explora más allá de lo desconocido.',
   },
   {
     code: 'fr',
@@ -65,11 +65,11 @@ export const TOP_LANGUAGES: LanguageMeta[] = [
     locale: 'fr-FR',
     dir: 'ltr',
     brandName: 'ALAMIVO',
-    tagline: 'Le monde, à portée de main.',
+    tagline: 'Explorez au-delà de l’inconnu',
     publisherName: 'Groupe Média ALAMIVO',
     siteDescription:
-      'ALAMIVO — Journalisme numérique indépendant mondial et national. Le monde, à portée de main. Enquêtes, économie, affaires mondiales, technologie et culture.',
-    headerNoticeText: 'Édition Numérique & Grand Format ALAMIVO : Le monde, à portée de main.',
+      'ALAMIVO — Journalisme numérique indépendant mondial et national. Explorez au-delà de l’inconnu. Enquêtes, économie, affaires mondiales, technologie et culture.',
+    headerNoticeText: 'Édition Numérique & Grand Format ALAMIVO : Explorez au-delà de l’inconnu.',
   },
   {
     code: 'ar',
@@ -79,11 +79,11 @@ export const TOP_LANGUAGES: LanguageMeta[] = [
     locale: 'ar-SA',
     dir: 'rtl',
     brandName: 'ألاميفو',
-    tagline: 'العالم في متناول يدك.',
+    tagline: 'استكشف ما وراء المجهول',
     publisherName: 'مجموعة ألاميفو الإعلامية',
     siteDescription:
-      'ألاميفو — صحافة رقمية مستقلة عالمية ووطنية. العالم في متناول يدك. تحقيقات استقصائية، اقتصاد، شؤون دولية، تكنولوجيا وثقافة.',
-    headerNoticeText: 'النسخة الرقمية والمطبوعة من ألاميفو: العالم في متناول يدك.',
+      'ألاميفو — صحافة رقمية مستقلة عالمية ووطنية. استكشف ما وراء المجهول. تحقيقات استقصائية، اقتصاد، شؤون دولية، تكنولوجيا وثقافة.',
+    headerNoticeText: 'النسخة الرقمية والمطبوعة من ألاميفو: استكشف ما وراء المجهول.',
   },
   {
     code: 'bn',
@@ -93,11 +93,11 @@ export const TOP_LANGUAGES: LanguageMeta[] = [
     locale: 'bn-BD',
     dir: 'ltr',
     brandName: 'আলামিভো',
-    tagline: 'বিশ্ব, হাতের মুঠোয়।',
+    tagline: 'অজানার সীমানা পেরিয়ে অন্বেষণ',
     publisherName: 'আলামিভো মিডিয়া গ্রুপ',
     siteDescription:
-      'আলামিভো — স্বাধীন বৈশ্বিক ও জাতীয় ডিজিটাল সাংবাদিকতা। বিশ্ব, হাতের মুঠোয়। অনুসন্ধানী প্রতিবেদন, অর্থনীতি, আন্তর্জাতিক, প্রযুক্তি ও সংস্কৃতি।',
-    headerNoticeText: 'আলামিভো ডিজিটাল ও প্রিন্ট সংস্করণ: বিশ্ব, হাতের মুঠোয়।',
+      'আলামিভো — স্বাধীন বৈশ্বিক ও জাতীয় ডিজিটাল সাংবাদিকতা। অজানার সীমানা পেরিয়ে অন্বেষণ। অনুসন্ধানী প্রতিবেদন, অর্থনীতি, আন্তর্জাতিক, প্রযুক্তি ও সংস্কৃতি।',
+    headerNoticeText: 'আলামিভো ডিজিটাল ও প্রিন্ট সংস্করণ: অজানার সীমানা পেরিয়ে অন্বেষণ।',
   },
   {
     code: 'pt',
@@ -107,11 +107,11 @@ export const TOP_LANGUAGES: LanguageMeta[] = [
     locale: 'pt-BR',
     dir: 'ltr',
     brandName: 'ALAMIVO',
-    tagline: 'O mundo ao seu alcance.',
+    tagline: 'Explore além do desconhecido',
     publisherName: 'Grupo de Mídia ALAMIVO',
     siteDescription:
-      'ALAMIVO — Jornalismo digital independente global e nacional. O mundo ao seu alcance. Reportagens investigativas, economia, mundo, tecnologia e cultura.',
-    headerNoticeText: 'Edição Digital e Impressa ALAMIVO: O mundo ao seu alcance.',
+      'ALAMIVO — Jornalismo digital independente global e nacional. Explore além do desconhecido. Reportagens investigativas, economia, mundo, tecnologia e cultura.',
+    headerNoticeText: 'Edição Digital e Impressa ALAMIVO: Explore além do desconhecido.',
   },
   {
     code: 'ru',
@@ -121,11 +121,11 @@ export const TOP_LANGUAGES: LanguageMeta[] = [
     locale: 'ru-RU',
     dir: 'ltr',
     brandName: 'АЛАМИВО',
-    tagline: 'Весь мир, на расстоянии руки.',
+    tagline: 'Исследуйте за пределами неизведанного',
     publisherName: 'Медиагруппа АЛАМИВО',
     siteDescription:
-      'АЛАМИВО — Независимая глобальная и национальная цифровая журналистика. Весь мир, на расстоянии руки. Расследования, экономика, мировая политика, технологии и культура.',
-    headerNoticeText: 'Цифровая и печатная газета АЛАМИВО: Весь мир, на расстоянии руки.',
+      'АЛАМИВО — Независимая глобальная и национальная цифровая журналистика. Исследуйте за пределами неизведанного. Расследования, экономика, мировая политика, технологии и культура.',
+    headerNoticeText: 'Цифровая и печатная газета АЛАМИВО: Исследуйте за пределами неизведанного.',
   },
   {
     code: 'ja',
@@ -135,11 +135,11 @@ export const TOP_LANGUAGES: LanguageMeta[] = [
     locale: 'ja-JP',
     dir: 'ltr',
     brandName: 'アラミヴォ',
-    tagline: '世界を、手の届くところに。',
+    tagline: '未知のその先へ',
     publisherName: 'アラミヴォ・メディアグループ',
     siteDescription:
-      'アラミヴォ — 独立系グローバル・国内デジタル報道機関。世界を、手の届くところに。調査報道、経済インテリジェンス、国際情勢、テクノロジー、文化。',
-    headerNoticeText: 'アラミヴォ デジタル・ブロードシート版：世界を、手の届くところに。',
+      'アラミヴォ — 独立系グローバル・国内デジタル報道機関。未知のその先へ。調査報道、経済インテリジェンス、国際情勢、テクノロジー、文化。',
+    headerNoticeText: 'アラミヴォ デジタル・ブロードシート版：未知のその先へ。',
   },
   {
     code: 'ur',
@@ -149,11 +149,11 @@ export const TOP_LANGUAGES: LanguageMeta[] = [
     locale: 'ur-PK',
     dir: 'rtl',
     brandName: 'الامیو',
-    tagline: 'دنیا، آپ کی دسترس میں۔',
+    tagline: 'نامعلوم سے آگے کی جستجو',
     publisherName: 'الامیو میڈیا گروپ',
     siteDescription:
-      'الامیو — آزاد عالمی اور قومی ڈیجیٹل صحافت۔ دنیا، آپ کی دسترس میں۔ تحقیقی رپورٹس، کاروبار، عالمی امور، ٹیکنالوجی اور ثقافت۔',
-    headerNoticeText: 'الامیو ڈیجیٹل اور پرنٹ ایڈیشن: دنیا، آپ کی دسترس میں۔',
+      'الامیو — آزاد عالمی اور قومی ڈیجیٹل صحافت۔ نامعلوم سے آگے کی جستجو۔ تحقیقی رپورٹس، کاروبار، عالمی امور، ٹیکنالوجی اور ثقافت۔',
+    headerNoticeText: 'الامیو ڈیجیٹل اور پرنٹ ایڈیشن: نامعلوم سے آگے کی جستجو۔',
   },
   {
     code: 'it',
@@ -163,11 +163,11 @@ export const TOP_LANGUAGES: LanguageMeta[] = [
     locale: 'it-IT',
     dir: 'ltr',
     brandName: 'ALAMIVO',
-    tagline: 'Il Mondo, a Portata di Mano.',
+    tagline: 'Esplora oltre l’ignoto',
     publisherName: 'Gruppo Editoriale ALAMIVO',
     siteDescription:
-      'ALAMIVO — Giornalismo digitale indipendente globale e nazionale. Il Mondo, a Portata di Mano. Inchieste approfondite, economia, affari mondiali, tecnologia e cultura.',
-    headerNoticeText: 'Edizione Digitale e Cartacea ALAMIVO: Il Mondo, a Portata di Mano.',
+      'ALAMIVO — Giornalismo digitale indipendente globale e nazionale. Esplora oltre l’ignoto. Inchieste approfondite, economia, affari mondiali, tecnologia e cultura.',
+    headerNoticeText: 'Edizione Digitale e Cartacea ALAMIVO: Esplora oltre l’ignoto.',
   },
   {
     code: 'de',
@@ -177,11 +177,11 @@ export const TOP_LANGUAGES: LanguageMeta[] = [
     locale: 'de-DE',
     dir: 'ltr',
     brandName: 'ALAMIVO',
-    tagline: 'Die Welt, zum Greifen nah.',
+    tagline: 'Entdecke jenseits des Unbekannten',
     publisherName: 'ALAMIVO Mediengruppe',
     siteDescription:
-      'ALAMIVO — Unabhängiger globaler und nationaler Digitaljournalismus. Die Welt, zum Greifen nah. Recherchen, Wirtschaft, Weltgeschehen, Technologie und Kultur.',
-    headerNoticeText: 'ALAMIVO Digital- & Printausgabe: Die Welt, zum Greifen nah.',
+      'ALAMIVO — Unabhängiger globaler und nationaler Digitaljournalismus. Entdecke jenseits des Unbekannten. Recherchen, Wirtschaft, Weltgeschehen, Technologie und Kultur.',
+    headerNoticeText: 'ALAMIVO Digital- & Printausgabe: Entdecke jenseits des Unbekannten.',
   },
   {
     code: 'tr',
@@ -191,11 +191,11 @@ export const TOP_LANGUAGES: LanguageMeta[] = [
     locale: 'tr-TR',
     dir: 'ltr',
     brandName: 'ALAMİVO',
-    tagline: 'Dünya, Elinizin Altında.',
+    tagline: 'Bilinmeyenin Ötesini Keşfet',
     publisherName: 'ALAMİVO Medya Grubu',
     siteDescription:
-      'ALAMİVO — Bağımsız küresel ve ulusal dijital gazetecilik. Dünya, Elinizin Altında. Araştırmacı gazetecilik, ekonomi, dünya gündemi, teknoloji ve kültür.',
-    headerNoticeText: 'ALAMİVO Dijital ve Basılı Edisyon: Dünya, Elinizin Altında.',
+      'ALAMİVO — Bağımsız küresel ve ulusal dijital gazetecilik. Bilinmeyenin Ötesini Keşfet. Araştırmacı gazetecilik, ekonomi, dünya gündemi, teknoloji ve kültür.',
+    headerNoticeText: 'ALAMİVO Dijital ve Basılı Edisyon: Bilinmeyenin Ötesini Keşfet.',
   },
   {
     code: 'ko',
@@ -205,11 +205,11 @@ export const TOP_LANGUAGES: LanguageMeta[] = [
     locale: 'ko-KR',
     dir: 'ltr',
     brandName: '알라미보',
-    tagline: '세상을, 손안에.',
+    tagline: '미지의 너머를 탐험하다',
     publisherName: '알라미보 미디어 그룹',
     siteDescription:
-      '알라미보 — 독립적인 글로벌·국내 디지털 저널리즘. 세상을, 손안에. 심층 탐사 보도, 경제 인텔리전스, 국제 정세, 기술 및 문화.',
-    headerNoticeText: '알라미보 디지털·지면 브로드시트: 세상을, 손안에.',
+      '알라미보 — 독립적인 글로벌·국내 디지털 저널리즘. 미지의 너머를 탐험하다. 심층 탐사 보도, 경제 인텔리전스, 국제 정세, 기술 및 문화.',
+    headerNoticeText: '알라미보 디지털·지면 브로드시트: 미지의 너머를 탐험하다.',
   },
 ];
 
@@ -3438,6 +3438,87 @@ export const FEATURE_LABELS: Record<LanguageCode, ExtraFeatureLabels> = {
     readInCommentsBadge: '공유 링크 미리보기',
     externalResource: '추천 웹 링크',
     openLinkLabel: '링크 열기',
+  },
+};
+
+export const NOT_FOUND_COPY: Record<
+  LanguageCode,
+  { badge: string; title: string; subtitle: string }
+> = {
+  en: {
+    badge: 'HTTP 404 · Not Found',
+    title: 'This dispatch could not be found',
+    subtitle: 'The article or section may have moved, been archived, or is unavailable in the selected language edition.',
+  },
+  bn: {
+    badge: 'HTTP 404 · পাওয়া যায়নি',
+    title: 'এই সংবাদ প্রতিবেদনটি খুঁজে পাওয়া যায়নি',
+    subtitle: 'প্রতিবেদন বা বিভাগটি সরানো হয়ে থাকতে পারে, সংরক্ষিত হয়েছে অথবা নির্বাচিত ভাষা সংস্করণে উপলব্ধ নয়।',
+  },
+  hi: {
+    badge: 'HTTP 404 · नहीं मिला',
+    title: 'यह समाचार रिपोर्ट उपलब्ध नहीं है',
+    subtitle: 'यह लेख या अनुभाग स्थानांतरित हो गया होगा, संग्रहीत किया गया होगा या चयनित भाषा संस्करण में उपलब्ध नहीं है।',
+  },
+  es: {
+    badge: 'HTTP 404 · No encontrado',
+    title: 'No se pudo encontrar este despacho',
+    subtitle: 'Es posible que el artículo o la sección haya sido movido, archivado o no esté disponible en este idioma.',
+  },
+  fr: {
+    badge: 'HTTP 404 · Introuvable',
+    title: 'Cet article est introuvable',
+    subtitle: 'L’article ou la rubrique a peut-être été déplacé, archivé ou n’est pas disponible dans cette langue.',
+  },
+  ar: {
+    badge: 'HTTP 404 · غير موجود',
+    title: 'تعذّر العثور على هذا التقرير الإخباري',
+    subtitle: 'قد يكون المقال أو القسم قد نُقل أو أُرشف أو غير متاح في هذه النسخة اللغوية.',
+  },
+  zh: {
+    badge: 'HTTP 404 · 未找到',
+    title: '未找到该新闻报道',
+    subtitle: '该文章或栏目可能已移动、已归档，或在当前语言版本中暂不可用。',
+  },
+  pt: {
+    badge: 'HTTP 404 · Não encontrado',
+    title: 'Esta reportagem não foi encontrada',
+    subtitle: 'O artigo ou a seção pode ter sido movido, arquivado ou não estar disponível no idioma selecionado.',
+  },
+  ru: {
+    badge: 'HTTP 404 · Не найдено',
+    title: 'Этот материал не найден',
+    subtitle: 'Возможно, статья или раздел были перемещены, перенесены в архив или недоступны в выбранной языковой версии.',
+  },
+  ja: {
+    badge: 'HTTP 404 · 見つかりません',
+    title: '該当の記事が見つかりません',
+    subtitle: '記事またはセクションは移動・アーカイブされたか、選択した言語版では利用できない可能性があります。',
+  },
+  ur: {
+    badge: 'HTTP 404 · دستیاب نہیں',
+    title: 'یہ خبر یا مضمون نہیں مل سکا',
+    subtitle: 'ممکن ہے یہ مضمون یا شعبہ منتقل ہو گیا ہو، محفوظ کر دیا گیا ہو یا اس زبان میں دستیاب نہ ہو۔',
+  },
+  it: {
+    badge: 'HTTP 404 · Non trovato',
+    title: 'Impossibile trovare questo articolo',
+    subtitle: 'L’articolo o la sezione potrebbe essere stata spostata, archiviata o non essere disponibile nella lingua selezionata.',
+  },
+  de: {
+    badge: 'HTTP 404 · Nicht gefunden',
+    title: 'Dieser Bericht wurde nicht gefunden',
+    subtitle: 'Der Artikel oder Bereich wurde möglicherweise verschoben, archiviert oder ist in dieser Sprachausgabe nicht verfügbar.',
+  },
+  tr: {
+    badge: 'HTTP 404 · Bulunamadı',
+    title: 'Bu haber bulunamadı',
+    subtitle: 'Makale veya bölüm taşınmış, arşivlenmiş ya da seçilen dil sürümünde mevcut olmayabilir.',
+  },
+  ko: {
+    badge: 'HTTP 404 · 찾을 수 없음',
+    title: '해당 기사를 찾을 수 없습니다',
+    subtitle: '기사 또는 섹션이 이동되었거나 보관되었거나 선택한 언어판에서 제공되지 않을 수 있습니다.',
   },
 };
 

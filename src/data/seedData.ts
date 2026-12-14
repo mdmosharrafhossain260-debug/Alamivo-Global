@@ -134,9 +134,9 @@ export const STAFF_ROLES: Record<
 
 export const DEFAULT_PORTAL_SETTINGS: PortalSettings = {
   siteName: 'ALAMIVO',
-  siteTagline: 'The World, Within Reach.',
+  siteTagline: 'Explore Beyond the Unknown',
   siteDescription:
-    'ALAMIVO — Independent global and national digital journalism. The World, Within Reach. Timely investigations, business intelligence, world affairs, technology, and culture.',
+    'ALAMIVO — Independent global and national digital journalism. Explore Beyond the Unknown. Timely investigations, business intelligence, world affairs, technology, and culture.',
   primaryColor: '#881337',
   allAdsEnabled: true,
   showAffiliates: false,
@@ -144,7 +144,7 @@ export const DEFAULT_PORTAL_SETTINGS: PortalSettings = {
   epaperEdition: 'Global Edition',
   epaperVolume: 'Vol. 27',
   epaperIssue: 'Issue 318',
-  headerNoticeText: 'ALAMIVO Digital & Print Broadsheet: The World, Within Reach.',
+  headerNoticeText: 'ALAMIVO Digital & Print Broadsheet: Explore Beyond the Unknown.',
   contactEmail: 'newsdesk@alamivo.com',
   contactPhone: '+1 (212) 555-0194',
   officeAddress: '125 Meridian Avenue, Suite 1400, New York · Regional Bureau: Karwan Bazar, Dhaka-1215',
@@ -2535,7 +2535,7 @@ export const DEFAULT_AD_SLOTS: AdSlot[] = [
     isEnabled: true,
     adType: 'banner',
     priority: 13,
-    adText: 'Subscribe to ALAMIVO Global Broadsheet — The World, Within Reach.',
+    adText: 'Subscribe to ALAMIVO Global Broadsheet — Explore Beyond the Unknown.',
     imageUrl: HERO_HORIZON_IMAGE,
     targetUrl: 'https://example.com/subscribe',
   },
@@ -2711,7 +2711,7 @@ export const DEFAULT_AD_SLOTS: AdSlot[] = [
     isEnabled: false,
     adType: 'banner',
     priority: 20,
-    adText: 'Expand your global brand presence with ALAMIVO — The World, Within Reach.',
+    adText: 'Expand your global brand presence with ALAMIVO — Explore Beyond the Unknown.',
     imageUrl: HERO_HORIZON_IMAGE,
     targetUrl: 'https://example.com/special-flash-offer',
   },

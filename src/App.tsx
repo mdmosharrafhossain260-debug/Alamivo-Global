@@ -12,6 +12,7 @@ import { PhotocardModal } from './components/PhotocardModal';
 import { AccountModal } from './components/AccountModal';
 import { EntryAdsOverlay, PortalFooter, StaticInfoPage, StickyAdBar } from './components/FooterAndOverlays';
 import { SeoHead } from './components/SeoHead';
+import { NOT_FOUND_COPY } from './data/translations';
 import type { Article } from './types';
 
 function lazyWithRetry<T extends ComponentType<any>>(
@@ -67,16 +68,18 @@ function LoadingSkeleton() {
 }
 
 function NotFoundView({ onHome, onLatest }: { onHome: () => void; onLatest: () => void }) {
+  const { language, t, fmtDigits } = useNews();
+  const copy = NOT_FOUND_COPY[language] || NOT_FOUND_COPY.en;
   return (
     <div className="max-w-2xl mx-auto px-4 py-16 text-center space-y-5">
       <p className="font-mono text-xs uppercase tracking-widest text-rose-800 dark:text-rose-400 font-bold">
-        HTTP 404 · Not Found
+        {fmtDigits(copy.badge)}
       </p>
       <h1 className="font-serif text-3xl sm:text-4xl font-extrabold text-stone-950 dark:text-white">
-        This dispatch could not be found
+        {copy.title}
       </h1>
       <p className="text-sm text-stone-600 dark:text-stone-400 leading-relaxed">
-        The article or section may have moved, been archived, or is unavailable in the selected language edition.
+        {copy.subtitle}
       </p>
       <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
         <button
@@ -84,14 +87,14 @@ function NotFoundView({ onHome, onLatest }: { onHome: () => void; onLatest: () =
           onClick={onHome}
           className="px-5 py-2.5 bg-[#D92027] hover:bg-[#b81b21] text-white text-xs font-bold rounded-sm cursor-pointer"
         >
-          Front Page
+          {t.frontPage}
         </button>
         <button
           type="button"
           onClick={onLatest}
           className="px-5 py-2.5 border border-stone-300 dark:border-stone-700 text-stone-800 dark:text-stone-200 text-xs font-bold rounded-sm hover:border-[#D92027] cursor-pointer"
         >
-          Latest News
+          {t.latest}
         </button>
       </div>
     </div>

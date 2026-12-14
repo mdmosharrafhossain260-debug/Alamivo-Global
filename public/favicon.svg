@@ -1,6 +1,91 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="12" fill="#0F172A"/>
-  <rect x="6" y="6" width="52" height="52" rx="8" stroke="#881337" stroke-width="2"/>
-  <text x="32" y="42" text-anchor="middle" font-family="Georgia, serif" font-weight="800" font-size="34" fill="#FFFFFF">A</text>
-  <circle cx="48" cy="18" r="4" fill="#E11D48"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <style>
+    .bg-dark { display: none; }
+    .bg-light { display: block; }
+    .page-outline { stroke: #1E293B; }
+    @media (prefers-color-scheme: dark) {
+      .bg-light { display: none; }
+      .bg-dark { display: block; }
+      .page-outline { stroke: #0F172A; }
+    }
+  </style>
+  <defs>
+    <linearGradient id="fav-lbg" x1="4" y1="2" x2="44" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="60%" stop-color="#F8FAFC" />
+      <stop offset="100%" stop-color="#EEF2F6" />
+    </linearGradient>
+    <linearGradient id="fav-lrim" x1="2" y1="2" x2="46" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#CBD5E1" />
+      <stop offset="50%" stop-color="#94A3B8" />
+      <stop offset="100%" stop-color="#D92027" stop-opacity="0.65" />
+    </linearGradient>
+    <radialGradient id="fav-dbg" cx="50%" cy="22%" r="82%">
+      <stop offset="0%" stop-color="#23293A" />
+      <stop offset="58%" stop-color="#121622" />
+      <stop offset="100%" stop-color="#07090F" />
+    </radialGradient>
+    <linearGradient id="fav-drim" x1="2" y1="2" x2="46" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FBBF24" stop-opacity="0.82" />
+      <stop offset="52%" stop-color="#D92027" stop-opacity="0.9" />
+      <stop offset="100%" stop-color="#475569" stop-opacity="0.7" />
+    </linearGradient>
+    <radialGradient id="fav-glow" cx="50%" cy="85%" r="65%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.34" />
+      <stop offset="58%" stop-color="#EF4444" stop-opacity="0.12" />
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="fav-sun" x1="24" y1="14" x2="24" y2="25" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FEF08A" />
+      <stop offset="48%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#D92027" />
+    </linearGradient>
+    <linearGradient id="fav-ray" x1="24" y1="8" x2="24" y2="20" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FBBF24" />
+      <stop offset="100%" stop-color="#EA580C" />
+    </linearGradient>
+    <linearGradient id="fav-pgl" x1="9" y1="22" x2="24" y2="37" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#F1F5F9" />
+    </linearGradient>
+    <linearGradient id="fav-pgr" x1="24" y1="22" x2="39" y2="37" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F8FAFC" />
+      <stop offset="100%" stop-color="#E2E8F0" />
+    </linearGradient>
+    <linearGradient id="fav-cov" x1="7" y1="35" x2="41" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EF233C" />
+      <stop offset="50%" stop-color="#D92027" />
+      <stop offset="100%" stop-color="#991B1B" />
+    </linearGradient>
+  </defs>
+  <g class="bg-light">
+    <rect x="1.5" y="1.5" width="45" height="45" rx="11.5" fill="url(#fav-lbg)" />
+    <rect x="1.5" y="1.5" width="45" height="45" rx="11.5" stroke="url(#fav-lrim)" stroke-width="1.45" />
+    <rect x="3" y="3" width="42" height="42" rx="10" stroke="#FFFFFF" stroke-opacity="0.9" stroke-width="0.7" />
+  </g>
+  <g class="bg-dark">
+    <rect x="1.5" y="1.5" width="45" height="45" rx="11.5" fill="url(#fav-dbg)" />
+    <rect x="1.5" y="1.5" width="45" height="45" rx="11.5" stroke="url(#fav-drim)" stroke-width="1.45" />
+    <rect x="3" y="3" width="42" height="42" rx="10" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="0.6" />
+  </g>
+  <ellipse cx="24" cy="21" rx="15" ry="10.5" fill="url(#fav-glow)" />
+  <g stroke="url(#fav-ray)" stroke-width="2.05" stroke-linecap="round">
+    <line x1="24" y1="13.6" x2="24" y2="8.4" />
+    <line x1="19.06" y1="14.97" x2="16.85" y2="11.3" />
+    <line x1="28.94" y1="14.97" x2="31.15" y2="11.3" />
+    <line x1="15.52" y1="18.69" x2="12.3" y2="16.95" />
+    <line x1="32.48" y1="18.69" x2="35.7" y2="16.95" />
+  </g>
+  <path d="M 16.4 25.2 A 7.6 7.6 0 0 1 31.6 25.2 Z" fill="url(#fav-sun)" />
+  <path d="M 19.3 22.8 A 4.8 4.8 0 0 1 28.7 22.8" stroke="#FEF9C3" stroke-opacity="0.65" stroke-width="1.05" stroke-linecap="round" />
+  <path d="M 6.8 35.6 C 12.6 34.4, 19.8 35.2, 24 39.2 C 28.2 35.2, 35.4 34.4, 41.2 35.6" stroke="url(#fav-cov)" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M 24 24.5 C 20.4 20.6, 13.2 20.6, 8.6 22.1 L 8.0 34.3 C 13.2 33.0, 20.4 33.4, 24 37.0 Z" fill="url(#fav-pgl)" stroke-width="1.25" stroke-linejoin="round" class="page-outline" />
+  <path d="M 24 24.5 C 27.6 20.6, 34.8 20.6, 39.4 22.1 L 40.0 34.3 C 34.8 33.0, 27.6 33.4, 24 37.0 Z" fill="url(#fav-pgr)" stroke-width="1.25" stroke-linejoin="round" class="page-outline" />
+  <g stroke="#94A3B8" stroke-width="1.05" stroke-linecap="round">
+    <path d="M 11.4 25.4 C 14.8 24.4, 18.2 24.6, 21.0 26.2" />
+    <path d="M 11.2 29.4 C 14.7 28.4, 18.1 28.6, 21.0 30.2" />
+    <path d="M 36.6 25.4 C 33.2 24.4, 29.8 24.6, 27.0 26.2" />
+    <path d="M 36.8 29.4 C 33.3 28.4, 29.9 28.6, 27.0 30.2" />
+  </g>
+  <line x1="24" y1="24.8" x2="24" y2="36.8" stroke="#94A3B8" stroke-opacity="0.65" stroke-width="0.9" />
 </svg>

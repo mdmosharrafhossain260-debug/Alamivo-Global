@@ -37,6 +37,7 @@ import {
 import { doc, setDoc } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { useNews } from '../../context/NewsContext';
+import { BrandMark } from '../BrandMark';
 import { STAFF_ROLES } from '../../data/seedData';
 import { HIGH_CPM_COUNTRY_GROUPS, TOP_20_HIGH_CPM_PORTALS, type HighCpmPortal } from '../../data/highCpmPortals';
 import { TOP_LANGUAGES } from '../../data/translations';
@@ -138,13 +139,11 @@ export function AdminDashboard({
 }) {
   const {
     isAdmin,
+    authReady,
     user,
     staffUser,
     staffToken,
-    staffLoading,
-    signInWithGoogle,
     signOutUser,
-    staffLogin,
     staffLogout,
     hasStaffTabAccess,
     darkMode,
@@ -165,11 +164,6 @@ export function AdminDashboard({
   const totalVisitors = analytics.totalVisitors ?? 0;
 
   const hasAccess = isAdmin || Boolean(staffUser && staffToken);
-
-  // Auth Gate Form State
-  const [staffUsername, setStaffUsername] = useState('');
-  const [staffPassword, setStaffPassword] = useState('');
-  const [loginError, setLoginError] = useState<string | null>(null);
 
   const allowedTabs = useMemo(
     () => ALL_TABS.filter((t) => hasStaffTabAccess(t.id)),
@@ -476,17 +470,6 @@ export function AdminDashboard({
     setSourceUrl('');
     setSourceCountry('');
     setSourceCountryCode('');
-  };
-
-  const handleStaffSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoginError(null);
-    if (!staffUsername.trim() || !staffPassword) {
-      setLoginError('Username and password are required');
-      return;
-    }
-    const res = await staffLogin(staffUsername.trim(), staffPassword);
-    if (!res.ok) setLoginError(res.error || 'Invalid credentials');
   };
 
   const handleSaveArticle = async (e: React.FormEvent) => {
@@ -953,87 +936,33 @@ export function AdminDashboard({
     [portalLookup]
   );
 
-  // Auth Gate
+  // Wait cleanly while Firebase Auth restores session before evaluating admin access
+  if (!authReady && !staffUser) {
+    return (
+      <div className="min-h-screen bg-[#FDFBF7] dark:bg-[#0f1115] flex items-center justify-center p-6">
+        <div className="w-7 h-7 border-2 border-stone-300 dark:border-stone-700 border-t-rose-800 rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  // Strict Profile-Only Gate: never expose admin/staff sign-in forms to regular visitors or non-admin users
   if (!hasAccess) {
     return (
       <div className="min-h-screen bg-[#FDFBF7] dark:bg-[#0f1115] flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-lg p-8 space-y-6 shadow-xl">
-          <div className="space-y-1 text-center">
-            <h1 className="font-serif text-3xl font-extrabold text-stone-950 dark:text-white">
-              ALAMIVO
-            </h1>
-            <p className="text-xs font-semibold uppercase tracking-widest text-rose-800 dark:text-rose-400">
-              Newsroom & Admin Access
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => void signInWithGoogle()}
-            className="w-full py-2.5 px-4 bg-rose-900 hover:bg-rose-800 text-white text-xs font-semibold rounded flex items-center justify-center gap-2 cursor-pointer"
-          >
-            <ShieldCheck className="w-4 h-4" />
-            <span>Admin Google Sign-In</span>
-          </button>
-
-          {user && !isAdmin && (
-            <div className="p-3 rounded bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 text-xs flex items-center justify-between gap-2">
-              <span>Signed in as {user.email} (reader account)</span>
-              <button
-                type="button"
-                onClick={() => void signOutUser()}
-                className="underline font-semibold cursor-pointer"
-              >
-                Sign out
-              </button>
-            </div>
-          )}
-
-          <div className="relative flex py-1 items-center">
-            <div className="flex-grow border-t border-stone-200 dark:border-stone-800" />
-            <span className="mx-3 text-[11px] text-stone-400 uppercase">
-              Staff / Reporter Login
-            </span>
-            <div className="flex-grow border-t border-stone-200 dark:border-stone-800" />
-          </div>
-
-          <form onSubmit={handleStaffSubmit} className="space-y-3">
-            {loginError && (
-              <p className="text-xs text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/30 px-3 py-2 rounded">
-                {loginError}
-              </p>
-            )}
-            <input
-              type="text"
-              required
-              autoComplete="username"
-              value={staffUsername}
-              onChange={(e) => setStaffUsername(e.target.value)}
-              placeholder="Staff Username"
-              className="w-full px-3 py-2 text-sm rounded border border-stone-300 dark:border-stone-700 bg-transparent"
-            />
-            <input
-              type="password"
-              required
-              autoComplete="current-password"
-              value={staffPassword}
-              onChange={(e) => setStaffPassword(e.target.value)}
-              placeholder="Password"
-              className="w-full px-3 py-2 text-sm rounded border border-stone-300 dark:border-stone-700 bg-transparent"
-            />
-            <button
-              type="submit"
-              disabled={staffLoading}
-              className="w-full py-2.5 text-xs font-semibold bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 rounded cursor-pointer"
-            >
-              {staffLoading ? 'Signing in...' : 'Sign In as Assigned Staff / Reporter'}
-            </button>
-          </form>
-
+        <div className="max-w-md w-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-lg p-8 space-y-5 shadow-xl text-center">
+          <p className="font-mono text-xs uppercase tracking-widest text-rose-800 dark:text-rose-400 font-bold">
+            HTTP 404
+          </p>
+          <h1 className="font-serif text-2xl font-extrabold text-stone-950 dark:text-white">
+            Page Not Available
+          </h1>
+          <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
+            The requested page could not be accessed or does not exist.
+          </p>
           <button
             type="button"
             onClick={() => onNavigate('home')}
-            className="w-full text-center text-xs text-stone-500 hover:text-stone-900 dark:hover:text-white cursor-pointer"
+            className="inline-flex items-center justify-center px-5 py-2.5 bg-rose-900 hover:bg-rose-800 text-white text-xs font-semibold rounded cursor-pointer"
           >
             ← Return to Home
           </button>
@@ -1076,9 +1005,12 @@ export function AdminDashboard({
       >
         <div className="overflow-y-auto">
           <div className="p-5 border-b border-stone-800 flex items-center justify-between">
-            <div>
-              <h1 className="font-serif text-xl font-extrabold text-white">ALAMIVO</h1>
-              <p className="text-[11px] text-rose-400 font-semibold">Editorial CMS Studio</p>
+            <div className="flex items-center gap-2.5">
+              <BrandMark size={32} variant="dark" className="w-8 h-8 shrink-0" />
+              <div>
+                <h1 className="font-serif text-xl font-extrabold text-white leading-none">ALAMIVO</h1>
+                <p className="text-[11px] text-rose-400 font-semibold mt-1">Editorial CMS Studio</p>
+              </div>
             </div>
             <button
               type="button"

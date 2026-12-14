@@ -1,19 +1,24 @@
 {
-  "totalRequests": 21,
-  "totalInputTokens": 6009,
-  "totalOutputTokens": 3387,
-  "estimatedCostUsd": 0.001467,
+  "totalRequests": 88,
+  "totalInputTokens": 38633,
+  "totalOutputTokens": 36033,
+  "estimatedCostUsd": 0.013707,
   "byOperation": {
     "translate_batch": {
-      "requests": 4,
-      "tokens": 2400,
-      "costUsd": 0.000385
+      "requests": 39,
+      "tokens": 44169,
+      "costUsd": 0.008984
     },
     "translate_live": {
-      "requests": 17,
-      "tokens": 6996,
-      "costUsd": 0.001082
+      "requests": 45,
+      "tokens": 29455,
+      "costUsd": 0.004551
+    },
+    "translate_repair": {
+      "requests": 4,
+      "tokens": 1042,
+      "costUsd": 0.000173
     }
   },
-  "updatedAt": "2026-12-14T09:25:14.974Z"
+  "updatedAt": "2026-12-14T12:06:07.361Z"
 }

@@ -1,7 +1,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  getRedirectResult,
   onAuthStateChanged,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   type User as FirebaseUser,
 } from 'firebase/auth';
@@ -172,6 +174,7 @@ interface NewsContextValue {
   user: FirebaseUser | null;
   authReady: boolean;
   isAdmin: boolean;
+  authError: string | null;
   staffUser: StaffSessionUser | null;
   staffToken: string | null;
   staffAccounts: Reporter[];
@@ -351,10 +354,22 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
       return detectBrowserLocaleLanguage();
     }
   });
-  const isCleanDynamicTranslation = (lang: string, val: unknown): val is string => {
+  const isCleanDynamicTranslation = (lang: string, val: unknown, sourceText?: string): val is string => {
     if (typeof val !== 'string' || !val.trim()) return false;
     const plain = val.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
     if (!plain) return false;
+    // Reject untranslated identical copies for substantial English strings (excluding short acronyms/brands)
+    if (sourceText) {
+      const plainSrc = sourceText.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      if (
+        plainSrc.length > 10 &&
+        /[a-zA-Z]{4,}/.test(plainSrc) &&
+        !/^(?:ALAMIVO(?:\s+News)?|Reuters|AP|AFP|BBC|CNN|AI|GDP|USA|COVID-19)$/i.test(plainSrc) &&
+        plain.toLowerCase() === plainSrc.toLowerCase()
+      ) {
+        return false;
+      }
+    }
     // Reject fused cross-script word corruption like "উদ্বandোধনী" (lowercase ASCII trapped inside non-Latin word)
     if (
       /[\u0400-\u04FF\u0600-\u06FF\u0900-\u0DFF][a-z]{2,}[\u0400-\u04FF\u0600-\u06FF\u0900-\u0DFF]/.test(
@@ -363,8 +378,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
     ) {
       return false;
     }
-    // Reject untranslated lowercase English words fused directly to Indic/Arabic/Cyrillic words (e.g. "Mentorsরা"),
-    // while allowing legitimate CJK + uppercase acronym/brand pairings (e.g. "LEEDプラチナ", "AIが", "T20ランキング")
+    // Reject untranslated lowercase English words fused directly to Indic/Arabic/Cyrillic words (e.g. "Mentorsরা")
     if (
       ['bn', 'hi', 'ar', 'ur', 'ru'].includes(lang) &&
       /[a-z]{3,}[\u0400-\u04FF\u0600-\u06FF\u0900-\u0DFF]/.test(plain)
@@ -372,6 +386,9 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
       return false;
     }
     if (['bn', 'hi', 'ar', 'zh', 'ru', 'ja', 'ur', 'ko'].includes(lang)) {
+      if (/\b[a-z]{3,}\s+[a-z]{3,}\s+[a-z]{3,}\b/.test(plain)) {
+        return false;
+      }
       if (
         /[^\x00-\x7F]+\s+(?:and|the|of|with|from|into|that|this|was|were|are|have|has|been|will|for|but)\s+[^\x00-\x7F]+/i.test(
           plain
@@ -387,7 +404,8 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
   const [dynamicTranslations, setDynamicTranslations] = useState<Record<string, Record<string, string>>>(() => {
     try {
       localStorage.removeItem('alamivo_dyn_tr_v2');
-      const raw = localStorage.getItem('alamivo_dyn_tr_v3');
+      localStorage.removeItem('alamivo_dyn_tr_v3');
+      const raw = localStorage.getItem('alamivo_dyn_tr_v4');
       if (raw) {
         const parsed = JSON.parse(raw) as Record<string, Record<string, string>>;
         if (parsed && typeof parsed === 'object') {
@@ -415,7 +433,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
     try {
       const serialized = JSON.stringify(dynamicTranslations);
       if (serialized.length < 3_500_000) {
-        localStorage.setItem('alamivo_dyn_tr_v3', serialized);
+        localStorage.setItem('alamivo_dyn_tr_v4', serialized);
       }
     } catch {
       // ignore quota errors
@@ -560,7 +578,12 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
   // Auth & Staff Sessions
   const [user, setUser] = useState<FirebaseUser | null>(null);
   const [authReady, setAuthReady] = useState(false);
-  const isAdmin = Boolean(user && user.emailVerified && user.email === ADMIN_EMAIL);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const isAdmin = Boolean(
+    user &&
+      user.emailVerified &&
+      user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()
+  );
 
   const [staffUser, setStaffUser] = useState<StaffSessionUser | null>(() => {
     try {
@@ -581,8 +604,25 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
   const [staffAccounts, setStaffAccounts] = useState<Reporter[]>([]);
 
   useEffect(() => {
+    void getRedirectResult(auth)
+      .then((res) => {
+        if (res?.user) {
+          setUser(res.user);
+          setAuthError(null);
+        }
+      })
+      .catch((err: unknown) => {
+        const code = (err as { code?: string })?.code || '';
+        if (code === 'auth/unauthorized-domain') {
+          const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+          setAuthError(
+            `Google Sign-In requires adding "${host}" to Firebase Console -> Authentication -> Settings -> Authorized domains.`
+          );
+        }
+      });
     const unsub = onAuthStateChanged(auth, (fbUser) => {
       setUser(fbUser);
+      if (fbUser) setAuthError(null);
       setAuthReady(true);
     });
     return unsub;
@@ -1076,14 +1116,17 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
   const affiliateLinks = useMemo<AffiliateLink[]>(() => {
     if (language === 'en' || route === 'admin') return rawAffiliateLinks;
     const affDict = SEED_AFFILIATE_TRANSLATIONS[language] || {};
+    const dyn = dynamicTranslations[language] || {};
     return rawAffiliateLinks.map((a) => {
       const tr = affDict[a.id];
       return {
         ...a,
-        title: localizeDigits(tr?.title || a.title, language),
-        badgeText: tr?.badgeText || a.badgeText,
-        ctaText: tr?.ctaText || a.ctaText,
-        customShareBody: tr?.customShareBody
+        title: localizeDigits(dyn[`aff:${a.id}:title`] || tr?.title || a.title, language),
+        badgeText: dyn[`aff:${a.id}:badgeText`] || tr?.badgeText || a.badgeText,
+        ctaText: dyn[`aff:${a.id}:ctaText`] || tr?.ctaText || a.ctaText,
+        customShareBody: dyn[`aff:${a.id}:customShareBody`]
+          ? localizeDigits(dyn[`aff:${a.id}:customShareBody`], language)
+          : tr?.customShareBody
           ? localizeDigits(tr.customShareBody, language)
           : a.customShareBody
           ? localizeDigits(a.customShareBody, language)
@@ -1091,7 +1134,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
         priceText: a.priceText ? localizeDigits(a.priceText, language) : a.priceText,
       };
     });
-  }, [rawAffiliateLinks, language, route]);
+  }, [rawAffiliateLinks, language, route, dynamicTranslations]);
 
   const rawAllArticles = useMemo<Article[]>(() => {
     const deleted = new Set(workspace.deletedArticleIds);
@@ -1163,7 +1206,8 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
     return rawAllArticles.map((art) => {
       const matchesSeed = seedTitleById.get(art.id) === art.title;
       const seedTr = matchesSeed ? artDict[art.id] : undefined;
-      const localizedCatName = catDict[art.categoryId]?.name || art.categoryName;
+      const localizedCatName =
+        dyn[`cat:${art.categoryId}:name`] || catDict[art.categoryId]?.name || art.categoryName;
       const rawTitle = dyn[`art:${art.id}:title`] || seedTr?.title || art.title;
       const rawExcerpt = dyn[`art:${art.id}:excerpt`] || seedTr?.excerpt || art.excerpt;
       const rawContent = dyn[`art:${art.id}:content`] || seedTr?.content || art.content;
@@ -1258,20 +1302,20 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
   const categories = useMemo<Category[]>(() => {
     if (language === 'en' || route === 'admin') return rawCategories;
     const catDict = CATEGORY_TRANSLATIONS[language] || {};
+    const dyn = dynamicTranslations[language] || {};
     return rawCategories.map((c) => {
       const tr = catDict[c.id];
-      if (!tr) return c;
       return {
         ...c,
-        name: tr.name || c.name,
-        description: tr.description || c.description,
+        name: dyn[`cat:${c.id}:name`] || tr?.name || c.name,
+        description: dyn[`cat:${c.id}:description`] || tr?.description || c.description,
         subCategories: c.subCategories?.map((sub) => ({
           ...sub,
-          name: tr.subs?.[sub.id] || sub.name,
+          name: dyn[`sub:${sub.id}:name`] || tr?.subs?.[sub.id] || sub.name,
         })),
       };
     });
-  }, [rawCategories, language, route]);
+  }, [rawCategories, language, route, dynamicTranslations]);
 
   const rawBreakingNews = useMemo<BreakingNewsItem[]>(() => {
     const TWELVE_HOURS_MS = 12 * 3600_000;
@@ -1389,11 +1433,12 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
   const homepageSections = useMemo<HomepageSection[]>(() => {
     if (language === 'en' || route === 'admin') return rawHomepageSections;
     const secDict = SECTION_TRANSLATIONS[language] || {};
+    const dyn = dynamicTranslations[language] || {};
     return rawHomepageSections.map((s) => ({
       ...s,
-      title: secDict[s.id] || s.title,
+      title: dyn[`sec:${s.id}:title`] || secDict[s.id] || s.title,
     }));
-  }, [rawHomepageSections, language, route]);
+  }, [rawHomepageSections, language, route, dynamicTranslations]);
 
   const settings = useMemo<PortalSettings>(() => {
     const base: PortalSettings = {
@@ -1438,9 +1483,9 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
   const activeLanguageRef = useRef(language);
   activeLanguageRef.current = language;
 
-  // Translate all non-seed and newly-created articles/reporters/breaking news reliably via /api/translate
-  // Priority Lane 1: headlines, excerpts, active article body, breaking alerts & reporter names
-  // Priority Lane 2: remaining full bodies, captions, credits, and tags
+  // Translate ALL non-seed and missing items reliably across all 15 languages via /api/translate
+  // Priority Lane 1: headlines, excerpts, active article body, navigation categories, ads, sections, affiliates, alerts & names
+  // Priority Lane 2: remaining full bodies, captions, credits, comments, and tags
   useEffect(() => {
     if (language === 'en' || route === 'admin') return;
     const reqLang = language;
@@ -1450,6 +1495,11 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
     const creditDict = SEED_PHOTO_CREDITS[reqLang] || {};
     const captionDict = SEED_IMAGE_CAPTIONS[reqLang] || {};
     const tagDict = SEED_TAG_TRANSLATIONS[reqLang] || {};
+    const catDict = CATEGORY_TRANSLATIONS[reqLang] || {};
+    const secDict = SECTION_TRANSLATIONS[reqLang] || {};
+    const adDict = SEED_AD_TRANSLATIONS[reqLang] || {};
+    const affDict = SEED_AFFILIATE_TRANSLATIONS[reqLang] || {};
+    const cmtDict = SEED_COMMENT_TRANSLATIONS[reqLang] || {};
     const existingDyn = dynamicTranslations[reqLang] || {};
 
     if (!inFlightTranslationKeysRef.current[reqLang]) {
@@ -1472,7 +1522,13 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
       if (!clean) return;
       if (inFlight.has(key) || priorityMap.has(key) || secondaryMap.has(key)) return;
       const sourceChanged = Boolean(lastSent[key] && lastSent[key] !== clean);
-      if (existingDyn[key] && isCleanDynamicTranslation(reqLang, existingDyn[key]) && !sourceChanged) return;
+      if (
+        existingDyn[key] &&
+        isCleanDynamicTranslation(reqLang, existingDyn[key], clean) &&
+        !sourceChanged
+      ) {
+        return;
+      }
       if ((attempts[key] || 0) >= 3 && !sourceChanged) return;
       targetMap.set(key, clean);
     };
@@ -1493,7 +1549,35 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
           })
         : rawAllArticles;
 
-    // Pass 1: Enqueue visible headlines, excerpts, active article body, alerts & names FIRST
+    // Pass 1: Categories, sections, ad slots, affiliates, visible headlines/excerpts, active article body, alerts & names
+    for (const c of rawCategories) {
+      const cTr = catDict[c.id];
+      if (!cTr?.name) enqueueInto(priorityMap, `cat:${c.id}:name`, c.name);
+      if (c.description && !cTr?.description) {
+        enqueueInto(secondaryMap, `cat:${c.id}:description`, c.description);
+      }
+      for (const sub of c.subCategories || []) {
+        if (!cTr?.subs?.[sub.id]) enqueueInto(priorityMap, `sub:${sub.id}:name`, sub.name);
+      }
+    }
+    for (const sec of rawHomepageSections) {
+      if (!secDict[sec.id]) enqueueInto(priorityMap, `sec:${sec.id}:title`, sec.title);
+    }
+    for (const s of rawAdSlots) {
+      const tr = adDict[s.id];
+      if (!tr?.name) enqueueInto(priorityMap, `ad:${s.id}:name`, s.name);
+      if (s.adText && !tr?.adText) enqueueInto(priorityMap, `ad:${s.id}:adText`, s.adText);
+    }
+    for (const af of rawAffiliateLinks) {
+      const tr = affDict[af.id];
+      if (!tr?.title) enqueueInto(priorityMap, `aff:${af.id}:title`, af.title);
+      if (af.badgeText && !tr?.badgeText) enqueueInto(priorityMap, `aff:${af.id}:badgeText`, af.badgeText);
+      if (af.ctaText && !tr?.ctaText) enqueueInto(priorityMap, `aff:${af.id}:ctaText`, af.ctaText);
+      if (af.customShareBody && !tr?.customShareBody) {
+        enqueueInto(secondaryMap, `aff:${af.id}:customShareBody`, af.customShareBody);
+      }
+    }
+
     for (const a of orderedArticles) {
       const isActiveArticle =
         route === 'article' && Boolean(routeParam) && (a.slug === routeParam || a.id === routeParam);
@@ -1539,7 +1623,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    // Pass 2: Full bodies, credits & tags for offscreen articles
+    // Pass 2: Full bodies, credits, comments & tags for offscreen articles
     for (const a of orderedArticles) {
       const matchesSeed = seedTitleById.get(a.id) === a.title && Boolean(artDict[a.id]);
       if (!matchesSeed) {
@@ -1574,6 +1658,15 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
+    const deletedComments = new Set(workspace.deletedCommentIds);
+    for (const c of [...cloudComments, ...DEFAULT_COMMENTS]) {
+      if (deletedComments.has(c.id)) continue;
+      if (!cmtDict[c.id]) enqueueInto(secondaryMap, `cmt:${c.id}:content`, c.content);
+      if (c.authorName && !personDict[c.authorName]) {
+        enqueueInto(secondaryMap, `cmt:${c.id}:authorName`, c.authorName);
+      }
+    }
+
     const p1Batch = Array.from(priorityMap.entries())
       .slice(0, 60)
       .map(([key, text]) => ({ key, text }));
@@ -1588,24 +1681,33 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
       setIsTranslating(true);
       for (const item of batch) {
         inFlight.add(item.key);
-        attempts[item.key] = (attempts[item.key] || 0) + 1;
         lastSent[item.key] = item.text;
       }
       let returnedCount = 0;
+      let rateLimitedOrFailed = false;
       fetch('/api/translate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ targetLang: reqLang, items: batch }),
       })
-        .then((r) => (r.ok ? r.json() : null))
+        .then(async (r) => {
+          if (!r.ok) {
+            rateLimitedOrFailed = true;
+            return null;
+          }
+          return r.json();
+        })
         .then((data) => {
-          if (activeLanguageRef.current !== reqLang) return;
+          if (!data || activeLanguageRef.current !== reqLang) return;
           const returned = (data?.translations || {}) as Record<string, string>;
           const cleanReturned: Record<string, string> = {};
-          for (const [k, v] of Object.entries(returned)) {
-            if (isCleanDynamicTranslation(reqLang, v)) {
-              cleanReturned[k] = v;
+          for (const item of batch) {
+            const v = returned[item.key];
+            if (isCleanDynamicTranslation(reqLang, v, item.text)) {
+              cleanReturned[item.key] = v;
               returnedCount += 1;
+            } else {
+              attempts[item.key] = (attempts[item.key] || 0) + 1;
             }
           }
           if (returnedCount > 0) {
@@ -1616,7 +1718,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
           }
         })
         .catch(() => {
-          // Bounded retries will re-attempt on next tick
+          rateLimitedOrFailed = true;
         })
         .finally(() => {
           for (const item of batch) {
@@ -1627,6 +1729,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
               setIsTranslating(false);
             }
             const hasMoreQueued =
+              rateLimitedOrFailed ||
               priorityMap.size > p1Batch.length ||
               secondaryMap.size > p2Batch.length ||
               (returnedCount === 0 && batch.some((b) => (attempts[b.key] || 0) < 3));
@@ -1635,15 +1738,31 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
                 if (activeLanguageRef.current === reqLang) {
                   setTranslateTick((n) => n + 1);
                 }
-              }, delayOnEndMs);
+              }, rateLimitedOrFailed ? Math.max(delayOnEndMs, 3000) : delayOnEndMs);
             }
           }
         });
     };
 
-    if (p1Batch.length > 0) sendManagedBatch(p1Batch, 1100);
-    if (p2Batch.length > 0) sendManagedBatch(p2Batch, 1800);
-  }, [language, route, routeParam, rawAllArticles, rawReporters, rawBreakingNews, dynamicTranslations, seedTitleById, translateTick]);
+    if (p1Batch.length > 0) sendManagedBatch(p1Batch, 900);
+    if (p2Batch.length > 0) sendManagedBatch(p2Batch, 1500);
+  }, [
+    language,
+    route,
+    routeParam,
+    rawAllArticles,
+    rawReporters,
+    rawBreakingNews,
+    rawCategories,
+    rawHomepageSections,
+    rawAdSlots,
+    rawAffiliateLinks,
+    cloudComments,
+    workspace.deletedCommentIds,
+    dynamicTranslations,
+    seedTitleById,
+    translateTick,
+  ]);
 
   const rawComments = useMemo<CommentItem[]>(() => {
     const deleted = new Set(workspace.deletedCommentIds);
@@ -1663,12 +1782,13 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
     if (language === 'en' || route === 'admin') return rawComments;
     const personDict = SEED_PERSON_NAMES[language] || {};
     const cmtDict = SEED_COMMENT_TRANSLATIONS[language] || {};
+    const dyn = dynamicTranslations[language] || {};
     return rawComments.map((c) => ({
       ...c,
-      authorName: personDict[c.authorName] || c.authorName,
-      content: localizeDigits(cmtDict[c.id] || c.content, language),
+      authorName: dyn[`cmt:${c.id}:authorName`] || personDict[c.authorName] || c.authorName,
+      content: localizeDigits(dyn[`cmt:${c.id}:content`] || cmtDict[c.id] || c.content, language),
     }));
-  }, [rawComments, language, route]);
+  }, [rawComments, language, route, dynamicTranslations]);
 
   const seoSubmissions = useMemo<SeoSubmission[]>(() => {
     const deleted = new Set(workspace.deletedSeoIds);
@@ -1722,11 +1842,36 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
 
   // Auth actions
   const signInWithGoogle = useCallback(async () => {
+    setAuthError(null);
     try {
       await signInWithPopup(auth, googleProvider);
       showToast(t.signedInGoogleToast);
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Google Sign-In failed');
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code || '';
+      if (code === 'auth/popup-blocked' || code === 'auth/cancelled-popup-request') {
+        try {
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        } catch (redirectErr) {
+          const msg = redirectErr instanceof Error ? redirectErr.message : 'Google Sign-In failed';
+          setAuthError(msg);
+          showToast(msg);
+          return;
+        }
+      }
+      if (code === 'auth/popup-closed-by-user') {
+        return;
+      }
+      if (code === 'auth/unauthorized-domain') {
+        const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+        const msg = `Google Sign-In is blocked for "${host}". Add "${host}" in Firebase Console -> Authentication -> Settings -> Authorized domains.`;
+        setAuthError(msg);
+        showToast(msg);
+        return;
+      }
+      const msg = err instanceof Error ? err.message : 'Google Sign-In failed';
+      setAuthError(msg);
+      showToast(msg);
     }
   }, [showToast, t.signedInGoogleToast]);
 
@@ -2711,6 +2856,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
     user,
     authReady,
     isAdmin,
+    authError,
     staffUser,
     staffToken,
     staffAccounts,

@@ -569,15 +569,19 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
                 className="inline-flex items-center gap-3 lg:ml-4 group shrink-0"
               >
                 <BrandMark
-                  size={50}
-                  className="w-11 h-11 lg:w-[52px] lg:h-[52px] transition-transform duration-200 group-hover:scale-105"
+                  size={52}
+                  className="w-11 h-11 lg:w-[54px] lg:h-[54px] transition-transform duration-200 group-hover:scale-105"
                 />
                 <div className="flex flex-col leading-none">
-                  <span className="font-serif text-[2rem] lg:text-[2.4rem] font-extrabold tracking-tight text-stone-950 dark:text-white whitespace-nowrap group-hover:text-[#D92027] dark:group-hover:text-rose-400 transition-colors">
+                  <span className="font-serif text-[2rem] lg:text-[2.45rem] font-extrabold tracking-tight leading-[0.95] text-stone-950 dark:text-white whitespace-nowrap group-hover:text-[#D92027] dark:group-hover:text-rose-400 transition-colors">
                     {settings.siteName}
                   </span>
-                  <span className="text-[11px] font-medium tracking-wide text-stone-500 dark:text-stone-400 mt-1 whitespace-nowrap">
-                    {settings.siteTagline}
+                  <span
+                    dir={langMeta.dir}
+                    className="inline-flex items-center gap-1.5 text-[10.5px] lg:text-[11px] font-semibold tracking-wider text-stone-600 dark:text-stone-300 mt-1.5 whitespace-nowrap"
+                  >
+                    <span className="w-3 h-[1.5px] bg-[#D92027] dark:bg-rose-500 rounded-full shrink-0" aria-hidden="true" />
+                    <span>{settings.siteTagline}</span>
                   </span>
                 </div>
               </a>
@@ -691,15 +695,19 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
                 className="inline-flex items-center gap-2.5 lg:gap-3 lg:ml-4 xl:ml-6 group shrink-0"
               >
                 <BrandMark
-                  size={48}
-                  className="w-10 h-10 lg:w-[50px] lg:h-[50px] transition-transform duration-200 group-hover:scale-105"
+                  size={52}
+                  className="w-10 h-10 lg:w-[52px] lg:h-[52px] transition-transform duration-200 group-hover:scale-105"
                 />
                 <div className="flex flex-col leading-none">
-                  <span className="font-serif text-[1.75rem] lg:text-[2.25rem] xl:text-[2.45rem] font-extrabold tracking-tight text-stone-950 dark:text-white whitespace-nowrap group-hover:text-[#D92027] dark:group-hover:text-rose-400 transition-colors">
+                  <span className="font-serif text-[1.8rem] lg:text-[2.3rem] xl:text-[2.5rem] font-extrabold tracking-tight leading-[0.95] text-stone-950 dark:text-white whitespace-nowrap group-hover:text-[#D92027] dark:group-hover:text-rose-400 transition-colors">
                     {settings.siteName}
                   </span>
-                  <span className="text-[10.5px] lg:text-[11px] font-medium tracking-wide text-stone-500 dark:text-stone-400 mt-1 whitespace-nowrap">
-                    {settings.siteTagline}
+                  <span
+                    dir={langMeta.dir}
+                    className="inline-flex items-center gap-1.5 text-[10.5px] lg:text-[11px] font-semibold tracking-wider text-stone-600 dark:text-stone-300 mt-1.5 whitespace-nowrap"
+                  >
+                    <span className="w-3 h-[1.5px] bg-[#D92027] dark:bg-rose-500 rounded-full shrink-0" aria-hidden="true" />
+                    <span>{settings.siteTagline}</span>
                   </span>
                 </div>
               </a>

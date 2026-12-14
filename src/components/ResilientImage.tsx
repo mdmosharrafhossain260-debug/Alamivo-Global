@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Newspaper } from 'lucide-react';
 import { useNews } from '../context/NewsContext';
+import { BrandMark } from './BrandMark';
 
 interface ResilientImageProps {
   src?: string;
@@ -37,7 +37,7 @@ export function ResilientImage({
         aria-label={alt}
         title={title}
       >
-        <Newspaper className="w-6 h-6 text-rose-300/80 mb-1.5 shrink-0" />
+        <BrandMark size={30} variant="dark" className="w-7 h-7 mb-2 shrink-0" />
         <span className="font-serif text-xs font-semibold tracking-wide text-stone-200 line-clamp-2 max-w-[220px]">
           {fallbackLabel || alt || t.dispatchFallback}
         </span>
