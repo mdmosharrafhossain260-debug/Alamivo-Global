@@ -1006,9 +1006,9 @@ export function AdminDashboard({
         <div className="overflow-y-auto">
           <div className="p-5 border-b border-stone-800 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <BrandMark size={32} variant="dark" className="w-8 h-8 shrink-0" />
+              <BrandMark size={36} variant="dark" className="w-9 h-9 shrink-0" />
               <div>
-                <h1 className="font-serif text-xl font-extrabold text-white leading-none">ALAMIVO</h1>
+                <h1 className="font-brand text-2xl font-black text-white leading-none">ALAMIVO</h1>
                 <p className="text-[11px] text-rose-400 font-semibold mt-1">Editorial CMS Studio</p>
               </div>
             </div>

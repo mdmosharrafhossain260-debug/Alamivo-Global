@@ -64,8 +64,8 @@ export function AccountModal({
       <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-lg max-w-md w-full p-6 space-y-5 shadow-2xl">
         <div className="flex items-center justify-between border-b border-stone-200 dark:border-stone-800 pb-3">
           <div className="flex items-center gap-2.5">
-            <BrandMark size={26} className="w-6 h-6 shrink-0" />
-            <h2 className="font-serif text-lg font-bold text-stone-950 dark:text-white">
+            <BrandMark size={28} className="w-7 h-7 shrink-0" />
+            <h2 className="font-brand text-xl font-black text-stone-950 dark:text-white">
               {settings.siteName}
             </h2>
             {user?.photoURL && (

@@ -167,25 +167,31 @@ export function EPaperPage() {
         {/* Prothom Alo E-Paper Print Masthead */}
         {isFront ? (
           <div className="border-b-[3px] border-double border-stone-950 pb-3 text-center space-y-1">
-            <div className="flex items-center justify-center gap-2.5">
-              <BrandMark size={34} variant="light" className="w-8 h-8" />
-              <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-stone-950">
-                {settings.siteName}
-              </h2>
+            <div className="flex items-center justify-center gap-3">
+              <BrandMark size={44} variant="light" className="w-10 h-10 sm:w-11 sm:h-11" />
+              <div className="inline-flex flex-col items-center leading-none">
+                <h2 className="font-brand text-4xl sm:text-6xl font-black leading-[0.86] text-stone-950">
+                  {settings.siteName}
+                </h2>
+                <span className="w-full inline-flex items-center justify-center gap-1.5 text-[10px] font-bold tracking-[0.05em] text-stone-700 mt-1">
+                  <span className="flex-1 min-w-[14px] h-[1.5px] bg-[#D92027] rounded-full shrink-0" aria-hidden="true" />
+                  <span className="italic shrink-0">{settings.siteTagline}</span>
+                  <span className="flex-1 min-w-[14px] h-[1.5px] bg-[#D92027] rounded-full shrink-0" aria-hidden="true" />
+                </span>
+              </div>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-stone-300 text-[10.5px] font-sans text-stone-700">
               <span className="font-bold text-[#D92027] uppercase tracking-wider">
                 {page.pageTitle}
               </span>
-              <span className="italic">{settings.siteTagline}</span>
               <span className="font-semibold">{formattedIssueDate}</span>
             </div>
           </div>
         ) : (
           <div className="border-b-2 border-stone-950 pb-2 flex items-baseline justify-between gap-3">
             <div className="flex items-center gap-2">
-              <BrandMark size={20} variant="light" className="w-5 h-5" />
-              <span className="text-base font-extrabold tracking-tight text-stone-900">
+              <BrandMark size={22} variant="light" className="w-[22px] h-[22px]" />
+              <span className="font-brand text-lg font-black text-stone-900">
                 {settings.siteName}
               </span>
               <span className="text-stone-400">·</span>

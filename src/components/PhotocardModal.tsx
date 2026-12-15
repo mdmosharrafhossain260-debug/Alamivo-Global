@@ -50,46 +50,43 @@ function drawAlamivoEmblem(
     ctx.closePath();
   };
 
-  // Rounded-square dark obsidian badge
-  drawRoundedRect(1.5, 1.5, 45, 45, 11.5);
-  const bgGrad = ctx.createRadialGradient(24, 11, 2, 24, 24, 34);
-  bgGrad.addColorStop(0, '#23293A');
+  // Clip interior to the rounded square
+  drawRoundedRect(1.2, 1.2, 45.6, 45.6, 11.5);
+  const bgGrad = ctx.createRadialGradient(24, 13, 2, 24, 24, 34);
+  bgGrad.addColorStop(0, '#242B3E');
   bgGrad.addColorStop(0.58, '#121622');
   bgGrad.addColorStop(1, '#07090F');
   ctx.fillStyle = bgGrad;
   ctx.fill();
 
-  const rimGrad = ctx.createLinearGradient(2, 2, 46, 46);
-  rimGrad.addColorStop(0, 'rgba(251, 191, 36, 0.85)');
-  rimGrad.addColorStop(0.52, 'rgba(217, 32, 39, 0.92)');
-  rimGrad.addColorStop(1, 'rgba(71, 85, 105, 0.72)');
-  ctx.strokeStyle = rimGrad;
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
+  ctx.save();
+  ctx.clip();
 
-  // Warm sun glow
-  const glowGrad = ctx.createRadialGradient(24, 21, 1, 24, 21, 14);
-  glowGrad.addColorStop(0, 'rgba(245, 158, 11, 0.36)');
-  glowGrad.addColorStop(0.6, 'rgba(239, 68, 68, 0.12)');
-  glowGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+  // Blood-red sun glow
+  const glowGrad = ctx.createRadialGradient(24, 27, 1, 24, 27, 21);
+  glowGrad.addColorStop(0, 'rgba(255, 46, 46, 0.38)');
+  glowGrad.addColorStop(0.55, 'rgba(220, 38, 38, 0.14)');
+  glowGrad.addColorStop(1, 'rgba(220, 38, 38, 0)');
   ctx.fillStyle = glowGrad;
   ctx.beginPath();
-  ctx.arc(24, 21, 14, 0, Math.PI * 2);
+  ctx.arc(24, 27, 21, 0, Math.PI * 2);
   ctx.fill();
 
-  // Sun rays
-  const rayGrad = ctx.createLinearGradient(24, 8, 24, 20);
-  rayGrad.addColorStop(0, '#FBBF24');
-  rayGrad.addColorStop(1, '#EA580C');
+  // 7 bold spreading blood-red sun rays
+  const rayGrad = ctx.createLinearGradient(24, 6, 24, 23);
+  rayGrad.addColorStop(0, '#FF4D4D');
+  rayGrad.addColorStop(1, '#D90429');
   ctx.strokeStyle = rayGrad;
-  ctx.lineWidth = 2.05;
+  ctx.lineWidth = 2.1;
   ctx.lineCap = 'round';
   const rayCoords: Array<[number, number, number, number]> = [
-    [24, 13.6, 24, 8.4],
-    [19.06, 14.97, 16.85, 11.3],
-    [28.94, 14.97, 31.15, 11.3],
-    [15.52, 18.69, 12.3, 16.95],
-    [32.48, 18.69, 35.7, 16.95],
+    [24, 12.9, 24, 7],
+    [17.48, 13.93, 15.66, 8.32],
+    [30.52, 13.93, 32.34, 8.32],
+    [11.6, 16.93, 8.13, 12.16],
+    [36.4, 16.93, 39.87, 12.16],
+    [6.93, 21.6, 3.85, 19.36],
+    [41.07, 21.6, 44.15, 19.36],
   ];
   for (const [x1, y1, x2, y2] of rayCoords) {
     ctx.beginPath();
@@ -98,67 +95,111 @@ function drawAlamivoEmblem(
     ctx.stroke();
   }
 
-  // Rising sun dome
+  // Giant bright blood-red half sun spanning from left page tip to right page tip
   ctx.beginPath();
-  ctx.arc(24, 25.2, 7.6, Math.PI, 0, false);
+  ctx.arc(24, 34.0, 19.2, Math.PI, 0, false);
   ctx.closePath();
-  const sunGrad = ctx.createLinearGradient(24, 14, 24, 25);
-  sunGrad.addColorStop(0, '#FEF08A');
-  sunGrad.addColorStop(0.48, '#F59E0B');
-  sunGrad.addColorStop(1, '#D92027');
+  const sunGrad = ctx.createLinearGradient(24, 14, 24, 35);
+  sunGrad.addColorStop(0, '#FF5252');
+  sunGrad.addColorStop(0.46, '#E10600');
+  sunGrad.addColorStop(1, '#990000');
   ctx.fillStyle = sunGrad;
   ctx.fill();
 
-  // Crimson hardcover cradle
-  ctx.beginPath();
-  ctx.moveTo(6.8, 35.6);
-  ctx.bezierCurveTo(12.6, 34.4, 19.8, 35.2, 24, 39.2);
-  ctx.bezierCurveTo(28.2, 35.2, 35.4, 34.4, 41.2, 35.6);
-  ctx.strokeStyle = '#D92027';
-  ctx.lineWidth = 2.7;
+  const redGrad = ctx.createLinearGradient(24, 30, 24, 41);
+  redGrad.addColorStop(0, '#DC2626');
+  redGrad.addColorStop(0.45, '#9E0B0F');
+  redGrad.addColorStop(1, '#6B0508');
+
+  const blueGrad = ctx.createLinearGradient(24, 33, 24, 44);
+  blueGrad.addColorStop(0, '#60A5FA');
+  blueGrad.addColorStop(0.3, '#1D4ED8');
+  blueGrad.addColorStop(0.72, '#0B38A8');
+  blueGrad.addColorStop(1, '#061E6E');
+
+  const greenGrad = ctx.createLinearGradient(24, 37, 24, 48);
+  greenGrad.addColorStop(0, '#108A67');
+  greenGrad.addColorStop(0.42, '#006A4E');
+  greenGrad.addColorStop(1, '#004230');
+
+  const drawFannedEdge = (
+    startX: number,
+    startY: number,
+    c1x: number,
+    c1y: number,
+    c2x: number,
+    c2y: number,
+    endX: number,
+    endY: number,
+    bottomEdgeX: number,
+    fill: CanvasGradient,
+    lineWidth: number
+  ) => {
+    ctx.beginPath();
+    ctx.moveTo(startX, startY);
+    ctx.bezierCurveTo(c1x, c1y, c2x, c2y, endX, endY);
+    ctx.lineTo(bottomEdgeX, 48);
+    ctx.lineTo(startX, 48);
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.strokeStyle = '#0B101B';
+    ctx.lineWidth = lineWidth;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+  };
+
+  // Layer 3: Blood Red (Rokto Lal)
+  drawFannedEdge(24, 35.6, 18.2, 30.8, 10.6, 30.6, 4.4, 32.8, 2, redGrad, 1.3);
+  drawFannedEdge(24, 35.6, 29.8, 30.8, 37.4, 30.6, 43.6, 32.8, 46, redGrad, 1.3);
+  // Layer 2: Glossy Deep Blue (Chokchoke Garo Nil)
+  drawFannedEdge(24, 39.0, 18.2, 34.4, 10.6, 34.2, 4.1, 36.4, 2, blueGrad, 1.2);
+  drawFannedEdge(24, 39.0, 29.8, 34.4, 37.4, 34.2, 43.9, 36.4, 46, blueGrad, 1.2);
+  // Layer 1: Bangladesh Flag Deep Leaf Green (#006A4E)
+  drawFannedEdge(24, 42.4, 19.2, 38.2, 12.2, 37.4, 4.0, 39.8, 2, greenGrad, 1.25);
+  drawFannedEdge(24, 42.4, 28.8, 38.2, 35.8, 37.4, 44.0, 39.8, 46, greenGrad, 1.25);
+
+  // Botanical Tree-Leaf Midrib & Side Veins
+  ctx.strokeStyle = 'rgba(167, 243, 208, 0.86)';
   ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.stroke();
+  const drawQuadVein = (x0: number, y0: number, cx: number, cy: number, x1: number, y1: number, w: number) => {
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.quadraticCurveTo(cx, cy, x1, y1);
+    ctx.lineWidth = w;
+    ctx.stroke();
+  };
+  const drawLineVein = (x0: number, y0: number, x1: number, y1: number, w: number) => {
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    ctx.lineWidth = w;
+    ctx.stroke();
+  };
+  drawQuadVein(23.1, 45.2, 15.0, 41.4, 5.4, 40.4, 0.95);
+  drawLineVein(18.6, 43.3, 16.4, 40.4, 0.72);
+  drawLineVein(14.2, 41.8, 12.0, 39.4, 0.72);
+  drawLineVein(9.8, 40.9, 8.0, 39.2, 0.68);
+  drawLineVein(16.4, 42.7, 14.8, 45.4, 0.65);
+  drawLineVein(11.8, 41.4, 10.2, 44.0, 0.65);
 
-  // Left open page
-  ctx.beginPath();
-  ctx.moveTo(24, 24.5);
-  ctx.bezierCurveTo(20.4, 20.6, 13.2, 20.6, 8.6, 22.1);
-  ctx.lineTo(8.0, 34.3);
-  ctx.bezierCurveTo(13.2, 33.0, 20.4, 33.4, 24, 37.0);
-  ctx.closePath();
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fill();
-  ctx.strokeStyle = '#0F172A';
-  ctx.lineWidth = 1.25;
-  ctx.stroke();
+  drawQuadVein(24.9, 45.2, 33.0, 41.4, 42.6, 40.4, 0.95);
+  drawLineVein(29.4, 43.3, 31.6, 40.4, 0.72);
+  drawLineVein(33.8, 41.8, 36.0, 39.4, 0.72);
+  drawLineVein(38.2, 40.9, 40.0, 39.2, 0.68);
+  drawLineVein(31.6, 42.7, 33.2, 45.4, 0.65);
+  drawLineVein(36.2, 41.4, 37.8, 44.0, 0.65);
 
-  // Right open page
-  ctx.beginPath();
-  ctx.moveTo(24, 24.5);
-  ctx.bezierCurveTo(27.6, 20.6, 34.8, 20.6, 39.4, 22.1);
-  ctx.lineTo(40.0, 34.3);
-  ctx.bezierCurveTo(34.8, 33.0, 27.6, 33.4, 24, 37.0);
-  ctx.closePath();
-  ctx.fillStyle = '#F1F5F9';
-  ctx.fill();
-  ctx.strokeStyle = '#0F172A';
-  ctx.lineWidth = 1.25;
-  ctx.stroke();
+  ctx.restore();
 
-  // Page print lines
-  ctx.strokeStyle = '#94A3B8';
-  ctx.lineWidth = 1.05;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(11.4, 25.4);
-  ctx.bezierCurveTo(14.8, 24.4, 18.2, 24.6, 21.0, 26.2);
-  ctx.moveTo(11.2, 29.4);
-  ctx.bezierCurveTo(14.7, 28.4, 18.1, 28.6, 21.0, 30.2);
-  ctx.moveTo(36.6, 25.4);
-  ctx.bezierCurveTo(33.2, 24.4, 29.8, 24.6, 27.0, 26.2);
-  ctx.moveTo(36.8, 29.4);
-  ctx.bezierCurveTo(33.3, 28.4, 29.9, 28.6, 27.0, 30.2);
+  // Outer rounded-square border drawn cleanly over clip
+  drawRoundedRect(1.2, 1.2, 45.6, 45.6, 11.5);
+  const rimGrad = ctx.createLinearGradient(2, 2, 46, 46);
+  rimGrad.addColorStop(0, 'rgba(251, 191, 36, 0.86)');
+  rimGrad.addColorStop(0.52, 'rgba(217, 32, 39, 0.92)');
+  rimGrad.addColorStop(1, 'rgba(71, 85, 105, 0.72)');
+  ctx.strokeStyle = rimGrad;
+  ctx.lineWidth = 1.5;
   ctx.stroke();
 
   ctx.restore();
@@ -249,30 +290,49 @@ export function PhotocardModal({
 
       const pad = Math.round(width * 0.058);
 
-      // Top Brand Header Lockup with Website Logo Emblem + Wordmark + Accent Rule
-      const emblemRadius = preset === 'fb_landscape' ? 23 : 27;
+      // Top Brand Header Lockup with Website Logo Emblem + Larger Stylish Wordmark + Centered Tagline with Dual Red Rules
+      const emblemRadius = preset === 'fb_landscape' ? 25 : 29;
       const emblemCx = pad + emblemRadius + 2;
       const emblemCy = pad + emblemRadius + 2;
       drawAlamivoEmblem(ctx, emblemCx, emblemCy, emblemRadius);
 
       const brandTextX = emblemCx + emblemRadius + 16;
+      const wordSize = preset === 'fb_landscape' ? 37 : 44;
+      ctx.font = `900 ${wordSize}px "Cinzel", Georgia, serif`;
       ctx.textAlign = 'left';
+      const fullWordWidth =
+        language === 'en'
+          ? ctx.measureText('ALAM').width + ctx.measureText('IVO').width
+          : ctx.measureText(settings.siteName).width;
+
       if (language === 'en') {
         ctx.fillStyle = '#FFFFFF';
-        ctx.font = `bold ${preset === 'fb_landscape' ? 32 : 38}px Georgia, serif`;
-        ctx.fillText('ALAM', brandTextX, pad + 31);
+        ctx.fillText('ALAM', brandTextX, pad + 34);
         const alamW = ctx.measureText('ALAM').width;
         ctx.fillStyle = '#FB7185';
-        ctx.fillText('IVO', brandTextX + alamW, pad + 31);
+        ctx.fillText('IVO', brandTextX + alamW, pad + 34);
       } else {
         ctx.fillStyle = '#FFFFFF';
-        ctx.font = `bold ${preset === 'fb_landscape' ? 32 : 38}px Georgia, serif`;
-        ctx.fillText(settings.siteName, brandTextX, pad + 31);
+        ctx.fillText(settings.siteName, brandTextX, pad + 34);
       }
 
+      ctx.font = '700 12.5px "Plus Jakarta Sans", sans-serif';
+      const tagText = settings.siteTagline;
+      const tagW = ctx.measureText(tagText).width;
+      const lockupW = Math.max(fullWordWidth, tagW + 32);
+      const lockupCenterX = brandTextX + lockupW / 2;
+      const tagY = pad + 51;
+      const barGap = 7;
+      const barLen = Math.max(12, (lockupW - tagW) / 2 - barGap);
+
+      ctx.fillStyle = '#EF4444';
+      ctx.fillRect(lockupCenterX - tagW / 2 - barGap - barLen, tagY - 5, barLen, 2);
+      ctx.fillRect(lockupCenterX + tagW / 2 + barGap, tagY - 5, barLen, 2);
+
       ctx.fillStyle = '#E2E8F0';
-      ctx.font = '600 13.5px sans-serif';
-      ctx.fillText(settings.siteTagline.toUpperCase(), brandTextX, pad + 54);
+      ctx.textAlign = 'center';
+      ctx.fillText(tagText, lockupCenterX, tagY);
+      ctx.textAlign = 'left';
 
       // Subtle crimson-to-transparent editorial brand rule beneath header lockup
       const ruleGrad = ctx.createLinearGradient(pad, 0, width - pad, 0);

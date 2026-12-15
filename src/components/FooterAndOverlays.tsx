@@ -262,14 +262,15 @@ export function PortalFooter({ onOpenAuth }: { onOpenAuth: () => void }) {
               dir="ltr"
               className="inline-flex items-center justify-center lg:justify-start gap-3 group shrink-0"
             >
-              <BrandMark size={46} className="w-11 h-11 transition-transform duration-200 group-hover:scale-105" />
-              <div className="flex flex-col items-start leading-none text-left">
-                <span className="font-serif text-3xl sm:text-[2.15rem] font-extrabold tracking-tight leading-[0.95] text-stone-950 dark:text-white group-hover:text-[#D92027] dark:group-hover:text-rose-400 transition-colors">
+              <BrandMark size={54} className="w-[52px] h-[52px] transition-transform duration-200 group-hover:scale-105" />
+              <div className="inline-flex flex-col items-center leading-none">
+                <span className="font-brand text-[2.25rem] sm:text-[2.7rem] font-black leading-[0.86] text-stone-950 dark:text-white group-hover:text-[#D92027] dark:group-hover:text-rose-400 transition-colors">
                   {settings.siteName}
                 </span>
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-[#D92027] dark:text-rose-400 mt-1.5">
-                  <span className="w-3 h-[1.5px] bg-[#D92027] dark:bg-rose-400 rounded-full shrink-0" aria-hidden="true" />
-                  <span>{settings.siteTagline}</span>
+                <span className="w-full inline-flex items-center justify-center gap-1.5 text-[10px] font-bold tracking-[0.04em] text-[#D92027] dark:text-rose-400 mt-[3px]">
+                  <span className="flex-1 min-w-[12px] h-[1.5px] bg-[#D92027] dark:bg-rose-400 rounded-full shrink-0" aria-hidden="true" />
+                  <span className="shrink-0">{settings.siteTagline}</span>
+                  <span className="flex-1 min-w-[12px] h-[1.5px] bg-[#D92027] dark:bg-rose-400 rounded-full shrink-0" aria-hidden="true" />
                 </span>
               </div>
             </a>

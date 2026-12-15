@@ -6096,7 +6096,7 @@ Return strict JSON matching the schema.`;
       background_color: '#fafaf9',
       theme_color: '#111111',
       icons: [
-        { src: '/favicon.svg?v=10', sizes: 'any', type: 'image/svg+xml' },
+        { src: '/favicon.svg?v=16', sizes: 'any', type: 'image/svg+xml' },
       ],
     });
   });
@@ -6113,7 +6113,7 @@ Return strict JSON matching the schema.`;
         return;
       }
     }
-    res.redirect(302, '/favicon.svg?v=10');
+    res.redirect(302, '/favicon.svg?v=16');
   });
 
   const buildHreflangXml = (origin: string, cleanRoutePath: string, allowedLangs: string[] = [...SSR_LANG_CODES]): string => {

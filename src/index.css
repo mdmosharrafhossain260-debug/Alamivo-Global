@@ -5,6 +5,7 @@
   --font-serif: "Fraunces", Georgia, serif;
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-brand: "Cinzel", "Fraunces", Georgia, serif;
 }
 
 @layer base {
@@ -14,28 +15,38 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  .font-brand {
+    font-family: var(--font-brand);
+    font-weight: 900;
+    letter-spacing: 0.03em;
+  }
+
   html[lang^="bn"] {
     --font-serif: "Noto Serif Bengali", "Fraunces", Georgia, serif;
     --font-sans: "Noto Sans Bengali", "Hind Siliguri", system-ui, sans-serif;
     --font-mono: "Noto Sans Bengali", "JetBrains Mono", ui-monospace, monospace;
+    --font-brand: "Noto Serif Bengali", "Cinzel", Georgia, serif;
   }
 
   html[lang^="hi"] {
     --font-serif: "Noto Serif Devanagari", "Fraunces", Georgia, serif;
     --font-sans: "Noto Sans Devanagari", "Plus Jakarta Sans", system-ui, sans-serif;
     --font-mono: "Noto Sans Devanagari", "JetBrains Mono", ui-monospace, monospace;
+    --font-brand: "Noto Serif Devanagari", "Cinzel", Georgia, serif;
   }
 
   html[lang^="ar"] {
     --font-serif: "Amiri", "Fraunces", Georgia, serif;
     --font-sans: "Cairo", "Plus Jakarta Sans", system-ui, sans-serif;
     --font-mono: "Cairo", "JetBrains Mono", ui-monospace, monospace;
+    --font-brand: "Amiri", "Cinzel", Georgia, serif;
   }
 
   html[lang^="ur"] {
     --font-serif: "Noto Nastaliq Urdu", "Amiri", Georgia, serif;
     --font-sans: "Noto Nastaliq Urdu", "Cairo", system-ui, sans-serif;
     --font-mono: "Cairo", "Noto Nastaliq Urdu", ui-monospace, monospace;
+    --font-brand: "Noto Nastaliq Urdu", "Amiri", Georgia, serif;
     line-height: 1.85;
   }
 
@@ -43,24 +54,28 @@
     --font-serif: "Noto Serif SC", "Fraunces", serif;
     --font-sans: "Noto Sans SC", "Plus Jakarta Sans", system-ui, sans-serif;
     --font-mono: "Noto Sans SC", "JetBrains Mono", ui-monospace, monospace;
+    --font-brand: "Noto Serif SC", "Cinzel", serif;
   }
 
   html[lang^="ja"] {
     --font-serif: "Shippori Mincho", "Fraunces", serif;
     --font-sans: "Noto Sans JP", "Plus Jakarta Sans", system-ui, sans-serif;
     --font-mono: "Noto Sans JP", "JetBrains Mono", ui-monospace, monospace;
+    --font-brand: "Shippori Mincho", "Cinzel", serif;
   }
 
   html[lang^="ko"] {
     --font-serif: "Noto Serif KR", "Fraunces", serif;
     --font-sans: "Noto Sans KR", "Plus Jakarta Sans", system-ui, sans-serif;
     --font-mono: "Noto Sans KR", "JetBrains Mono", ui-monospace, monospace;
+    --font-brand: "Noto Serif KR", "Cinzel", serif;
   }
 
   html[lang^="ru"] {
     --font-serif: "Playfair Display", Georgia, serif;
     --font-sans: "PT Sans", "Plus Jakarta Sans", system-ui, sans-serif;
     --font-mono: "PT Sans", "JetBrains Mono", ui-monospace, monospace;
+    --font-brand: "Playfair Display", "Cinzel", Georgia, serif;
   }
 
   html[lang^="es"],
@@ -71,6 +86,7 @@
   html[lang^="tr"] {
     --font-serif: "Fraunces", "Playfair Display", Georgia, serif;
     --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+    --font-brand: "Cinzel", "Playfair Display", Georgia, serif;
   }
 }
 
