@@ -62,20 +62,20 @@ function drawAlamivoEmblem(
   ctx.save();
   ctx.clip();
 
-  // Blood-red sun glow
+  // Warm sun glow
   const glowGrad = ctx.createRadialGradient(24, 27, 1, 24, 27, 21);
-  glowGrad.addColorStop(0, 'rgba(255, 46, 46, 0.38)');
-  glowGrad.addColorStop(0.55, 'rgba(220, 38, 38, 0.14)');
-  glowGrad.addColorStop(1, 'rgba(220, 38, 38, 0)');
+  glowGrad.addColorStop(0, 'rgba(251, 191, 36, 0.4)');
+  glowGrad.addColorStop(0.55, 'rgba(249, 115, 22, 0.16)');
+  glowGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
   ctx.fillStyle = glowGrad;
   ctx.beginPath();
   ctx.arc(24, 27, 21, 0, Math.PI * 2);
   ctx.fill();
 
-  // 7 bold spreading blood-red sun rays
+  // 7 bold spreading sun rays
   const rayGrad = ctx.createLinearGradient(24, 6, 24, 23);
-  rayGrad.addColorStop(0, '#FF4D4D');
-  rayGrad.addColorStop(1, '#D90429');
+  rayGrad.addColorStop(0, '#FDE047');
+  rayGrad.addColorStop(1, '#EA580C');
   ctx.strokeStyle = rayGrad;
   ctx.lineWidth = 2.1;
   ctx.lineCap = 'round';
@@ -95,32 +95,31 @@ function drawAlamivoEmblem(
     ctx.stroke();
   }
 
-  // Giant bright blood-red half sun spanning from left page tip to right page tip
+  // Giant golden-amber half sun spanning from left page tip to right page tip
   ctx.beginPath();
   ctx.arc(24, 34.0, 19.2, Math.PI, 0, false);
   ctx.closePath();
   const sunGrad = ctx.createLinearGradient(24, 14, 24, 35);
-  sunGrad.addColorStop(0, '#FF5252');
-  sunGrad.addColorStop(0.46, '#E10600');
-  sunGrad.addColorStop(1, '#990000');
+  sunGrad.addColorStop(0, '#FEF9C3');
+  sunGrad.addColorStop(0.48, '#FBBF24');
+  sunGrad.addColorStop(1, '#EA580C');
   ctx.fillStyle = sunGrad;
   ctx.fill();
 
   const redGrad = ctx.createLinearGradient(24, 30, 24, 41);
-  redGrad.addColorStop(0, '#DC2626');
-  redGrad.addColorStop(0.45, '#9E0B0F');
-  redGrad.addColorStop(1, '#6B0508');
+  redGrad.addColorStop(0, '#F87171');
+  redGrad.addColorStop(0.45, '#EF4444');
+  redGrad.addColorStop(1, '#B91C1C');
 
   const blueGrad = ctx.createLinearGradient(24, 33, 24, 44);
-  blueGrad.addColorStop(0, '#60A5FA');
-  blueGrad.addColorStop(0.3, '#1D4ED8');
-  blueGrad.addColorStop(0.72, '#0B38A8');
-  blueGrad.addColorStop(1, '#061E6E');
+  blueGrad.addColorStop(0, '#E0F2FE');
+  blueGrad.addColorStop(0.38, '#38BDF8');
+  blueGrad.addColorStop(1, '#0284C7');
 
   const greenGrad = ctx.createLinearGradient(24, 37, 24, 48);
-  greenGrad.addColorStop(0, '#108A67');
-  greenGrad.addColorStop(0.42, '#006A4E');
-  greenGrad.addColorStop(1, '#004230');
+  greenGrad.addColorStop(0, '#86EFAC');
+  greenGrad.addColorStop(0.42, '#22C55E');
+  greenGrad.addColorStop(1, '#15803D');
 
   const drawFannedEdge = (
     startX: number,
@@ -149,18 +148,18 @@ function drawAlamivoEmblem(
     ctx.stroke();
   };
 
-  // Layer 3: Blood Red (Rokto Lal)
-  drawFannedEdge(24, 35.6, 18.2, 30.8, 10.6, 30.6, 4.4, 32.8, 2, redGrad, 1.3);
-  drawFannedEdge(24, 35.6, 29.8, 30.8, 37.4, 30.6, 43.6, 32.8, 46, redGrad, 1.3);
-  // Layer 2: Glossy Deep Blue (Chokchoke Garo Nil)
-  drawFannedEdge(24, 39.0, 18.2, 34.4, 10.6, 34.2, 4.1, 36.4, 2, blueGrad, 1.2);
-  drawFannedEdge(24, 39.0, 29.8, 34.4, 37.4, 34.2, 43.9, 36.4, 46, blueGrad, 1.2);
-  // Layer 1: Bangladesh Flag Deep Leaf Green (#006A4E)
-  drawFannedEdge(24, 42.4, 19.2, 38.2, 12.2, 37.4, 4.0, 39.8, 2, greenGrad, 1.25);
-  drawFannedEdge(24, 42.4, 28.8, 38.2, 35.8, 37.4, 44.0, 39.8, 46, greenGrad, 1.25);
+  // Layer 3: Red (Lal)
+  drawFannedEdge(24, 35.6, 18.2, 30.8, 10.6, 30.6, 4.4, 32.8, 2, redGrad, 1.15);
+  drawFannedEdge(24, 35.6, 29.8, 30.8, 37.4, 30.6, 43.6, 32.8, 46, redGrad, 1.15);
+  // Layer 2: Sky Blue (Asmani Nil)
+  drawFannedEdge(24, 39.0, 18.2, 34.4, 10.6, 34.2, 4.1, 36.4, 2, blueGrad, 1.15);
+  drawFannedEdge(24, 39.0, 29.8, 34.4, 37.4, 34.2, 43.9, 36.4, 46, blueGrad, 1.15);
+  // Layer 1: Tree-Leaf Green (Sobuj)
+  drawFannedEdge(24, 42.4, 19.2, 38.2, 12.2, 37.4, 4.0, 39.8, 2, greenGrad, 1.2);
+  drawFannedEdge(24, 42.4, 28.8, 38.2, 35.8, 37.4, 44.0, 39.8, 46, greenGrad, 1.2);
 
   // Botanical Tree-Leaf Midrib & Side Veins
-  ctx.strokeStyle = 'rgba(167, 243, 208, 0.86)';
+  ctx.strokeStyle = 'rgba(220, 252, 231, 0.86)';
   ctx.lineCap = 'round';
   const drawQuadVein = (x0: number, y0: number, cx: number, cy: number, x1: number, y1: number, w: number) => {
     ctx.beginPath();
