@@ -101,6 +101,7 @@ interface AutoNewsStatus {
   batchCompleted: number;
   batchFailed: number;
   totalAutoPublished: number;
+  serverlessMode?: boolean;
   recentPublished: Array<{
     id: string;
     title: string;
@@ -233,21 +234,30 @@ export function AdminDashboard({
   const [scanningAllPortals, setScanningAllPortals] = useState(false);
   const [queuingBatch, setQueuingBatch] = useState(false);
   const [togglingAutoSearch, setTogglingAutoSearch] = useState(false);
-  const [autoStatus, setAutoStatus] = useState<AutoNewsStatus>({
-    autoSearchEnabled: false,
-    intervalMinutes: 30,
-    lastAutoScanAt: null,
-    nextAutoScanAt: null,
-    lastScanFoundCount: 0,
-    isAutoScanning: false,
-    processing: false,
-    currentTitle: null,
-    queueRemaining: 0,
-    batchTotal: 0,
-    batchCompleted: 0,
-    batchFailed: 0,
-    totalAutoPublished: 0,
-    recentPublished: [],
+  const [autoStatus, setAutoStatus] = useState<AutoNewsStatus>(() => {
+    let savedAutoOn = false;
+    try {
+      savedAutoOn = window.localStorage.getItem('alamivo_auto_search_30m') === '1';
+    } catch {
+      savedAutoOn = false;
+    }
+    return {
+      autoSearchEnabled: savedAutoOn,
+      intervalMinutes: 30,
+      lastAutoScanAt: null,
+      nextAutoScanAt: null,
+      lastScanFoundCount: 0,
+      isAutoScanning: false,
+      processing: false,
+      currentTitle: null,
+      queueRemaining: 0,
+      batchTotal: 0,
+      batchCompleted: 0,
+      batchFailed: 0,
+      totalAutoPublished: 0,
+      serverlessMode: false,
+      recentPublished: [],
+    };
   });
   const [rewritingId, setRewritingId] = useState<string | null>(null);
   const [generatingCover, setGeneratingCover] = useState(false);
@@ -596,16 +606,172 @@ export function AdminDashboard({
       if (res.ok) {
         const d = (await res.json()) as AutoNewsStatus;
         setAutoStatus((prev) => {
+          let localOn = false;
+          try {
+            localOn = window.localStorage.getItem('alamivo_auto_search_30m') === '1';
+          } catch {
+            localOn = false;
+          }
+          const effectiveAutoEnabled = d.serverlessMode ? (d.autoSearchEnabled || localOn) : d.autoSearchEnabled;
           if (d.totalAutoPublished > prev.totalAutoPublished || (prev.processing && !d.processing)) {
             void refreshWorkspace();
           }
-          return d;
+          if (prev.processing && d.serverlessMode) {
+            return {
+              ...prev,
+              serverlessMode: true,
+              autoSearchEnabled: effectiveAutoEnabled,
+            };
+          }
+          return {
+            ...d,
+            autoSearchEnabled: effectiveAutoEnabled,
+          };
         });
       }
     } catch {
       // ignore transient network errors
     }
   }, [refreshWorkspace]);
+
+  const runServerlessBatchPublish = useCallback(
+    async (targets: WireItem[]) => {
+      if (targets.length === 0) return;
+      const directAutoPublish = settings.aiAutoPublishEnabled === true;
+      setAutoStatus((prev) => ({
+        ...prev,
+        processing: true,
+        batchTotal: targets.length,
+        batchCompleted: 0,
+        batchFailed: 0,
+        queueRemaining: targets.length,
+        currentTitle: targets[0]?.title || null,
+      }));
+      let completed = 0;
+      let failed = 0;
+      for (let i = 0; i < targets.length; i++) {
+        const item = targets[i];
+        setAutoStatus((prev) => ({
+          ...prev,
+          currentTitle: item.title,
+          queueRemaining: targets.length - i,
+        }));
+        try {
+          const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
+          const res = await fetch('/api/news/rewrite-and-publish', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+              title: item.title,
+              summary: item.summary,
+              sourceName: item.sourceName,
+              sourceUrl: item.link,
+              countryCode: item.countryCode,
+              imageUrl: item.imageUrl,
+              category: item.category,
+            }),
+          });
+          if (!res.ok) {
+            failed += 1;
+            continue;
+          }
+          const d = await res.json();
+          const matchedCat =
+            categories.find(
+              (c) =>
+                c.id === d.categoryId ||
+                c.name.toLowerCase() === String(item.category || '').toLowerCase()
+            ) || categories[0];
+          const artId = `art-auto-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+          const artTitle = String(d.title || item.title).trim();
+          const artBody = String(d.content || item.summary || artTitle).trim();
+          const words = artBody.split(/\s+/).length;
+          const nowIso = new Date().toISOString();
+          const newArt: Article = {
+            id: artId,
+            title: artTitle,
+            slug: buildArticleSlug(artTitle, artId),
+            excerpt: String(d.excerpt || item.summary || artTitle).trim().slice(0, 580),
+            content: artBody,
+            categoryId: matchedCat.id,
+            categoryName: matchedCat.name,
+            authorName: 'ALAMIVO Global Desk',
+            authorDesignation: d.sourceCountryCode ? `${d.sourceCountryCode} Wire Bureau` : 'Global Wire Bureau',
+            featuredImage: String(d.featuredImage || item.imageUrl || ''),
+            imageCaption: d.imageCaption || artTitle,
+            imageAlt: d.imageAlt || artTitle,
+            imagePhotographer: item.sourceName ? `${item.sourceName} / ALAMIVO Archive` : 'ALAMIVO Photo Archive',
+            status: directAutoPublish ? 'published' : 'draft',
+            approvalStatus: directAutoPublish ? 'approved' : 'pending_review',
+            newsScope: 'international',
+            editionLang: 'en',
+            isBreaking: directAutoPublish,
+            isFeatured: false,
+            isTrending: directAutoPublish,
+            viewCount: 0,
+            readingTimeMinutes: Math.max(2, Math.ceil(words / 200)),
+            tags: Array.from(
+              new Set([
+                ...(Array.isArray(d.tags) ? d.tags : []),
+                'ALAMIVO',
+                matchedCat.name,
+                item.sourceName,
+                d.sourceCountryCode || 'Global',
+              ].filter(Boolean))
+            ).slice(0, 9),
+            publishedAt: nowIso,
+            updatedAt: nowIso,
+            seoTitle: d.seoTitle || `${artTitle} | ALAMIVO`,
+            seoDescription: d.seoDescription || String(d.excerpt || item.summary || artTitle).slice(0, 160),
+            focusKeyword: d.focusKeyword || matchedCat.name,
+            geoPlacename: d.geoPlacename || d.sourceCountry,
+            geoRegion: d.geoRegion || d.sourceCountryCode,
+            sourceName: d.sourceName || item.sourceName,
+            sourceUrl: d.sourceUrl || item.link,
+            sourceCountry: d.sourceCountry,
+            sourceCountryCode: d.sourceCountryCode,
+          };
+          await saveArticle(newArt);
+          completed += 1;
+          setWireItems((prev) =>
+            prev.map((w) => (w.id === item.id ? { ...w, alreadyPublished: true } : w))
+          );
+          setAutoStatus((prev) => ({
+            ...prev,
+            batchCompleted: completed,
+            totalAutoPublished: prev.totalAutoPublished + (directAutoPublish ? 1 : 0),
+            recentPublished: [
+              {
+                id: newArt.id,
+                title: newArt.title,
+                sourceName: newArt.sourceName || item.sourceName,
+                publishedAt: nowIso,
+                image: newArt.featuredImage,
+              },
+              ...prev.recentPublished,
+            ].slice(0, 15),
+          }));
+        } catch {
+          failed += 1;
+          setAutoStatus((prev) => ({ ...prev, batchFailed: failed }));
+        }
+      }
+      setAutoStatus((prev) => ({
+        ...prev,
+        processing: false,
+        currentTitle: null,
+        queueRemaining: 0,
+        batchCompleted: completed,
+        batchFailed: failed,
+      }));
+      showToast(
+        directAutoPublish
+          ? `Auto-published ${completed} post(s) directly to Firestore`
+          : `Saved ${completed} rewritten post(s) to Approval Queue`
+      );
+    },
+    [categories, saveArticle, settings.aiAutoPublishEnabled, showToast]
+  );
 
   useEffect(() => {
     if (!hasAccess) return;
@@ -616,6 +782,37 @@ export function AdminDashboard({
     }, intervalMs);
     return () => window.clearInterval(id);
   }, [hasAccess, autoStatus.processing, autoStatus.isAutoScanning, fetchAutoStatus]);
+
+  useEffect(() => {
+    if (!hasAccess || !autoStatus.autoSearchEnabled || !autoStatus.serverlessMode) return;
+    const id = window.setInterval(async () => {
+      try {
+        const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
+        const res = await fetch('/api/news/scan-all', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ withinMinutes: 30 }),
+        });
+        if (!res.ok) return;
+        const d = await res.json();
+        const fresh: WireItem[] = (d.items || []).filter((w: WireItem) => !w.alreadyPublished);
+        if (fresh.length > 0) {
+          setWireItems(fresh.slice(0, 30));
+          setScanSummaryLabel(`30m Auto Search found ${fresh.length} fresh post(s)`);
+          await runServerlessBatchPublish(fresh.slice(0, 5));
+        }
+        setAutoStatus((prev) => ({
+          ...prev,
+          lastAutoScanAt: new Date().toISOString(),
+          nextAutoScanAt: new Date(Date.now() + 30 * 60_000).toISOString(),
+          lastScanFoundCount: fresh.length,
+        }));
+      } catch {
+        // ignore transient errors in background 30m cycle
+      }
+    }, 30 * 60_000);
+    return () => window.clearInterval(id);
+  }, [hasAccess, autoStatus.autoSearchEnabled, autoStatus.serverlessMode, runServerlessBatchPublish]);
 
   const handleScanSinglePortal = async (rawUrl?: string, portalMeta?: HighCpmPortal) => {
     const target = (rawUrl ?? portalUrlInput).trim();
@@ -655,6 +852,9 @@ export function AdminDashboard({
           );
           showToast(`0 posts found in last 30m on ${d.portalName || target}`);
         }
+      } else {
+        const err = (await res.json().catch(() => ({}))) as { error?: string };
+        showToast(err.error || `Portal scan failed (${res.status})`);
       }
     } catch {
       showToast('Could not scan target website');
@@ -686,8 +886,11 @@ export function AdminDashboard({
           `${scopeLabel}: ${items.length} post${items.length === 1 ? '' : 's'} published in the last 30 minutes`
         );
         showToast(
-          `Scanned all ${d.totalPortalsScanned || 2000} portals — found ${items.length} posts from the last 30 minutes`
+          `Scanned ${d.totalPortalsScanned || 2000} portals — found ${items.length} posts from the last 30 minutes`
         );
+      } else {
+        const err = (await res.json().catch(() => ({}))) as { error?: string };
+        showToast(err.error || `All-portal scan failed (${res.status})`);
       }
     } catch {
       showToast('Could not complete all-portal scan');
@@ -714,9 +917,18 @@ export function AdminDashboard({
       if (res.ok) {
         const d = await res.json();
         if (d.status) setAutoStatus(d.status);
+        if (d.serverlessMode) {
+          setQueuingBatch(false);
+          showToast(`Processing ${targets.length} post(s) via Vercel serverless pipeline...`);
+          await runServerlessBatchPublish(targets);
+          return;
+        }
         showToast(
           `Queued ${d.queuedCount || targets.length} posts for server auto-rewrite, image & publishing (continues even if you close this page)`
         );
+      } else {
+        const err = (await res.json().catch(() => ({}))) as { error?: string };
+        showToast(err.error || `Failed to queue batch (${res.status})`);
       }
     } catch {
       showToast('Failed to start background auto-publish queue');
@@ -729,6 +941,11 @@ export function AdminDashboard({
     setTogglingAutoSearch(true);
     const nextState = !autoStatus.autoSearchEnabled;
     try {
+      window.localStorage.setItem('alamivo_auto_search_30m', nextState ? '1' : '0');
+    } catch {
+      // ignore storage errors
+    }
+    try {
       const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
       const res = await fetch('/api/news/auto-search-config', {
         method: 'POST',
@@ -736,13 +953,33 @@ export function AdminDashboard({
         body: JSON.stringify({ autoSearchEnabled: nextState }),
       });
       if (res.ok) {
-        const d = (await res.json()) as AutoNewsStatus;
+        const d = (await res.json()) as AutoNewsStatus & { scannedItems?: WireItem[] };
         setAutoStatus(d);
+        if (d.serverlessMode && nextState && Array.isArray(d.scannedItems)) {
+          const fresh = d.scannedItems;
+          setWireItems(fresh);
+          setScanSummaryLabel(
+            `30m Auto Search (Vercel): Found ${fresh.length} fresh post${fresh.length === 1 ? '' : 's'} in the last 30 minutes`
+          );
+          setTogglingAutoSearch(false);
+          showToast(
+            fresh.length > 0
+              ? `Auto Search ON — found ${fresh.length} post(s), publishing top ${Math.min(5, fresh.length)} to Firestore...`
+              : 'Auto Search ON — 0 brand-new posts in the last 30m right now'
+          );
+          if (fresh.length > 0) {
+            await runServerlessBatchPublish(fresh.slice(0, 5));
+          }
+          return;
+        }
         showToast(
           nextState
-            ? '30-Min Auto Search & Auto Publish turned ON (runs on server every 30 min)'
+            ? '30-Min Auto Search & Auto Publish turned ON (runs every 30 min)'
             : '30-Min Auto Search turned OFF'
         );
+      } else {
+        const err = (await res.json().catch(() => ({}))) as { error?: string };
+        showToast(err.error || `Could not update auto-search (${res.status})`);
       }
     } catch {
       showToast('Could not update auto-search setting');

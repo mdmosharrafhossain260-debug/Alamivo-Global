@@ -4362,10 +4362,11 @@ Return strict JSON matching the schema.`;
       return cached.result;
     }
 
+    const isVercel = process.env.VERCEL === '1';
     const fRes = await Promise.race([
-      fetchTextSafe(portal.feedUrl, 1600),
+      fetchTextSafe(portal.feedUrl, isVercel ? 1050 : 1600),
       new Promise<{ ok: false; text: string; contentType: string; finalUrl: string }>((resolve) =>
-        setTimeout(() => resolve({ ok: false, text: '', contentType: '', finalUrl: portal.feedUrl }), 2000)
+        setTimeout(() => resolve({ ok: false, text: '', contentType: '', finalUrl: portal.feedUrl }), isVercel ? 1250 : 2000)
       ),
     ]);
     if (fRes.ok && (fRes.text.includes('<item') || fRes.text.includes('<entry') || fRes.text.includes('<urlset'))) {
@@ -4403,11 +4404,17 @@ Return strict JSON matching the schema.`;
     return fallbackOut;
   }
 
-  async function runBoundedPool<T, R>(items: T[], limit: number, fn: (item: T, idx: number) => Promise<R>): Promise<R[]> {
-    const results = new Array<R>(items.length);
+  async function runBoundedPool<T, R>(
+    items: T[],
+    limit: number,
+    fn: (item: T, idx: number) => Promise<R>,
+    deadlineAt?: number
+  ): Promise<Array<R | undefined>> {
+    const results = new Array<R | undefined>(items.length);
     let cursor = 0;
     const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
       while (cursor < items.length) {
+        if (deadlineAt && Date.now() >= deadlineAt) break;
         const current = cursor++;
         results[current] = await fn(items[current], current);
       }
@@ -4417,6 +4424,7 @@ Return strict JSON matching the schema.`;
   }
 
   async function scanAllPortalsWithin(withinMinutes = 30, countryCode?: string) {
+    const isVercel = process.env.VERCEL === '1';
     let targetPortals: HighCpmPortal[];
     let poolConcurrency = 20;
 
@@ -4426,18 +4434,42 @@ Return strict JSON matching the schema.`;
         TOP_20_HIGH_CPM_PORTALS.slice(0, 20);
       poolConcurrency = 20;
     } else {
-      // Scan ALL 2,000 portals across all 100 countries (20 portals per country)
-      targetPortals = TOP_20_HIGH_CPM_PORTALS;
-      poolConcurrency = 180;
+      // Interleave round-robin across all 100 countries so every country & language is scanned first
+      const roundRobin: HighCpmPortal[] = [];
+      const maxPerCountry = Math.max(1, ...HIGH_CPM_COUNTRY_GROUPS.map((g) => g.portals.length));
+      for (let rank = 0; rank < maxPerCountry; rank++) {
+        for (const group of HIGH_CPM_COUNTRY_GROUPS) {
+          if (group.portals[rank]) roundRobin.push(group.portals[rank]);
+        }
+      }
+      targetPortals = roundRobin.length > 0 ? roundRobin : TOP_20_HIGH_CPM_PORTALS;
+      poolConcurrency = isVercel ? 220 : 180;
     }
 
-    const results = await runBoundedPool(targetPortals, poolConcurrency, (portal) =>
-      scanKnownFeedFast(portal, withinMinutes)
+    const deadlineAt = Date.now() + (countryCode ? (isVercel ? 15_000 : 30_000) : isVercel ? 12_000 : 45_000);
+    const results = await runBoundedPool(
+      targetPortals,
+      poolConcurrency,
+      (portal) => scanKnownFeedFast(portal, withinMinutes),
+      deadlineAt
     );
     const items: ScannedPostItem[] = [];
     const seenLink = new Set<string>();
+    let scannedCount = 0;
     const portalSummaries = results.map((r, idx) => {
       const portal = targetPortals[idx];
+      if (!r) {
+        return {
+          portalId: portal.id,
+          portalName: portal.portalName,
+          countryCode: portal.countryCode,
+          cpmTier: portal.cpmTier,
+          foundCount: 0,
+          latestMinutesAgo: null,
+          error: 'Skipped after time budget',
+        };
+      }
+      scannedCount += 1;
       for (const it of r.items) {
         if (!seenLink.has(it.link)) {
           seenLink.add(it.link);
@@ -4458,7 +4490,7 @@ Return strict JSON matching the schema.`;
     return {
       items,
       portalSummaries,
-      totalPortalsScanned: targetPortals.length,
+      totalPortalsScanned: scannedCount || targetPortals.length,
       totalCountries: HIGH_CPM_COUNTRY_GROUPS.length,
       totalAvailablePortals: TOP_20_HIGH_CPM_PORTALS.length,
     };
@@ -4589,11 +4621,22 @@ Return strict JSON matching the schema.`;
 
   app.post('/api/news/auto-publish-batch', requireAdminOrStaff, (req: Request, res: Response) => {
     const rawItems = Array.isArray(req.body?.items) ? (req.body.items as AutoNewsQueueItem[]) : [];
+    const isVercel = process.env.VERCEL === '1';
+    if (isVercel) {
+      res.json({
+        ok: true,
+        serverlessMode: true,
+        queuedCount: rawItems.length,
+        status: { ...autoState, queueRemaining: rawItems.length, serverlessMode: true },
+      });
+      return;
+    }
     const added = enqueueAutoPublishItems(rawItems);
     res.json({
       ok: true,
+      serverlessMode: false,
       queuedCount: added,
-      status: { ...autoState, queueRemaining: autoState.queue.length },
+      status: { ...autoState, queueRemaining: autoState.queue.length, serverlessMode: false },
     });
   });
 
@@ -4601,21 +4644,42 @@ Return strict JSON matching the schema.`;
     res.json({
       ...autoState,
       queueRemaining: autoState.queue.length,
+      serverlessMode: process.env.VERCEL === '1',
     });
   });
 
-  app.post('/api/news/auto-search-config', requireAdminOrStaff, (req: Request, res: Response) => {
+  app.post('/api/news/auto-search-config', requireAdminOrStaff, async (req: Request, res: Response) => {
     const enabled = req.body?.autoSearchEnabled === true;
+    const isVercel = process.env.VERCEL === '1';
     autoState.autoSearchEnabled = enabled;
     autoState.nextAutoScanAt = enabled ? new Date(Date.now() + 30 * 60_000).toISOString() : null;
     saveAutoState();
+
+    let scannedItems: ScannedPostItem[] | undefined;
     if (enabled) {
-      void triggerScheduledAutoCycle();
+      if (isVercel) {
+        autoState.isAutoScanning = true;
+        try {
+          const { items } = await scanAllPortalsWithin(30);
+          const fresh = items.filter((i) => !i.alreadyPublished);
+          autoState.lastAutoScanAt = new Date().toISOString();
+          autoState.lastScanFoundCount = fresh.length;
+          scannedItems = fresh.slice(0, 30);
+        } finally {
+          autoState.isAutoScanning = false;
+          saveAutoState();
+        }
+      } else {
+        void triggerScheduledAutoCycle();
+      }
     }
+
     res.json({
       ok: true,
       ...autoState,
       queueRemaining: autoState.queue.length,
+      serverlessMode: isVercel,
+      scannedItems,
     });
   });
 

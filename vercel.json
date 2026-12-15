@@ -15,6 +15,7 @@
   ],
   "functions": {
     "api/index.ts": {
+      "maxDuration": 60,
       "includeFiles": "{data/**,dist/**,server.ts,src/**,firebase-applet-config.json}"
     }
   },
