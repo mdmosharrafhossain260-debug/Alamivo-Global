@@ -11,22 +11,22 @@ export function PhotoGalleryPage() {
   const active = photos.find((a) => a.id === selectedId);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+    <div className="max-w-7xl mx-auto px-3 sm:px-5 py-3.5 space-y-4">
       <AdBanner slotId="AD-02" adSlots={adSlots} />
-      <div className="border-b border-stone-200 dark:border-stone-800 pb-5 flex items-center gap-3">
+      <div className="border-b border-stone-200 dark:border-stone-800 pb-3 flex items-center gap-3">
         <Camera className="w-6 h-6 text-rose-800 dark:text-rose-400" />
         <div>
-          <h1 className="font-serif text-3xl font-bold text-stone-950 dark:text-white">
+          <h1 className="font-serif text-3xl sm:text-4xl font-bold text-stone-950 dark:text-white">
             {t.photoArchiveTitle}
           </h1>
-          <p className="text-sm text-stone-600 dark:text-stone-400">
+          <p className="text-base text-stone-600 dark:text-stone-400 editorial-justify">
             {t.photoArchiveSubtitle}
           </p>
         </div>
       </div>
 
       {active && (
-        <div className="bg-stone-950 text-white rounded-lg overflow-hidden p-5 space-y-4">
+        <div className="bg-stone-950 text-white rounded-lg overflow-hidden p-3.5 space-y-3">
           <div className="aspect-[16/9] max-h-[520px] w-full overflow-hidden rounded">
             <ResilientImage
               src={active.featuredImage}
@@ -35,11 +35,11 @@ export function PhotoGalleryPage() {
               className="w-full h-full object-contain bg-black"
             />
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="space-y-1">
-              <span className="text-xs font-semibold text-rose-400">{active.categoryName}</span>
-              <h2 className="font-serif text-xl font-bold">{active.title}</h2>
-              <p className="text-xs text-stone-300">
+              <span className="text-sm font-semibold text-rose-400">{active.categoryName}</span>
+              <h2 className="font-serif text-2xl font-bold editorial-justify">{active.title}</h2>
+              <p className="text-sm text-stone-300 editorial-justify">
                 {active.imageCaption || active.excerpt} — {active.imagePhotographer || t.photoArchiveTitle}
               </p>
             </div>
@@ -63,7 +63,7 @@ export function PhotoGalleryPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
         {photos.map((art) => (
           <article
             key={art.id}
@@ -83,17 +83,17 @@ export function PhotoGalleryPage() {
                 <Camera className="w-4 h-4" />
               </span>
             </div>
-            <div className="p-4 space-y-2">
-              <span className="text-xs font-semibold text-rose-800 dark:text-rose-400">
+            <div className="p-3 space-y-1.5">
+              <span className="text-sm font-semibold text-rose-800 dark:text-rose-400">
                 {t.photojournalism} · {art.categoryName}
               </span>
-              <h2 className="font-serif text-lg font-bold leading-snug text-stone-950 dark:text-white group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2">
+              <h2 className="font-serif text-xl font-bold leading-snug text-stone-950 dark:text-white group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2 editorial-justify">
                 {art.title}
               </h2>
-              <p className="text-sm text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed">
+              <p className="text-base text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed editorial-justify">
                 {art.imageCaption || art.excerpt}
               </p>
-              <p className="text-xs text-stone-500 dark:text-stone-400 pt-1">
+              <p className="text-sm text-stone-500 dark:text-stone-400 pt-0.5">
                 {art.imagePhotographer || t.photoArchiveTitle}
               </p>
             </div>
@@ -114,24 +114,24 @@ export function VideoPage() {
   ).slice(0, 12);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+    <div className="max-w-7xl mx-auto px-3 sm:px-5 py-3.5 space-y-4">
       <AdBanner slotId="AD-02" adSlots={adSlots} />
-      <div className="bg-[#16181d] text-white rounded-sm p-5 sm:p-7 space-y-6">
-        <div className="border-b border-stone-700/80 pb-5 flex items-center gap-3">
+      <div className="bg-[#16181d] text-white rounded-sm p-3 sm:p-4 space-y-3.5">
+        <div className="border-b border-stone-700/80 pb-3 flex items-center gap-3">
           <span className="w-10 h-10 rounded-full bg-[#D92027] text-white flex items-center justify-center shrink-0">
             <Play className="w-5 h-5 fill-current ml-0.5" />
           </span>
           <div>
-            <h1 className="font-serif text-3xl font-bold text-white">
+            <h1 className="font-serif text-3xl sm:text-4xl font-bold text-white">
               {t.videoDeskTitle}
             </h1>
-            <p className="text-sm sm:text-base text-stone-300 mt-0.5">
+            <p className="text-base sm:text-lg text-stone-300 mt-0.5">
               {t.videoDeskSubtitle}
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
           {displayList.map((art) => (
             <article
               key={art.id}
@@ -153,14 +153,14 @@ export function VideoPage() {
                   </span>
                 </div>
               </div>
-              <div className="p-4 space-y-2 flex-1">
-                <span className="text-xs font-semibold text-rose-400">
+              <div className="p-3 space-y-1.5 flex-1">
+                <span className="text-sm font-semibold text-rose-400">
                   {art.categoryName}
                 </span>
-                <h2 className="font-serif text-lg font-bold leading-snug text-white group-hover:text-rose-300 transition-colors line-clamp-2">
+                <h2 className="font-serif text-xl font-bold leading-snug text-white group-hover:text-rose-300 transition-colors line-clamp-2 editorial-justify">
                   {art.title}
                 </h2>
-                <p className="text-sm text-stone-300 line-clamp-2 leading-relaxed">
+                <p className="text-base text-stone-300 line-clamp-2 leading-relaxed editorial-justify">
                   {art.excerpt}
                 </p>
               </div>

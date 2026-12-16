@@ -93,6 +93,29 @@ const PORT = Number(process.env.PORT) || 3000;
 const ADMIN_EMAIL = 'mdmosharrafhossain260@gmail.com';
 const REPO_DATA_DIR = path.resolve(process.cwd(), 'data');
 
+// Dedicated module-scope v1beta client for Gemini Speech (TTS)
+let audioAiInstance: GoogleGenAI | null = null;
+let audioAiKeyUsed: string | undefined;
+const ttsAudioCache = new Map<string, { audioBase64: string; mimeType: string }>();
+
+function getAudioGeminiClient(): GoogleGenAI | null {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') return null;
+  if (!audioAiInstance || audioAiKeyUsed !== apiKey) {
+    audioAiKeyUsed = apiKey;
+    audioAiInstance = new GoogleGenAI({
+      apiKey,
+      apiVersion: 'v1beta',
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        },
+      },
+    });
+  }
+  return audioAiInstance;
+}
+
 function resolveWritableDataDir(): string {
   const candidates = process.env.VERCEL === '1'
     ? ['/tmp/alamivo-data', REPO_DATA_DIR]
@@ -5804,6 +5827,112 @@ ${JSON.stringify(payload)}`;
     }
     return { country: cleanHeaderCountry };
   }
+
+  function trimSpeechText(raw: string, maxChars = 2200): string {
+    const clean = String(raw || '')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (clean.length <= maxChars) return clean;
+    const slice = clean.slice(0, maxChars);
+    const lastStop = Math.max(
+      slice.lastIndexOf('।'),
+      slice.lastIndexOf('.'),
+      slice.lastIndexOf('?'),
+      slice.lastIndexOf('!'),
+      slice.lastIndexOf('。')
+    );
+    if (lastStop > maxChars * 0.45) {
+      return slice.slice(0, lastStop + 1).trim();
+    }
+    const lastSpace = slice.lastIndexOf(' ');
+    return (lastSpace > 0 ? slice.slice(0, lastSpace) : slice).trim();
+  }
+
+  // Realistic Broadcast News Text-to-Speech Endpoint (gemini-3.8-flash-lite-tts)
+  app.post('/api/tts', rateLimit(30, 60_000), async (req: Request, res: Response) => {
+    const rawText = String(req.body?.text || '').trim();
+    const locale = String(req.body?.locale || 'en-US').trim();
+    const speechText = trimSpeechText(rawText, 2200);
+
+    if (!speechText) {
+      res.status(400).json({ error: 'Text is required for speech generation.' });
+      return;
+    }
+
+    const audioAi = getAudioGeminiClient();
+    if (!audioAi) {
+      res.status(503).json({ error: 'Realistic TTS service is not configured.' });
+      return;
+    }
+
+    const cacheHash = crypto
+      .createHash('sha1')
+      .update(`${locale}|${speechText}`)
+      .digest('hex');
+    const cached = ttsAudioCache.get(cacheHash);
+    if (cached) {
+      res.json(cached);
+      return;
+    }
+
+    const runTts = async (includeLocale: boolean) => {
+      const interaction = await audioAi.interactions.create({
+        model: 'gemini-3.8-flash-lite-tts',
+        input: [
+          {
+            type: 'text',
+            text: speechText,
+            annotations: [
+              {
+                type: 'speech_metadata',
+                style:
+                  'Warm, clear, natural human broadcast news anchor with expressive intonation and steady editorial pacing',
+              },
+            ],
+          },
+        ],
+        response_format: { type: 'audio' },
+        generation_config: {
+          speech_config: [
+            includeLocale && locale
+              ? { language: locale, voice: 'Kore' }
+              : { voice: 'Kore' },
+          ],
+        },
+        store: false,
+      });
+      return interaction.output_audio;
+    };
+
+    try {
+      let audio: { data?: string; mime_type?: string } | undefined;
+      try {
+        audio = await runTts(true);
+      } catch {
+        audio = await runTts(false);
+      }
+
+      if (!audio?.data) {
+        res.status(502).json({ error: 'Audio stream could not be generated.' });
+        return;
+      }
+
+      const payload = {
+        audioBase64: audio.data,
+        mimeType: audio.mime_type || 'audio/wav',
+      };
+      if (ttsAudioCache.size >= 24) {
+        const firstKey = ttsAudioCache.keys().next().value;
+        if (firstKey) ttsAudioCache.delete(firstKey);
+      }
+      ttsAudioCache.set(cacheHash, payload);
+      res.json(payload);
+    } catch (err) {
+      console.error('Gemini TTS failed:', err);
+      res.status(502).json({ error: 'Failed to synthesize realistic audio.' });
+    }
+  });
 
   app.get('/api/geo-language', async (req: Request, res: Response) => {
     const geo = await resolveVisitorGeo(req);

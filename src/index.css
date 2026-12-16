@@ -124,6 +124,12 @@
   scrollbar-width: none;
 }
 
+.editorial-justify {
+  text-align: start;
+  text-wrap: wrap;
+  word-spacing: normal;
+}
+
 @media print {
   .print\:hidden {
     display: none !important;

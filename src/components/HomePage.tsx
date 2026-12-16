@@ -63,12 +63,12 @@ export function HomePage() {
     const matchedCategory = categories.find((c) => c.id === sec.categoryId);
     return (
       <div
-        className={`flex items-center justify-between gap-4 border-b pb-2.5 ${
+        className={`flex items-center justify-between gap-4 border-b pb-1.5 ${
           darkBg ? 'border-stone-700/80' : 'border-stone-200 dark:border-stone-800'
         }`}
       >
         <h2
-          className={`font-serif text-xl sm:text-2xl font-extrabold border-b-2 ${accentClass} pb-2.5 -mb-[11px] ${
+          className={`font-serif text-2xl sm:text-[1.75rem] font-extrabold border-b-2 ${accentClass} pb-1.5 -mb-[7px] ${
             darkBg ? 'text-white' : 'text-stone-950 dark:text-white'
           }`}
         >
@@ -78,7 +78,7 @@ export function HomePage() {
           <button
             type="button"
             onClick={() => navigate('category', matchedCategory.slug)}
-            className={`inline-flex items-center gap-1 text-[13px] font-bold hover:underline whitespace-nowrap cursor-pointer ${
+            className={`inline-flex items-center gap-1 text-[15px] font-bold hover:underline whitespace-nowrap cursor-pointer ${
               darkBg ? 'text-rose-400' : 'text-[#D92027] dark:text-rose-400'
             }`}
           >
@@ -92,7 +92,7 @@ export function HomePage() {
           <button
             type="button"
             onClick={() => navigate('video')}
-            className={`inline-flex items-center gap-1 text-[13px] font-bold hover:underline whitespace-nowrap cursor-pointer ${
+            className={`inline-flex items-center gap-1 text-[15px] font-bold hover:underline whitespace-nowrap cursor-pointer ${
               darkBg ? 'text-rose-400' : 'text-[#D92027] dark:text-rose-400'
             }`}
           >
@@ -104,7 +104,7 @@ export function HomePage() {
           <button
             type="button"
             onClick={() => navigate('photo-gallery')}
-            className="inline-flex items-center gap-1 text-[13px] font-bold text-rose-400 hover:underline whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-1 text-[15px] font-bold text-rose-400 hover:underline whitespace-nowrap cursor-pointer"
           >
             <span>{t.openArchive}</span>
             <ArrowRight className="w-4 h-4" />
@@ -143,21 +143,21 @@ export function HomePage() {
       if (!lead) return null;
 
       return (
-        <section key={sec.id} className="space-y-5">
+        <section key={sec.id} className="space-y-2.5">
           <div className="flex justify-center">
             <AdBanner slotId="AD-02" adSlots={adSlots} className="max-w-4xl" />
           </div>
 
           {/* 3-Column Broadsheet Front Page Lead Grid (Left 3 + Center 6 + Right 3) */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-y-6 lg:gap-0 lg:divide-x divide-stone-200 dark:divide-stone-800 border-b border-stone-200 dark:border-stone-800 pb-7">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-y-3 lg:gap-0 lg:divide-x divide-stone-200 dark:divide-stone-800 border-b border-stone-200 dark:border-stone-800 pb-3.5">
             {/* Left Column: Stacked Dispatches + Bottom Left Sidebar Ad */}
-            <div className="lg:col-span-3 lg:pr-5 flex flex-col justify-between space-y-5 order-2 lg:order-1">
-              <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-4 lg:gap-0 divide-y sm:divide-y-0 lg:divide-y divide-stone-200 dark:divide-stone-800">
+            <div className="lg:col-span-3 lg:pr-3.5 flex flex-col justify-between space-y-3 order-2 lg:order-1">
+              <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3 lg:gap-0 divide-y sm:divide-y-0 lg:divide-y divide-stone-200 dark:divide-stone-800">
                 {leftStack.map((art, idx) => (
                   <article
                     key={art.id}
                     onClick={() => navigate('article', art.slug)}
-                    className="py-3.5 first:pt-0 last:pb-0 sm:py-0 lg:py-3.5 lg:first:pt-0 lg:last:pb-0 group cursor-pointer space-y-2"
+                    className="py-2 first:pt-0 last:pb-0 sm:py-0 lg:py-2 lg:first:pt-0 lg:last:pb-0 group cursor-pointer space-y-1.5"
                   >
                     {idx === 0 ? (
                       <div className="aspect-[16/10] w-full overflow-hidden rounded-sm bg-stone-100 dark:bg-stone-800">
@@ -171,12 +171,12 @@ export function HomePage() {
                         />
                       </div>
                     ) : (
-                      <div className="flex items-start gap-3">
+                      <div className="flex items-start gap-2.5">
                         <div className="flex-1 min-w-0 space-y-1">
-                          <span className="text-xs font-bold text-[#D92027] dark:text-rose-400">
+                          <span className="text-sm font-bold text-[#D92027] dark:text-rose-400">
                             {art.categoryName}
                           </span>
-                          <h2 className="font-serif text-[16px] font-bold leading-snug text-stone-950 dark:text-stone-100 group-hover:text-[#D92027] dark:group-hover:text-rose-400 transition-colors line-clamp-3">
+                          <h2 className="font-serif text-[18.5px] font-bold leading-snug text-stone-950 dark:text-stone-100 group-hover:text-[#D92027] dark:group-hover:text-rose-400 transition-colors line-clamp-3 editorial-justify">
                             {art.title}
                           </h2>
                         </div>
@@ -195,22 +195,22 @@ export function HomePage() {
 
                     {idx === 0 ? (
                       <>
-                        <div className="flex items-center gap-1.5 text-xs text-stone-500 dark:text-stone-400">
+                        <div className="flex items-center gap-1.5 text-sm text-stone-500 dark:text-stone-400">
                           <span className="font-bold text-[#D92027] dark:text-rose-400">
                             {art.categoryName}
                           </span>
                           <span aria-hidden="true">·</span>
                           <span>{rel(art.publishedAt)}</span>
                         </div>
-                        <h2 className="font-serif text-[17.5px] font-bold leading-snug text-stone-950 dark:text-stone-100 group-hover:text-[#D92027] dark:group-hover:text-rose-400 transition-colors line-clamp-2">
+                        <h2 className="font-serif text-[20px] font-bold leading-snug text-stone-950 dark:text-stone-100 group-hover:text-[#D92027] dark:group-hover:text-rose-400 transition-colors line-clamp-2 editorial-justify">
                           {art.title}
                         </h2>
-                        <p className="text-sm text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed">
+                        <p className="text-base text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed editorial-justify">
                           {art.excerpt}
                         </p>
                       </>
                     ) : (
-                      <div className="flex items-center gap-1.5 text-xs text-stone-500 dark:text-stone-400">
+                      <div className="flex items-center gap-1.5 text-sm text-stone-500 dark:text-stone-400">
                         <span>{rel(art.publishedAt)}</span>
                         <span aria-hidden="true">·</span>
                         <span className="tabular-nums">{fmtNum(art.readingTimeMinutes)} {t.minRead}</span>
@@ -224,10 +224,10 @@ export function HomePage() {
             </div>
 
             {/* Center Column: Dominant Lead + 2 Sub-Leads */}
-            <div className="lg:col-span-6 lg:px-6 flex flex-col justify-between order-1 lg:order-2">
+            <div className="lg:col-span-6 lg:px-4 flex flex-col justify-between order-1 lg:order-2">
               <article
                 onClick={() => navigate('article', lead.slug)}
-                className="group cursor-pointer space-y-3"
+                className="group cursor-pointer space-y-2"
               >
                 <div className="aspect-[16/9] max-h-[340px] w-full overflow-hidden rounded-sm bg-stone-200 dark:bg-stone-800">
                   <ResilientImage
@@ -240,7 +240,7 @@ export function HomePage() {
                     className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
                   />
                 </div>
-                <div className="flex items-center gap-2 text-xs font-medium text-stone-500 dark:text-stone-400">
+                <div className="flex items-center gap-2 text-sm font-medium text-stone-500 dark:text-stone-400">
                   <span className="font-bold text-[#D92027] dark:text-rose-400">
                     {lead.categoryName}
                   </span>
@@ -249,27 +249,27 @@ export function HomePage() {
                   <span aria-hidden="true">·</span>
                   <span className="tabular-nums">{fmtNum(lead.readingTimeMinutes)} {t.minRead}</span>
                 </div>
-                <h1 className="font-serif text-2xl sm:text-3xl lg:text-[2.15rem] font-extrabold leading-[1.24] [text-wrap:balance] text-stone-950 dark:text-white group-hover:text-[#D92027] dark:group-hover:text-rose-400 transition-colors">
+                <h1 className="font-serif text-[1.8rem] sm:text-4xl lg:text-[2.45rem] font-extrabold leading-[1.24] text-stone-950 dark:text-white group-hover:text-[#D92027] dark:group-hover:text-rose-400 transition-colors editorial-justify">
                   {lead.title}
                 </h1>
-                <p className="text-[15px] sm:text-base text-stone-600 dark:text-stone-300 leading-relaxed line-clamp-3">
+                <p className="text-[17px] sm:text-lg text-stone-600 dark:text-stone-300 leading-relaxed line-clamp-3 editorial-justify">
                   {lead.excerpt}
                 </p>
-                <div className="flex items-center justify-between text-xs text-stone-500 dark:text-stone-400 pt-0.5">
+                <div className="flex items-center justify-between text-sm text-stone-500 dark:text-stone-400 pt-0.5">
                   <span>{t.by} {lead.authorName}</span>
                   <span className="inline-flex items-center gap-1 font-bold text-[#D92027] dark:text-rose-400">
-                    {t.readDispatch} <ArrowRight className="w-3.5 h-3.5" />
+                    {t.readDispatch} <ArrowRight className="w-4 h-4" />
                   </span>
                 </div>
               </article>
 
               {subLeads.length > 0 && (
-                <div className="mt-5 pt-4 border-t border-stone-200 dark:border-stone-800 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:divide-x divide-stone-200 dark:divide-stone-800">
+                <div className="mt-3 pt-2.5 border-t border-stone-200 dark:border-stone-800 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:divide-x divide-stone-200 dark:divide-stone-800">
                   {subLeads.map((sub, i) => (
                     <article
                       key={sub.id}
                       onClick={() => navigate('article', sub.slug)}
-                      className={`group cursor-pointer space-y-2 ${i === 1 ? 'sm:pl-4' : ''}`}
+                      className={`group cursor-pointer space-y-1.5 ${i === 1 ? 'sm:pl-3' : ''}`}
                     >
                       <div className="aspect-[16/10] w-full overflow-hidden rounded-sm bg-stone-100 dark:bg-stone-800">
                         <ResilientImage
@@ -281,17 +281,17 @@ export function HomePage() {
                           className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
                         />
                       </div>
-                      <div className="flex items-center gap-1.5 text-xs text-stone-500 dark:text-stone-400">
+                      <div className="flex items-center gap-1.5 text-sm text-stone-500 dark:text-stone-400">
                         <span className="font-bold text-[#D92027] dark:text-rose-400">
                           {sub.categoryName}
                         </span>
                         <span aria-hidden="true">·</span>
                         <span>{rel(sub.publishedAt)}</span>
                       </div>
-                      <h2 className="font-serif text-[16.5px] font-bold leading-snug text-stone-950 dark:text-stone-100 group-hover:text-[#D92027] dark:group-hover:text-rose-400 transition-colors line-clamp-2">
+                      <h2 className="font-serif text-[19px] font-bold leading-snug text-stone-950 dark:text-stone-100 group-hover:text-[#D92027] dark:group-hover:text-rose-400 transition-colors line-clamp-2 editorial-justify">
                         {sub.title}
                       </h2>
-                      <p className="text-[13.5px] text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed">
+                      <p className="text-[15.5px] text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed editorial-justify">
                         {sub.excerpt}
                       </p>
                     </article>
@@ -301,13 +301,13 @@ export function HomePage() {
             </div>
 
             {/* Right Column: Latest / Most Read Tabs + AD-11 */}
-            <aside className="lg:col-span-3 lg:pl-5 flex flex-col justify-between space-y-5 order-3">
+            <aside className="lg:col-span-3 lg:pl-3.5 flex flex-col justify-between space-y-3 order-3">
               <div>
                 <div className="flex items-center border-b border-stone-200 dark:border-stone-800">
                   <button
                     type="button"
                     onClick={() => setRailTab('latest')}
-                    className={`flex-1 py-2 text-[13.5px] font-bold border-b-2 -mb-[1px] transition-colors cursor-pointer whitespace-nowrap ${
+                    className={`flex-1 py-1.5 text-[15.5px] font-bold border-b-2 -mb-[1px] transition-colors cursor-pointer whitespace-nowrap ${
                       railTab === 'latest'
                         ? 'border-[#D92027] text-stone-950 dark:text-white'
                         : 'border-transparent text-stone-500 hover:text-stone-800 dark:hover:text-stone-200'
@@ -318,7 +318,7 @@ export function HomePage() {
                   <button
                     type="button"
                     onClick={() => setRailTab('mostRead')}
-                    className={`flex-1 py-2 text-[13.5px] font-bold border-b-2 -mb-[1px] transition-colors cursor-pointer whitespace-nowrap ${
+                    className={`flex-1 py-1.5 text-[15.5px] font-bold border-b-2 -mb-[1px] transition-colors cursor-pointer whitespace-nowrap ${
                       railTab === 'mostRead'
                         ? 'border-[#D92027] text-stone-950 dark:text-white'
                         : 'border-transparent text-stone-500 hover:text-stone-800 dark:hover:text-stone-200'
@@ -328,21 +328,21 @@ export function HomePage() {
                   </button>
                 </div>
 
-                <div className="divide-y divide-stone-200 dark:divide-stone-800 mt-1">
+                <div className="divide-y divide-stone-200 dark:divide-stone-800 mt-0.5">
                   {activeRail.map((art, index) => (
                     <article
                       key={art.id}
                       onClick={() => navigate('article', art.slug)}
-                      className="py-3 group cursor-pointer flex items-start gap-3"
+                      className="py-2 group cursor-pointer flex items-start gap-2.5"
                     >
-                      <span className="font-serif text-lg font-extrabold text-stone-300 dark:text-stone-600 group-hover:text-[#D92027] tabular-nums leading-none pt-0.5 transition-colors">
+                      <span className="font-serif text-xl font-extrabold text-stone-300 dark:text-stone-600 group-hover:text-[#D92027] tabular-nums leading-none pt-0.5 transition-colors">
                         {fmtDigits(String(index + 1))}
                       </span>
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <h3 className="font-serif text-[14.5px] sm:text-[15px] font-bold leading-snug text-stone-900 dark:text-stone-100 group-hover:text-[#D92027] dark:group-hover:text-rose-400 transition-colors line-clamp-2">
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <h3 className="font-serif text-[17px] sm:text-[17.5px] font-bold leading-snug text-stone-900 dark:text-stone-100 group-hover:text-[#D92027] dark:group-hover:text-rose-400 transition-colors line-clamp-2 editorial-justify">
                           {art.title}
                         </h3>
-                        <div className="flex items-center gap-1.5 text-xs text-stone-500 dark:text-stone-400">
+                        <div className="flex items-center gap-1.5 text-sm text-stone-500 dark:text-stone-400">
                           <span>{art.categoryName}</span>
                           <span aria-hidden="true">·</span>
                           <span>{rel(art.publishedAt)}</span>
@@ -352,14 +352,14 @@ export function HomePage() {
                   ))}
                 </div>
 
-                <div className="pt-2.5 border-t border-stone-200 dark:border-stone-800 text-right">
+                <div className="pt-2 border-t border-stone-200 dark:border-stone-800 text-right">
                   <button
                     type="button"
                     onClick={() => navigate('latest')}
-                    className="inline-flex items-center gap-1 text-[13px] font-bold text-[#D92027] dark:text-rose-400 hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[15px] font-bold text-[#D92027] dark:text-rose-400 hover:underline cursor-pointer"
                   >
                     <span>{t.allStories}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
               </div>
@@ -404,13 +404,13 @@ export function HomePage() {
     // 1. BANGLADESH: Asymmetric 3-Column Broadsheet Split
     if (key === 'bangladesh') {
       return (
-        <section key={sec.id} className="space-y-4">
+        <section key={sec.id} className="space-y-2">
           {sectionAdTop}
           {renderSectionHeader(sec)}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-0 lg:divide-x divide-stone-200 dark:divide-stone-800">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 lg:gap-0 lg:divide-x divide-stone-200 dark:divide-stone-800">
             <article
               onClick={() => navigate('article', list[0].slug)}
-              className="lg:col-span-5 lg:pr-6 group cursor-pointer space-y-2.5"
+              className="lg:col-span-5 lg:pr-3.5 group cursor-pointer space-y-1.5"
             >
               <div className="aspect-[16/10] w-full overflow-hidden rounded-sm bg-stone-100 dark:bg-stone-800">
                 <ResilientImage
@@ -422,25 +422,25 @@ export function HomePage() {
                   className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
                 />
               </div>
-              <div className="flex items-center gap-1.5 text-xs text-stone-500 dark:text-stone-400">
+              <div className="flex items-center gap-1.5 text-sm text-stone-500 dark:text-stone-400">
                 <span className="font-bold text-[#D92027] dark:text-rose-400">{list[0].categoryName}</span>
                 <span>·</span>
                 <span>{rel(list[0].publishedAt)}</span>
               </div>
-              <h3 className="font-serif text-xl sm:text-[1.35rem] font-extrabold leading-snug text-stone-950 dark:text-white group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2">
+              <h3 className="font-serif text-xl sm:text-[1.6rem] font-extrabold leading-snug text-stone-950 dark:text-white group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2 editorial-justify">
                 {list[0].title}
               </h3>
-              <p className="text-sm text-stone-600 dark:text-stone-300 line-clamp-3 leading-relaxed">
+              <p className="text-base text-stone-600 dark:text-stone-300 line-clamp-3 leading-relaxed editorial-justify">
                 {list[0].excerpt}
               </p>
             </article>
 
-            <div className="lg:col-span-4 lg:px-6 divide-y divide-stone-200 dark:divide-stone-800">
+            <div className="lg:col-span-4 lg:px-3.5 divide-y divide-stone-200 dark:divide-stone-800">
               {list.slice(1, 3).map((art) => (
                 <article
                   key={art.id}
                   onClick={() => navigate('article', art.slug)}
-                  className="py-4 first:pt-0 last:pb-0 group cursor-pointer flex items-start gap-3.5"
+                  className="py-2.5 first:pt-0 last:pb-0 group cursor-pointer flex items-start gap-2.5"
                 >
                   <div className="w-24 aspect-[4/3] overflow-hidden rounded-sm bg-stone-100 dark:bg-stone-800 shrink-0">
                     <ResilientImage
@@ -453,10 +453,10 @@ export function HomePage() {
                     />
                   </div>
                   <div className="min-w-0 space-y-1">
-                    <h3 className="font-serif text-[16px] font-bold leading-snug text-stone-900 dark:text-stone-100 group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2">
+                    <h3 className="font-serif text-[18px] font-bold leading-snug text-stone-900 dark:text-stone-100 group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2 editorial-justify">
                       {art.title}
                     </h3>
-                    <p className="text-sm text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed">
+                    <p className="text-base text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed editorial-justify">
                       {art.excerpt}
                     </p>
                   </div>
@@ -464,20 +464,20 @@ export function HomePage() {
               ))}
             </div>
 
-            <div className="lg:col-span-3 lg:pl-6 divide-y divide-stone-200 dark:divide-stone-800">
+            <div className="lg:col-span-3 lg:pl-3.5 divide-y divide-stone-200 dark:divide-stone-800">
               {list.slice(3, 5).map((art) => (
                 <article
                   key={art.id}
                   onClick={() => navigate('article', art.slug)}
-                  className="py-4 first:pt-0 last:pb-0 group cursor-pointer space-y-1.5"
+                  className="py-2.5 first:pt-0 last:pb-0 group cursor-pointer space-y-1"
                 >
-                  <span className="text-xs font-semibold text-[#D92027] dark:text-rose-400">
+                  <span className="text-sm font-semibold text-[#D92027] dark:text-rose-400">
                     {art.authorName} · {rel(art.publishedAt)}
                   </span>
-                  <h3 className="font-serif text-[16px] font-bold leading-snug text-stone-900 dark:text-stone-100 group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2">
+                  <h3 className="font-serif text-[18px] font-bold leading-snug text-stone-900 dark:text-stone-100 group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2 editorial-justify">
                     {art.title}
                   </h3>
-                  <p className="text-sm text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed">
+                  <p className="text-base text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed editorial-justify">
                     {art.excerpt}
                   </p>
                 </article>
@@ -491,15 +491,15 @@ export function HomePage() {
     // 2. POLITICS: Horizontal 12-Col Feature Banner + 4-Col Editorial Grid Below
     if (key === 'politics') {
       return (
-        <section key={sec.id} className="space-y-4">
+        <section key={sec.id} className="space-y-2">
           {sectionAdTop}
           {renderSectionHeader(sec, 'border-rose-700')}
-          <div className="space-y-5">
+          <div className="space-y-3">
             <article
               onClick={() => navigate('article', list[0].slug)}
               className="grid grid-cols-1 md:grid-cols-12 items-stretch bg-[#FAF8F4] dark:bg-stone-900/80 border border-stone-200 dark:border-stone-800 rounded-sm overflow-hidden group cursor-pointer"
             >
-              <div className="md:col-span-5 min-h-[220px] aspect-[16/10] md:aspect-auto w-full overflow-hidden bg-stone-200 dark:bg-stone-800">
+              <div className="md:col-span-5 min-h-[190px] aspect-[16/10] md:aspect-auto w-full overflow-hidden bg-stone-200 dark:bg-stone-800">
                 <ResilientImage
                   src={list[0].featuredImage}
                   alt={list[0].imageAlt || list[0].title}
@@ -509,25 +509,25 @@ export function HomePage() {
                   className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
                 />
               </div>
-              <div className="md:col-span-7 p-5 sm:p-6 flex flex-col justify-center space-y-2.5">
-                <div className="flex items-center gap-2 text-xs font-bold text-rose-700 dark:text-rose-400">
+              <div className="md:col-span-7 p-3.5 sm:p-4 flex flex-col justify-center space-y-1.5">
+                <div className="flex items-center gap-2 text-sm font-bold text-rose-700 dark:text-rose-400">
                   <span>{list[0].categoryName}</span>
                   <span>·</span>
                   <span className="text-stone-500 dark:text-stone-400 font-medium">{rel(list[0].publishedAt)}</span>
                 </div>
-                <h3 className="font-serif text-xl sm:text-2xl font-extrabold leading-snug text-stone-950 dark:text-white group-hover:text-[#D92027] dark:group-hover:text-rose-400">
+                <h3 className="font-serif text-2xl sm:text-[1.7rem] font-extrabold leading-snug text-stone-950 dark:text-white group-hover:text-[#D92027] dark:group-hover:text-rose-400 editorial-justify">
                   {list[0].title}
                 </h3>
-                <p className="text-sm sm:text-[15px] text-stone-600 dark:text-stone-300 line-clamp-3 leading-relaxed">
+                <p className="text-base sm:text-[17px] text-stone-600 dark:text-stone-300 line-clamp-3 leading-relaxed editorial-justify">
                   {list[0].excerpt}
                 </p>
-                <span className="text-xs text-stone-500 dark:text-stone-400 pt-1">
+                <span className="text-sm text-stone-500 dark:text-stone-400 pt-0.5">
                   {t.by} {list[0].authorName} · {fmtNum(list[0].readingTimeMinutes)} {t.minRead}
                 </span>
               </div>
             </article>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {list.slice(1, 5).map((art) => (
                 <article
                   key={art.id}
@@ -545,16 +545,16 @@ export function HomePage() {
                         className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                       />
                     </div>
-                    <div className="p-3.5 space-y-1.5">
-                      <h4 className="font-serif text-[16px] font-bold leading-snug text-stone-900 dark:text-stone-100 group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2">
+                    <div className="p-2.5 sm:p-3 space-y-1">
+                      <h4 className="font-serif text-[18px] font-bold leading-snug text-stone-900 dark:text-stone-100 group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2 editorial-justify">
                         {art.title}
                       </h4>
-                      <p className="text-sm text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed">
+                      <p className="text-base text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed editorial-justify">
                         {art.excerpt}
                       </p>
                     </div>
                   </div>
-                  <div className="px-3.5 py-2 border-t border-stone-100 dark:border-stone-800 text-xs text-stone-500 dark:text-stone-400">
+                  <div className="px-3 py-1.5 border-t border-stone-100 dark:border-stone-800 text-sm text-stone-500 dark:text-stone-400">
                     {art.authorName} · {rel(art.publishedAt)}
                   </div>
                 </article>
@@ -568,11 +568,11 @@ export function HomePage() {
     // 3. ECONOMY: 2 Asymmetric Visual Cards Left + 3 Numbered Financial Ledger Rows Right
     if (key === 'economy') {
       return (
-        <section key={sec.id} className="space-y-4">
+        <section key={sec.id} className="space-y-2">
           {sectionAdTop}
           {renderSectionHeader(sec, 'border-emerald-700')}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3">
               {list.slice(0, 2).map((art) => (
                 <article
                   key={art.id}
@@ -590,19 +590,19 @@ export function HomePage() {
                         className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                       />
                     </div>
-                    <div className="p-4 space-y-2">
-                      <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                    <div className="p-3 space-y-1.5">
+                      <span className="text-sm font-bold text-emerald-700 dark:text-emerald-400">
                         {art.categoryName} · {rel(art.publishedAt)}
                       </span>
-                      <h3 className="font-serif text-[17.5px] font-bold leading-snug text-stone-950 dark:text-white group-hover:text-emerald-700 dark:group-hover:text-emerald-400 line-clamp-2">
+                      <h3 className="font-serif text-[19.5px] font-bold leading-snug text-stone-950 dark:text-white group-hover:text-emerald-700 dark:group-hover:text-emerald-400 line-clamp-2 editorial-justify">
                         {art.title}
                       </h3>
-                      <p className="text-sm text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed">
+                      <p className="text-base text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed editorial-justify">
                         {art.excerpt}
                       </p>
                     </div>
                   </div>
-                  <div className="px-4 py-2.5 border-t border-stone-200/70 dark:border-stone-800 text-xs text-stone-500 dark:text-stone-400 flex justify-between">
+                  <div className="px-3 py-1.5 border-t border-stone-200/70 dark:border-stone-800 text-sm text-stone-500 dark:text-stone-400 flex justify-between">
                     <span>{art.authorName}</span>
                     <span className="tabular-nums">{fmtNum(art.readingTimeMinutes)} {t.minRead}</span>
                   </div>
@@ -610,21 +610,21 @@ export function HomePage() {
               ))}
             </div>
 
-            <div className="lg:col-span-5 bg-[#FAF8F4] dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm divide-y divide-stone-200 dark:divide-stone-800 px-4">
+            <div className="lg:col-span-5 bg-[#FAF8F4] dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm divide-y divide-stone-200 dark:divide-stone-800 px-3">
               {list.slice(2, 5).map((art, i) => (
                 <article
                   key={art.id}
                   onClick={() => navigate('article', art.slug)}
-                  className="py-4 group cursor-pointer flex items-center gap-3.5"
+                  className="py-2.5 group cursor-pointer flex items-center gap-3"
                 >
                   <span className="font-mono text-xl font-extrabold text-emerald-700/50 dark:text-emerald-500/50 group-hover:text-emerald-700 tabular-nums shrink-0">
                     {fmtDigits(`0${i + 1}`)}
                   </span>
-                  <div className="flex-1 min-w-0 space-y-1">
-                    <h4 className="font-serif text-[15.5px] font-bold leading-snug text-stone-900 dark:text-stone-100 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 line-clamp-2">
+                  <div className="flex-1 min-w-0 space-y-0.5">
+                    <h4 className="font-serif text-[17.5px] font-bold leading-snug text-stone-900 dark:text-stone-100 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 line-clamp-2 editorial-justify">
                       {art.title}
                     </h4>
-                    <span className="block text-xs text-stone-500 dark:text-stone-400">
+                    <span className="block text-sm text-stone-500 dark:text-stone-400">
                       {art.authorName} · {rel(art.publishedAt)}
                     </span>
                   </div>
@@ -649,11 +649,11 @@ export function HomePage() {
     // 4. INTERNATIONAL: Deep Slate Global Bureau Band
     if (key === 'international') {
       return (
-        <section key={sec.id} className="space-y-4">
+        <section key={sec.id} className="space-y-2">
           {sectionAdTop}
-          <div className="bg-slate-900 text-white rounded-sm p-5 sm:p-6 space-y-5">
+          <div className="bg-slate-900 text-white rounded-sm p-3 sm:p-4 space-y-3">
             {renderSectionHeader(sec, 'border-sky-400', true)}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
               <article
                 onClick={() => navigate('article', list[0].slug)}
                 className="lg:col-span-5 group cursor-pointer flex flex-col justify-between bg-slate-800/70 rounded-sm overflow-hidden border border-slate-700/60"
@@ -668,23 +668,23 @@ export function HomePage() {
                     className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
                   />
                 </div>
-                <div className="p-4 space-y-2">
-                  <span className="text-xs font-bold text-sky-400">
+                <div className="p-3 space-y-1.5">
+                  <span className="text-sm font-bold text-sky-400">
                     {list[0].categoryName} · {rel(list[0].publishedAt)}
                   </span>
-                  <h3 className="font-serif text-xl font-bold leading-snug text-white group-hover:text-sky-300 line-clamp-2">
+                  <h3 className="font-serif text-xl sm:text-[1.45rem] font-bold leading-snug text-white group-hover:text-sky-300 line-clamp-2 editorial-justify">
                     {list[0].title}
                   </h3>
-                  <p className="text-sm text-slate-300 line-clamp-2 leading-relaxed">{list[0].excerpt}</p>
+                  <p className="text-base text-slate-300 line-clamp-2 leading-relaxed editorial-justify">{list[0].excerpt}</p>
                 </div>
               </article>
 
-              <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {list.slice(1, 5).map((art) => (
                   <article
                     key={art.id}
                     onClick={() => navigate('article', art.slug)}
-                    className="bg-slate-800/50 hover:bg-slate-800 border border-slate-700/50 rounded-sm p-3.5 group cursor-pointer flex items-start gap-3 transition-colors"
+                    className="bg-slate-800/50 hover:bg-slate-800 border border-slate-700/50 rounded-sm p-2.5 group cursor-pointer flex items-start gap-2.5 transition-colors"
                   >
                     <div className="w-24 aspect-[4/3] overflow-hidden rounded-sm bg-slate-700 shrink-0">
                       <ResilientImage
@@ -696,11 +696,11 @@ export function HomePage() {
                         className="w-full h-full object-cover"
                       />
                     </div>
-                    <div className="min-w-0 space-y-1.5">
-                      <h4 className="font-serif text-[15.5px] font-bold leading-snug text-slate-100 group-hover:text-sky-300 line-clamp-2">
+                    <div className="min-w-0 space-y-1">
+                      <h4 className="font-serif text-[17.5px] font-bold leading-snug text-slate-100 group-hover:text-sky-300 line-clamp-2 editorial-justify">
                         {art.title}
                       </h4>
-                      <span className="block text-xs text-slate-400">
+                      <span className="block text-sm text-slate-400">
                         {art.authorName} · {rel(art.publishedAt)}
                       </span>
                     </div>
@@ -716,18 +716,18 @@ export function HomePage() {
     // 5. SPORTS: Clean Gallery Surface (Top 2 Feature Split + Bottom 3 Crisp Match Cards)
     if (key === 'sports') {
       return (
-        <section key={sec.id} className="space-y-4">
+        <section key={sec.id} className="space-y-2">
           {sectionAdTop}
           {renderSectionHeader(sec, 'border-emerald-700')}
-          <div className="bg-[#FAF8F4] dark:bg-stone-900/70 border border-stone-200 dark:border-stone-800 rounded-sm p-4 sm:p-5 space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="bg-[#FAF8F4] dark:bg-stone-900/70 border border-stone-200 dark:border-stone-800 rounded-sm p-3 sm:p-3.5 space-y-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {list.slice(0, 2).map((art) => (
                 <article
                   key={art.id}
                   onClick={() => navigate('article', art.slug)}
                   className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm overflow-hidden group cursor-pointer grid grid-cols-1 sm:grid-cols-12 items-stretch"
                 >
-                  <div className="sm:col-span-5 aspect-[16/10] sm:aspect-auto min-h-[150px] w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
+                  <div className="sm:col-span-5 aspect-[16/10] sm:aspect-auto min-h-[140px] w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
                     <ResilientImage
                       src={art.featuredImage}
                       alt={art.imageAlt || art.title}
@@ -737,14 +737,14 @@ export function HomePage() {
                       className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                     />
                   </div>
-                  <div className="sm:col-span-7 p-4 flex flex-col justify-center space-y-1.5">
-                    <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                  <div className="sm:col-span-7 p-3 flex flex-col justify-center space-y-1">
+                    <span className="text-sm font-bold text-emerald-700 dark:text-emerald-400">
                       {art.categoryName} · {rel(art.publishedAt)}
                     </span>
-                    <h3 className="font-serif text-[17px] font-bold leading-snug text-stone-950 dark:text-white group-hover:text-emerald-700 dark:group-hover:text-emerald-400 line-clamp-2">
+                    <h3 className="font-serif text-[19px] font-bold leading-snug text-stone-950 dark:text-white group-hover:text-emerald-700 dark:group-hover:text-emerald-400 line-clamp-2 editorial-justify">
                       {art.title}
                     </h3>
-                    <p className="text-sm text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed">
+                    <p className="text-base text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed editorial-justify">
                       {art.excerpt}
                     </p>
                   </div>
@@ -752,12 +752,12 @@ export function HomePage() {
               ))}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3 border-t border-stone-200 dark:border-stone-800">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2.5 border-t border-stone-200 dark:border-stone-800">
               {list.slice(2, 5).map((art) => (
                 <article
                   key={art.id}
                   onClick={() => navigate('article', art.slug)}
-                  className="bg-white dark:bg-stone-900 p-3 rounded-sm border border-stone-200 dark:border-stone-800 group cursor-pointer flex items-center gap-3"
+                  className="bg-white dark:bg-stone-900 p-2.5 rounded-sm border border-stone-200 dark:border-stone-800 group cursor-pointer flex items-center gap-2.5"
                 >
                   <div className="w-22 aspect-[4/3] overflow-hidden rounded-sm bg-stone-100 dark:bg-stone-800 shrink-0">
                     <ResilientImage
@@ -769,11 +769,11 @@ export function HomePage() {
                       className="w-full h-full object-cover"
                     />
                   </div>
-                  <div className="min-w-0 space-y-1">
-                    <h4 className="font-serif text-[15px] font-bold leading-snug text-stone-900 dark:text-stone-100 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 line-clamp-2">
+                  <div className="min-w-0 space-y-0.5">
+                    <h4 className="font-serif text-[17px] font-bold leading-snug text-stone-900 dark:text-stone-100 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 line-clamp-2 editorial-justify">
                       {art.title}
                     </h4>
-                    <span className="block text-xs text-stone-500 dark:text-stone-400">
+                    <span className="block text-sm text-stone-500 dark:text-stone-400">
                       {rel(art.publishedAt)}
                     </span>
                   </div>
@@ -790,17 +790,17 @@ export function HomePage() {
       const leadPhoto = list[0];
       const otherPhotos = list.slice(1, 5);
       return (
-        <section key={sec.id} className="space-y-4">
+        <section key={sec.id} className="space-y-2">
           {sectionAdTop}
-          <div className="bg-[#16181d] text-white rounded-sm p-5 sm:p-6 space-y-5">
+          <div className="bg-[#16181d] text-white rounded-sm p-3 sm:p-4 space-y-3">
             {renderSectionHeader(sec, 'border-[#D92027]', true)}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
               {leadPhoto && (
                 <article
                   onClick={() => navigate('article', leadPhoto.slug)}
-                  className="lg:col-span-6 group cursor-pointer flex flex-col justify-between space-y-3"
+                  className="lg:col-span-6 group cursor-pointer flex flex-col justify-between space-y-2"
                 >
-                  <div className="space-y-3">
+                  <div className="space-y-2">
                     <div className="relative aspect-[16/10] w-full overflow-hidden rounded-sm bg-stone-800">
                       <ResilientImage
                         src={leadPhoto.featuredImage}
@@ -814,22 +814,22 @@ export function HomePage() {
                         <Camera className="w-4 h-4" />
                       </span>
                     </div>
-                    <h3 className="font-serif text-xl sm:text-2xl font-bold leading-snug text-white group-hover:text-rose-300 transition-colors line-clamp-2">
+                    <h3 className="font-serif text-2xl sm:text-[1.7rem] font-bold leading-snug text-white group-hover:text-rose-300 transition-colors line-clamp-2 editorial-justify">
                       {leadPhoto.title}
                     </h3>
-                    <p className="text-sm text-stone-300 line-clamp-2 leading-relaxed">{leadPhoto.excerpt}</p>
+                    <p className="text-base text-stone-300 line-clamp-2 leading-relaxed editorial-justify">{leadPhoto.excerpt}</p>
                   </div>
-                  <span className="text-xs text-stone-400">
+                  <span className="text-sm text-stone-400">
                     {leadPhoto.categoryName} · {rel(leadPhoto.publishedAt)}
                   </span>
                 </article>
               )}
-              <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {otherPhotos.map((art) => (
                   <article
                     key={art.id}
                     onClick={() => navigate('article', art.slug)}
-                    className="group cursor-pointer space-y-2"
+                    className="group cursor-pointer space-y-1.5"
                   >
                     <div className="relative aspect-[16/10] w-full overflow-hidden rounded-sm bg-stone-800">
                       <ResilientImage
@@ -844,7 +844,7 @@ export function HomePage() {
                         <Camera className="w-3.5 h-3.5" />
                       </span>
                     </div>
-                    <h4 className="font-serif text-[15.5px] font-bold leading-snug text-stone-100 group-hover:text-rose-300 transition-colors line-clamp-2">
+                    <h4 className="font-serif text-[17.5px] font-bold leading-snug text-stone-100 group-hover:text-rose-300 transition-colors line-clamp-2 editorial-justify">
                       {art.title}
                     </h4>
                   </article>
@@ -861,17 +861,17 @@ export function HomePage() {
       const leadVideo = list[0];
       const otherVideos = list.slice(1, 5);
       return (
-        <section key={sec.id} className="space-y-4">
+        <section key={sec.id} className="space-y-2">
           {sectionAdTop}
-          <div className="bg-[#16181d] text-white rounded-sm p-5 sm:p-6 space-y-5">
+          <div className="bg-[#16181d] text-white rounded-sm p-3 sm:p-4 space-y-3">
             {renderSectionHeader(sec, 'border-[#D92027]', true)}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
               {leadVideo && (
                 <article
                   onClick={() => navigate('article', leadVideo.slug)}
-                  className="lg:col-span-6 group cursor-pointer flex flex-col justify-between space-y-3"
+                  className="lg:col-span-6 group cursor-pointer flex flex-col justify-between space-y-2"
                 >
-                  <div className="space-y-3">
+                  <div className="space-y-2">
                     <div className="relative aspect-[16/10] w-full overflow-hidden rounded-sm bg-stone-800">
                       <ResilientImage
                         src={leadVideo.featuredImage}
@@ -887,25 +887,25 @@ export function HomePage() {
                         </span>
                       </span>
                     </div>
-                    <h3 className="font-serif text-xl sm:text-2xl font-bold leading-snug text-white group-hover:text-rose-300 transition-colors line-clamp-2">
+                    <h3 className="font-serif text-2xl sm:text-[1.7rem] font-bold leading-snug text-white group-hover:text-rose-300 transition-colors line-clamp-2 editorial-justify">
                       {leadVideo.title}
                     </h3>
-                    <p className="text-sm text-stone-300 line-clamp-2 leading-relaxed">
+                    <p className="text-base text-stone-300 line-clamp-2 leading-relaxed editorial-justify">
                       {leadVideo.excerpt}
                     </p>
                   </div>
-                  <span className="text-xs text-stone-400">
+                  <span className="text-sm text-stone-400">
                     {leadVideo.categoryName} · {rel(leadVideo.publishedAt)}
                   </span>
                 </article>
               )}
 
-              <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {otherVideos.map((art) => (
                   <article
                     key={art.id}
                     onClick={() => navigate('article', art.slug)}
-                    className="group cursor-pointer space-y-2"
+                    className="group cursor-pointer space-y-1.5"
                   >
                     <div className="relative aspect-[16/10] w-full overflow-hidden rounded-sm bg-stone-800">
                       <ResilientImage
@@ -922,10 +922,10 @@ export function HomePage() {
                         </span>
                       </span>
                     </div>
-                    <h4 className="font-serif text-[15.5px] font-bold leading-snug text-stone-100 group-hover:text-rose-300 transition-colors line-clamp-2">
+                    <h4 className="font-serif text-[17.5px] font-bold leading-snug text-stone-100 group-hover:text-rose-300 transition-colors line-clamp-2 editorial-justify">
                       {art.title}
                     </h4>
-                    <span className="block text-xs text-stone-400">
+                    <span className="block text-sm text-stone-400">
                       {art.categoryName} · {rel(art.publishedAt)}
                     </span>
                   </article>
@@ -940,18 +940,18 @@ export function HomePage() {
     // 8. TECHNOLOGY: Clean 2 Top Split Cards + 3 Crisp Visual Tech Briefs Below
     if (key === 'technology') {
       return (
-        <section key={sec.id} className="space-y-4">
+        <section key={sec.id} className="space-y-2">
           {sectionAdTop}
           {renderSectionHeader(sec, 'border-indigo-700')}
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-2.5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {list.slice(0, 2).map((art) => (
                 <article
                   key={art.id}
                   onClick={() => navigate('article', art.slug)}
                   className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 hover:border-indigo-600/60 rounded-sm overflow-hidden group cursor-pointer grid grid-cols-1 sm:grid-cols-12 items-stretch transition-colors"
                 >
-                  <div className="sm:col-span-5 aspect-[16/10] sm:aspect-auto min-h-[150px] w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
+                  <div className="sm:col-span-5 aspect-[16/10] sm:aspect-auto min-h-[140px] w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
                     <ResilientImage
                       src={art.featuredImage}
                       alt={art.imageAlt || art.title}
@@ -961,14 +961,14 @@ export function HomePage() {
                       className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                     />
                   </div>
-                  <div className="sm:col-span-7 p-4 flex flex-col justify-center space-y-2">
-                    <span className="text-xs font-bold text-indigo-700 dark:text-indigo-400">
+                  <div className="sm:col-span-7 p-3 flex flex-col justify-center space-y-1">
+                    <span className="text-sm font-bold text-indigo-700 dark:text-indigo-400">
                       {art.categoryName} · {rel(art.publishedAt)}
                     </span>
-                    <h3 className="font-serif text-[17.5px] font-bold leading-snug text-stone-950 dark:text-white group-hover:text-indigo-700 dark:group-hover:text-indigo-300 line-clamp-2">
+                    <h3 className="font-serif text-[19.5px] font-bold leading-snug text-stone-950 dark:text-white group-hover:text-indigo-700 dark:group-hover:text-indigo-300 line-clamp-2 editorial-justify">
                       {art.title}
                     </h3>
-                    <p className="text-sm text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed">
+                    <p className="text-base text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed editorial-justify">
                       {art.excerpt}
                     </p>
                   </div>
@@ -976,12 +976,12 @@ export function HomePage() {
               ))}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               {list.slice(2, 5).map((art) => (
                 <article
                   key={art.id}
                   onClick={() => navigate('article', art.slug)}
-                  className="p-3.5 border border-stone-200 dark:border-stone-800 rounded-sm bg-white dark:bg-stone-900 hover:border-indigo-600/60 group cursor-pointer flex items-start gap-3.5 transition-colors"
+                  className="p-2.5 border border-stone-200 dark:border-stone-800 rounded-sm bg-white dark:bg-stone-900 hover:border-indigo-600/60 group cursor-pointer flex items-start gap-2.5 transition-colors"
                 >
                   <div className="w-22 aspect-[4/3] overflow-hidden rounded-sm bg-stone-100 dark:bg-stone-800 shrink-0">
                     <ResilientImage
@@ -993,11 +993,11 @@ export function HomePage() {
                       className="w-full h-full object-cover"
                     />
                   </div>
-                  <div className="min-w-0 space-y-1.5">
-                    <h4 className="font-serif text-[15.5px] font-bold leading-snug text-stone-950 dark:text-stone-100 group-hover:text-indigo-700 dark:group-hover:text-indigo-300 line-clamp-2">
+                  <div className="min-w-0 space-y-1">
+                    <h4 className="font-serif text-[17.5px] font-bold leading-snug text-stone-950 dark:text-stone-100 group-hover:text-indigo-700 dark:group-hover:text-indigo-300 line-clamp-2 editorial-justify">
                       {art.title}
                     </h4>
-                    <span className="block text-xs text-stone-500 dark:text-stone-400">
+                    <span className="block text-sm text-stone-500 dark:text-stone-400">
                       {art.authorName} · {rel(art.publishedAt)}
                     </span>
                   </div>
@@ -1012,15 +1012,15 @@ export function HomePage() {
     // 9. ENTERTAINMENT: 5 Magazine Overlay Portrait Cards
     if (key === 'entertainment') {
       return (
-        <section key={sec.id} className="space-y-4">
+        <section key={sec.id} className="space-y-2">
           {sectionAdTop}
           {renderSectionHeader(sec, 'border-pink-600')}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
             {list.map((art) => (
               <article
                 key={art.id}
                 onClick={() => navigate('article', art.slug)}
-                className="relative aspect-[3/4] max-h-72 w-full overflow-hidden rounded-sm bg-stone-900 group cursor-pointer"
+                className="relative aspect-[3/4] max-h-68 w-full overflow-hidden rounded-sm bg-stone-900 group cursor-pointer"
               >
                 <ResilientImage
                   src={art.featuredImage}
@@ -1030,11 +1030,11 @@ export function HomePage() {
                   categoryId={art.categoryId}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-transparent p-3.5 flex flex-col justify-end space-y-1.5">
-                  <span className="text-[11px] font-bold uppercase tracking-wide text-pink-300">
+                <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-transparent p-3 flex flex-col justify-end space-y-1">
+                  <span className="text-[13px] font-bold uppercase tracking-wide text-pink-300">
                     {art.categoryName}
                   </span>
-                  <h3 className="font-serif text-[15.5px] font-bold leading-snug text-white group-hover:text-pink-200 line-clamp-3">
+                  <h3 className="font-serif text-[17.5px] font-bold leading-snug text-white group-hover:text-pink-200 line-clamp-3 editorial-justify">
                     {art.title}
                   </h3>
                 </div>
@@ -1048,25 +1048,25 @@ export function HomePage() {
     // 10. EDUCATION: Left Numbered Academic Index on Warm Archival Paper + Right 2 Campus Cards
     if (key === 'education') {
       return (
-        <section key={sec.id} className="space-y-4">
+        <section key={sec.id} className="space-y-2">
           {sectionAdTop}
           {renderSectionHeader(sec, 'border-sky-700')}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-            <div className="lg:col-span-5 bg-[#FAF8F4] dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm divide-y divide-stone-200 dark:divide-stone-800 px-4">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+            <div className="lg:col-span-5 bg-[#FAF8F4] dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm divide-y divide-stone-200 dark:divide-stone-800 px-3">
               {list.slice(0, 3).map((art, i) => (
                 <article
                   key={art.id}
                   onClick={() => navigate('article', art.slug)}
-                  className="py-4 group cursor-pointer flex items-start gap-3.5"
+                  className="py-2.5 group cursor-pointer flex items-start gap-2.5"
                 >
                   <span className="font-serif text-2xl font-extrabold text-sky-700/60 dark:text-sky-400/60 tabular-nums leading-none pt-0.5 shrink-0">
                     {fmtDigits(String(i + 1))}
                   </span>
-                  <div className="space-y-1.5">
-                    <h3 className="font-serif text-[16px] font-bold leading-snug text-stone-950 dark:text-white group-hover:text-sky-700 dark:group-hover:text-sky-400 line-clamp-2">
+                  <div className="space-y-1">
+                    <h3 className="font-serif text-[18px] font-bold leading-snug text-stone-950 dark:text-white group-hover:text-sky-700 dark:group-hover:text-sky-400 line-clamp-2 editorial-justify">
                       {art.title}
                     </h3>
-                    <p className="text-sm text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed">
+                    <p className="text-base text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed editorial-justify">
                       {art.excerpt}
                     </p>
                   </div>
@@ -1074,7 +1074,7 @@ export function HomePage() {
               ))}
             </div>
 
-            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3">
               {list.slice(3, 5).map((art) => (
                 <article
                   key={art.id}
@@ -1092,19 +1092,19 @@ export function HomePage() {
                         className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                       />
                     </div>
-                    <div className="p-4 space-y-2">
-                      <span className="text-xs font-bold text-sky-700 dark:text-sky-400">
+                    <div className="p-3 space-y-1.5">
+                      <span className="text-sm font-bold text-sky-700 dark:text-sky-400">
                         {art.authorName} · {rel(art.publishedAt)}
                       </span>
-                      <h4 className="font-serif text-[17px] font-bold leading-snug text-stone-950 dark:text-white group-hover:text-sky-700 dark:group-hover:text-sky-400 line-clamp-2">
+                      <h4 className="font-serif text-[19px] font-bold leading-snug text-stone-950 dark:text-white group-hover:text-sky-700 dark:group-hover:text-sky-400 line-clamp-2 editorial-justify">
                         {art.title}
                       </h4>
-                      <p className="text-sm text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed">
+                      <p className="text-base text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed editorial-justify">
                         {art.excerpt}
                       </p>
                     </div>
                   </div>
-                  <div className="px-4 py-2.5 border-t border-stone-100 dark:border-stone-800 text-xs text-stone-500 dark:text-stone-400">
+                  <div className="px-3 py-1.5 border-t border-stone-100 dark:border-stone-800 text-sm text-stone-500 dark:text-stone-400">
                     {fmtNum(art.readingTimeMinutes)} {t.minRead}
                   </div>
                 </article>
@@ -1118,10 +1118,10 @@ export function HomePage() {
     // 11. LIFESTYLE: Asymmetric Magazine Spotlight (Left Visual Hero + Right 2x2 Photo Grid)
     if (key === 'lifestyle') {
       return (
-        <section key={sec.id} className="space-y-4">
+        <section key={sec.id} className="space-y-2">
           {sectionAdTop}
           {renderSectionHeader(sec, 'border-violet-700')}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
             <article
               onClick={() => navigate('article', list[0].slug)}
               className="lg:col-span-6 bg-[#FAF8F4] dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm overflow-hidden group cursor-pointer flex flex-col justify-between"
@@ -1137,25 +1137,25 @@ export function HomePage() {
                     className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
                   />
                 </div>
-                <div className="p-5 space-y-2.5">
-                  <span className="inline-block text-xs font-bold uppercase tracking-wider text-violet-700 dark:text-violet-400">
+                <div className="p-3 sm:p-3.5 space-y-1.5">
+                  <span className="inline-block text-sm font-bold uppercase tracking-wider text-violet-700 dark:text-violet-400">
                     {list[0].categoryName} · {rel(list[0].publishedAt)}
                   </span>
-                  <h3 className="font-serif text-xl sm:text-2xl font-extrabold leading-snug text-stone-950 dark:text-white group-hover:text-violet-700 dark:group-hover:text-violet-400">
+                  <h3 className="font-serif text-2xl sm:text-[1.7rem] font-extrabold leading-snug text-stone-950 dark:text-white group-hover:text-violet-700 dark:group-hover:text-violet-400 editorial-justify">
                     {list[0].title}
                   </h3>
-                  <p className="text-sm sm:text-[15px] text-stone-600 dark:text-stone-300 line-clamp-3 leading-relaxed">
+                  <p className="text-base sm:text-[17px] text-stone-600 dark:text-stone-300 line-clamp-3 leading-relaxed editorial-justify">
                     {list[0].excerpt}
                   </p>
                 </div>
               </div>
-              <div className="px-5 py-3 border-t border-stone-200 dark:border-stone-800 text-xs text-stone-500 dark:text-stone-400 flex justify-between">
+              <div className="px-3.5 py-2 border-t border-stone-200 dark:border-stone-800 text-sm text-stone-500 dark:text-stone-400 flex justify-between">
                 <span>{t.by} {list[0].authorName}</span>
                 <span className="tabular-nums">{fmtNum(list[0].readingTimeMinutes)} {t.minRead}</span>
               </div>
             </article>
 
-            <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
               {list.slice(1, 5).map((art) => (
                 <article
                   key={art.id}
@@ -1173,11 +1173,11 @@ export function HomePage() {
                         className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                       />
                     </div>
-                    <div className="p-3.5 space-y-1.5">
-                      <h4 className="font-serif text-[16px] font-bold leading-snug text-stone-950 dark:text-stone-100 group-hover:text-violet-700 dark:group-hover:text-violet-400 line-clamp-2">
+                    <div className="p-2.5 sm:p-3 space-y-1">
+                      <h4 className="font-serif text-[18px] font-bold leading-snug text-stone-950 dark:text-stone-100 group-hover:text-violet-700 dark:group-hover:text-violet-400 line-clamp-2 editorial-justify">
                         {art.title}
                       </h4>
-                      <span className="block text-xs text-stone-500 dark:text-stone-400">
+                      <span className="block text-sm text-stone-500 dark:text-stone-400">
                         {art.authorName} · {rel(art.publishedAt)}
                       </span>
                     </div>
@@ -1193,13 +1193,13 @@ export function HomePage() {
     // 12. HEALTH: Clean Gallery Wellness Briefing (1 Horizontal Feature + 2x2 Crisp Briefing Cards)
     if (key === 'health') {
       return (
-        <section key={sec.id} className="space-y-4">
+        <section key={sec.id} className="space-y-2">
           {sectionAdTop}
           {renderSectionHeader(sec, 'border-teal-700')}
-          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm p-4 sm:p-5 space-y-4">
+          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm p-3 sm:p-3.5 space-y-3">
             <article
               onClick={() => navigate('article', list[0].slug)}
-              className="grid grid-cols-1 sm:grid-cols-12 items-stretch gap-4 pb-4 border-b border-stone-200 dark:border-stone-800 group cursor-pointer"
+              className="grid grid-cols-1 sm:grid-cols-12 items-stretch gap-3 pb-3 border-b border-stone-200 dark:border-stone-800 group cursor-pointer"
             >
               <div className="sm:col-span-4 aspect-[16/10] w-full overflow-hidden rounded-sm bg-stone-100 dark:bg-stone-800">
                 <ResilientImage
@@ -1211,25 +1211,25 @@ export function HomePage() {
                   className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
                 />
               </div>
-              <div className="sm:col-span-8 flex flex-col justify-center space-y-2">
-                <span className="text-xs font-bold text-teal-700 dark:text-teal-400">
+              <div className="sm:col-span-8 flex flex-col justify-center space-y-1.5">
+                <span className="text-sm font-bold text-teal-700 dark:text-teal-400">
                   {list[0].categoryName} · {rel(list[0].publishedAt)}
                 </span>
-                <h3 className="font-serif text-xl sm:text-[1.35rem] font-extrabold leading-snug text-stone-950 dark:text-white group-hover:text-teal-700 dark:group-hover:text-teal-400">
+                <h3 className="font-serif text-xl sm:text-[1.6rem] font-extrabold leading-snug text-stone-950 dark:text-white group-hover:text-teal-700 dark:group-hover:text-teal-400 editorial-justify">
                   {list[0].title}
                 </h3>
-                <p className="text-sm text-stone-600 dark:text-stone-300 line-clamp-2 leading-relaxed">
+                <p className="text-base text-stone-600 dark:text-stone-300 line-clamp-2 leading-relaxed editorial-justify">
                   {list[0].excerpt}
                 </p>
               </div>
             </article>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {list.slice(1, 5).map((art) => (
                 <article
                   key={art.id}
                   onClick={() => navigate('article', art.slug)}
-                  className="bg-[#FAF8F4] dark:bg-stone-900/70 p-3 rounded-sm border border-stone-200 dark:border-stone-800 flex items-center gap-3.5 group cursor-pointer"
+                  className="bg-[#FAF8F4] dark:bg-stone-900/70 p-2.5 rounded-sm border border-stone-200 dark:border-stone-800 flex items-center gap-2.5 group cursor-pointer"
                 >
                   <div className="w-24 aspect-[4/3] overflow-hidden rounded-sm bg-stone-100 dark:bg-stone-800 shrink-0">
                     <ResilientImage
@@ -1241,11 +1241,11 @@ export function HomePage() {
                       className="w-full h-full object-cover"
                     />
                   </div>
-                  <div className="min-w-0 space-y-1.5">
-                    <h4 className="font-serif text-[15.5px] font-bold leading-snug text-stone-950 dark:text-stone-100 group-hover:text-teal-700 dark:group-hover:text-teal-400 line-clamp-2">
+                  <div className="min-w-0 space-y-1">
+                    <h4 className="font-serif text-[17.5px] font-bold leading-snug text-stone-950 dark:text-stone-100 group-hover:text-teal-700 dark:group-hover:text-teal-400 line-clamp-2 editorial-justify">
                       {art.title}
                     </h4>
-                    <span className="block text-xs text-stone-500 dark:text-stone-400">
+                    <span className="block text-sm text-stone-500 dark:text-stone-400">
                       {art.authorName} · {rel(art.publishedAt)}
                     </span>
                   </div>
@@ -1260,16 +1260,16 @@ export function HomePage() {
     // 13. CRIME & LAW: Clean Investigative Dossier (Zero Left-Accent Bars)
     if (key === 'crime') {
       return (
-        <section key={sec.id} className="space-y-4">
+        <section key={sec.id} className="space-y-2">
           {sectionAdTop}
           {renderSectionHeader(sec, 'border-rose-800')}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-            <div className="lg:col-span-7 space-y-3.5">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+            <div className="lg:col-span-7 space-y-2.5">
               {list.slice(0, 2).map((art) => (
                 <article
                   key={art.id}
                   onClick={() => navigate('article', art.slug)}
-                  className="bg-[#FAF8F4] dark:bg-stone-900/80 border border-stone-200 dark:border-stone-800 p-4 rounded-sm flex flex-col sm:flex-row items-start gap-4 group cursor-pointer"
+                  className="bg-[#FAF8F4] dark:bg-stone-900/80 border border-stone-200 dark:border-stone-800 p-3 rounded-sm flex flex-col sm:flex-row items-start gap-3 group cursor-pointer"
                 >
                   <div className="w-full sm:w-44 aspect-[16/10] sm:aspect-[4/3] overflow-hidden rounded-sm bg-stone-200 dark:bg-stone-800 shrink-0">
                     <ResilientImage
@@ -1281,14 +1281,14 @@ export function HomePage() {
                       className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                     />
                   </div>
-                  <div className="min-w-0 space-y-1.5">
-                    <span className="text-xs font-bold text-[#D92027] dark:text-rose-400">
+                  <div className="min-w-0 space-y-1">
+                    <span className="text-sm font-bold text-[#D92027] dark:text-rose-400">
                       {art.authorName} · {rel(art.publishedAt)}
                     </span>
-                    <h3 className="font-serif text-[17.5px] font-bold leading-snug text-stone-950 dark:text-white group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2">
+                    <h3 className="font-serif text-[19.5px] font-bold leading-snug text-stone-950 dark:text-white group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2 editorial-justify">
                       {art.title}
                     </h3>
-                    <p className="text-sm text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed">
+                    <p className="text-base text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed editorial-justify">
                       {art.excerpt}
                     </p>
                   </div>
@@ -1296,12 +1296,12 @@ export function HomePage() {
               ))}
             </div>
 
-            <div className="lg:col-span-5 border border-stone-200 dark:border-stone-800 rounded-sm divide-y divide-stone-200 dark:divide-stone-800 px-4 bg-white dark:bg-stone-900">
+            <div className="lg:col-span-5 border border-stone-200 dark:border-stone-800 rounded-sm divide-y divide-stone-200 dark:divide-stone-800 px-3 bg-white dark:bg-stone-900">
               {list.slice(2, 5).map((art) => (
                 <article
                   key={art.id}
                   onClick={() => navigate('article', art.slug)}
-                  className="py-3.5 group cursor-pointer flex items-center gap-3.5"
+                  className="py-2.5 group cursor-pointer flex items-center gap-3"
                 >
                   <div className="w-20 aspect-[4/3] overflow-hidden rounded-sm bg-stone-100 dark:bg-stone-800 shrink-0">
                     <ResilientImage
@@ -1313,12 +1313,12 @@ export function HomePage() {
                       className="w-full h-full object-cover"
                     />
                   </div>
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex items-center justify-between text-xs text-stone-500 dark:text-stone-400">
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="flex items-center justify-between text-sm text-stone-500 dark:text-stone-400">
                       <span className="font-bold text-rose-800 dark:text-rose-400">{art.categoryName}</span>
                       <span>{rel(art.publishedAt)}</span>
                     </div>
-                    <h4 className="font-serif text-[15.5px] font-bold leading-snug text-stone-950 dark:text-stone-100 group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2">
+                    <h4 className="font-serif text-[17.5px] font-bold leading-snug text-stone-950 dark:text-stone-100 group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2 editorial-justify">
                       {art.title}
                     </h4>
                   </div>
@@ -1333,11 +1333,11 @@ export function HomePage() {
     // 14. NATIONAL: 2 Top Visual Feature Cards + 3 Regional Hairline Dispatch Cards Below
     if (key === 'national') {
       return (
-        <section key={sec.id} className="space-y-4">
+        <section key={sec.id} className="space-y-2">
           {sectionAdTop}
           {renderSectionHeader(sec)}
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               {list.slice(0, 2).map((art) => (
                 <article
                   key={art.id}
@@ -1355,21 +1355,21 @@ export function HomePage() {
                         className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
                       />
                     </div>
-                    <div className="p-4 space-y-2">
-                      <div className="flex items-center gap-2 text-xs text-stone-500 dark:text-stone-400">
+                    <div className="p-3 space-y-1.5">
+                      <div className="flex items-center gap-2 text-sm text-stone-500 dark:text-stone-400">
                         <span className="font-bold text-[#D92027] dark:text-rose-400">{art.categoryName}</span>
                         <span>·</span>
                         <span>{rel(art.publishedAt)}</span>
                       </div>
-                      <h3 className="font-serif text-lg sm:text-xl font-bold leading-snug text-stone-950 dark:text-white group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2">
+                      <h3 className="font-serif text-xl sm:text-[1.45rem] font-extrabold leading-snug text-stone-950 dark:text-white group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2 editorial-justify">
                         {art.title}
                       </h3>
-                      <p className="text-sm text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed">
+                      <p className="text-base text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed editorial-justify">
                         {art.excerpt}
                       </p>
                     </div>
                   </div>
-                  <div className="px-4 py-2.5 border-t border-stone-100 dark:border-stone-800 text-xs text-stone-500 dark:text-stone-400 flex justify-between">
+                  <div className="px-3 py-1.5 border-t border-stone-100 dark:border-stone-800 text-sm text-stone-500 dark:text-stone-400 flex justify-between">
                     <span>{art.authorName}</span>
                     <span>{fmtNum(art.readingTimeMinutes)} {t.minRead}</span>
                   </div>
@@ -1378,12 +1378,12 @@ export function HomePage() {
             </div>
 
             {list.length > 2 && (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 {list.slice(2, 5).map((art) => (
                   <article
                     key={art.id}
                     onClick={() => navigate('article', art.slug)}
-                    className="bg-[#FAF8F4] dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm p-3.5 group cursor-pointer flex items-center gap-3.5"
+                    className="bg-[#FAF8F4] dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm p-2.5 group cursor-pointer flex items-center gap-2.5"
                   >
                     <div className="w-24 aspect-[4/3] overflow-hidden rounded-sm bg-stone-100 dark:bg-stone-800 shrink-0">
                       <ResilientImage
@@ -1395,11 +1395,11 @@ export function HomePage() {
                         className="w-full h-full object-cover"
                       />
                     </div>
-                    <div className="min-w-0 space-y-1">
-                      <h4 className="font-serif text-[15.5px] font-bold leading-snug text-stone-950 dark:text-stone-100 group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2">
+                    <div className="min-w-0 space-y-0.5">
+                      <h4 className="font-serif text-[17.5px] font-bold leading-snug text-stone-950 dark:text-stone-100 group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2 editorial-justify">
                         {art.title}
                       </h4>
-                      <span className="block text-xs text-stone-500 dark:text-stone-400">
+                      <span className="block text-sm text-stone-500 dark:text-stone-400">
                         {rel(art.publishedAt)}
                       </span>
                     </div>
@@ -1415,15 +1415,15 @@ export function HomePage() {
     // 15. JOBS & CAREER: Clean Opportunity Spotlight + 3 Practical Career Grids
     if (key === 'jobs') {
       return (
-        <section key={sec.id} className="space-y-4">
+        <section key={sec.id} className="space-y-2">
           {sectionAdTop}
           {renderSectionHeader(sec, 'border-amber-700')}
-          <div className="space-y-4">
+          <div className="space-y-3">
             <article
               onClick={() => navigate('article', list[0].slug)}
               className="grid grid-cols-1 md:grid-cols-12 items-stretch bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm overflow-hidden group cursor-pointer"
             >
-              <div className="md:col-span-5 min-h-[200px] aspect-[16/10] md:aspect-auto w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
+              <div className="md:col-span-5 min-h-[180px] aspect-[16/10] md:aspect-auto w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
                 <ResilientImage
                   src={list[0].featuredImage}
                   alt={list[0].imageAlt || list[0].title}
@@ -1433,23 +1433,23 @@ export function HomePage() {
                   className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
                 />
               </div>
-              <div className="md:col-span-7 p-5 flex flex-col justify-center space-y-2.5">
-                <span className="text-xs font-bold text-amber-700 dark:text-amber-400">
+              <div className="md:col-span-7 p-3.5 sm:p-4 flex flex-col justify-center space-y-1.5">
+                <span className="text-sm font-bold text-amber-700 dark:text-amber-400">
                   {list[0].categoryName} · {rel(list[0].publishedAt)}
                 </span>
-                <h3 className="font-serif text-xl sm:text-2xl font-extrabold leading-snug text-stone-950 dark:text-white group-hover:text-amber-700 dark:group-hover:text-amber-400">
+                <h3 className="font-serif text-2xl sm:text-[1.7rem] font-extrabold leading-snug text-stone-950 dark:text-white group-hover:text-amber-700 dark:group-hover:text-amber-400 editorial-justify">
                   {list[0].title}
                 </h3>
-                <p className="text-sm text-stone-600 dark:text-stone-300 line-clamp-2 leading-relaxed">
+                <p className="text-base text-stone-600 dark:text-stone-300 line-clamp-2 leading-relaxed editorial-justify">
                   {list[0].excerpt}
                 </p>
-                <span className="text-xs text-stone-500 dark:text-stone-400">
+                <span className="text-sm text-stone-500 dark:text-stone-400">
                   {t.by} {list[0].authorName}
                 </span>
               </div>
             </article>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {list.slice(1, 4).map((art) => (
                 <article
                   key={art.id}
@@ -1467,16 +1467,16 @@ export function HomePage() {
                         className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                       />
                     </div>
-                    <div className="p-4 space-y-1.5">
-                      <h4 className="font-serif text-[16.5px] font-bold leading-snug text-stone-950 dark:text-stone-100 group-hover:text-amber-700 dark:group-hover:text-amber-400 line-clamp-2">
+                    <div className="p-3 space-y-1">
+                      <h4 className="font-serif text-[18.5px] font-bold leading-snug text-stone-950 dark:text-stone-100 group-hover:text-amber-700 dark:group-hover:text-amber-400 line-clamp-2 editorial-justify">
                         {art.title}
                       </h4>
-                      <p className="text-sm text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed">
+                      <p className="text-base text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed editorial-justify">
                         {art.excerpt}
                       </p>
                     </div>
                   </div>
-                  <div className="px-4 py-2 border-t border-stone-100 dark:border-stone-800 text-xs text-stone-500 dark:text-stone-400">
+                  <div className="px-3 py-1.5 border-t border-stone-100 dark:border-stone-800 text-sm text-stone-500 dark:text-stone-400">
                     {art.authorName} · {rel(art.publishedAt)}
                   </div>
                 </article>
@@ -1490,11 +1490,11 @@ export function HomePage() {
     // 16. FAITH & HERITAGE (RELIGION): Warm Archival Broadsheet Feature
     if (key === 'religion') {
       return (
-        <section key={sec.id} className="space-y-4">
+        <section key={sec.id} className="space-y-2">
           {sectionAdTop}
           {renderSectionHeader(sec, 'border-emerald-800')}
-          <div className="bg-[#FAF8F4] dark:bg-stone-900/70 border border-stone-200 dark:border-stone-800 rounded-sm p-4 sm:p-5">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+          <div className="bg-[#FAF8F4] dark:bg-stone-900/70 border border-stone-200 dark:border-stone-800 rounded-sm p-3 sm:p-3.5">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
               <article
                 onClick={() => navigate('article', list[0].slug)}
                 className="lg:col-span-5 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm overflow-hidden group cursor-pointer flex flex-col justify-between"
@@ -1510,29 +1510,29 @@ export function HomePage() {
                       className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
                     />
                   </div>
-                  <div className="p-4 space-y-2">
-                    <span className="text-xs font-bold text-emerald-800 dark:text-emerald-400">
+                  <div className="p-3 space-y-1.5">
+                    <span className="text-sm font-bold text-emerald-800 dark:text-emerald-400">
                       {list[0].categoryName} · {rel(list[0].publishedAt)}
                     </span>
-                    <h3 className="font-serif text-xl font-bold leading-snug text-stone-950 dark:text-white group-hover:text-emerald-800 dark:group-hover:text-emerald-400 line-clamp-2">
+                    <h3 className="font-serif text-xl sm:text-[1.45rem] font-bold leading-snug text-stone-950 dark:text-white group-hover:text-emerald-800 dark:group-hover:text-emerald-400 line-clamp-2 editorial-justify">
                       {list[0].title}
                     </h3>
-                    <p className="text-sm text-stone-600 dark:text-stone-300 line-clamp-3 leading-relaxed">
+                    <p className="text-base text-stone-600 dark:text-stone-300 line-clamp-3 leading-relaxed editorial-justify">
                       {list[0].excerpt}
                     </p>
                   </div>
                 </div>
-                <div className="px-4 py-2.5 border-t border-stone-100 dark:border-stone-800 text-xs text-stone-500 dark:text-stone-400">
+                <div className="px-3 py-1.5 border-t border-stone-100 dark:border-stone-800 text-sm text-stone-500 dark:text-stone-400">
                   {t.by} {list[0].authorName}
                 </div>
               </article>
 
-              <div className="lg:col-span-7 divide-y divide-stone-200 dark:divide-stone-800 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm px-4">
+              <div className="lg:col-span-7 divide-y divide-stone-200 dark:divide-stone-800 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm px-3">
                 {list.slice(1, 4).map((art) => (
                   <article
                     key={art.id}
                     onClick={() => navigate('article', art.slug)}
-                    className="py-4 group cursor-pointer flex items-center gap-4"
+                    className="py-2.5 group cursor-pointer flex items-center gap-3"
                   >
                     <div className="w-28 aspect-[4/3] overflow-hidden rounded-sm bg-stone-100 dark:bg-stone-800 shrink-0">
                       <ResilientImage
@@ -1544,14 +1544,14 @@ export function HomePage() {
                         className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                       />
                     </div>
-                    <div className="min-w-0 flex-1 space-y-1.5">
-                      <span className="text-xs font-semibold text-emerald-800 dark:text-emerald-400">
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <span className="text-sm font-semibold text-emerald-800 dark:text-emerald-400">
                         {art.authorName} · {rel(art.publishedAt)}
                       </span>
-                      <h4 className="font-serif text-[16.5px] font-bold leading-snug text-stone-950 dark:text-stone-100 group-hover:text-emerald-800 dark:group-hover:text-emerald-400 line-clamp-2">
+                      <h4 className="font-serif text-[18.5px] font-bold leading-snug text-stone-950 dark:text-stone-100 group-hover:text-emerald-800 dark:group-hover:text-emerald-400 line-clamp-2 editorial-justify">
                         {art.title}
                       </h4>
-                      <p className="text-sm text-stone-600 dark:text-stone-400 line-clamp-1">
+                      <p className="text-base text-stone-600 dark:text-stone-400 line-clamp-1 editorial-justify">
                         {art.excerpt}
                       </p>
                     </div>
@@ -1567,11 +1567,11 @@ export function HomePage() {
     // 17. SPECIAL REPORTS: Deep Charcoal Documentary Showcase
     if (key === 'special') {
       return (
-        <section key={sec.id} className="space-y-4">
+        <section key={sec.id} className="space-y-2">
           {sectionAdTop}
-          <div className="bg-[#1c1b18] text-white rounded-sm p-5 sm:p-6 space-y-5">
+          <div className="bg-[#1c1b18] text-white rounded-sm p-3 sm:p-4 space-y-3">
             {renderSectionHeader(sec, 'border-amber-400', true)}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
               <article
                 onClick={() => navigate('article', list[0].slug)}
                 className="lg:col-span-6 bg-stone-900 border border-stone-700/70 rounded-sm overflow-hidden group cursor-pointer flex flex-col justify-between"
@@ -1587,24 +1587,24 @@ export function HomePage() {
                       className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
                     />
                   </div>
-                  <div className="p-4 sm:p-5 space-y-2">
-                    <span className="text-xs font-bold text-amber-400">
+                  <div className="p-3 sm:p-3.5 space-y-1.5">
+                    <span className="text-sm font-bold text-amber-400">
                       {list[0].categoryName} · {rel(list[0].publishedAt)}
                     </span>
-                    <h3 className="font-serif text-xl sm:text-2xl font-bold leading-snug text-white group-hover:text-amber-300 line-clamp-2">
+                    <h3 className="font-serif text-2xl sm:text-[1.7rem] font-bold leading-snug text-white group-hover:text-amber-300 line-clamp-2 editorial-justify">
                       {list[0].title}
                     </h3>
-                    <p className="text-sm text-stone-300 line-clamp-2 leading-relaxed">
+                    <p className="text-base text-stone-300 line-clamp-2 leading-relaxed editorial-justify">
                       {list[0].excerpt}
                     </p>
                   </div>
                 </div>
-                <div className="px-4 sm:px-5 py-2.5 border-t border-stone-800 text-xs text-stone-400">
+                <div className="px-3.5 py-2 border-t border-stone-800 text-sm text-stone-400">
                   {t.by} {list[0].authorName} · {fmtNum(list[0].readingTimeMinutes)} {t.minRead}
                 </div>
               </article>
 
-              <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {list.slice(1, 5).map((art) => (
                   <article
                     key={art.id}
@@ -1622,11 +1622,11 @@ export function HomePage() {
                           className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                         />
                       </div>
-                      <div className="p-3.5 space-y-1.5">
-                        <h4 className="font-serif text-[15.5px] font-bold leading-snug text-stone-100 group-hover:text-amber-300 line-clamp-2">
+                      <div className="p-2.5 sm:p-3 space-y-1">
+                        <h4 className="font-serif text-[17.5px] font-bold leading-snug text-stone-100 group-hover:text-amber-300 line-clamp-2 editorial-justify">
                           {art.title}
                         </h4>
-                        <span className="block text-xs text-stone-400">
+                        <span className="block text-sm text-stone-400">
                           {art.authorName} · {rel(art.publishedAt)}
                         </span>
                       </div>
@@ -1643,33 +1643,33 @@ export function HomePage() {
     // 18. OPINION: Warm Broadsheet Editorial Columns (Author Monograms + Generous Serif Titles)
     if (sec.type === 'opinion' || key === 'opinion') {
       return (
-        <section key={sec.id} className="space-y-4">
+        <section key={sec.id} className="space-y-2">
           {sectionAdTop}
           {renderSectionHeader(sec, 'border-amber-700')}
-          <div className="bg-[#FAF8F4] dark:bg-stone-900/60 border border-stone-200 dark:border-stone-800 rounded-sm p-5">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-0 lg:divide-x divide-stone-200 dark:divide-stone-800">
+          <div className="bg-[#FAF8F4] dark:bg-stone-900/60 border border-stone-200 dark:border-stone-800 rounded-sm p-3 sm:p-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 lg:gap-0 lg:divide-x divide-stone-200 dark:divide-stone-800">
               {list.slice(0, 4).map((art, i, arr) => (
                 <article
                   key={art.id}
                   onClick={() => navigate('article', art.slug)}
-                  className={`group cursor-pointer flex flex-col justify-between space-y-3 ${
-                    i === 0 ? 'lg:pr-5' : i === arr.length - 1 ? 'lg:pl-5' : 'lg:px-5'
+                  className={`group cursor-pointer flex flex-col justify-between space-y-2 ${
+                    i === 0 ? 'lg:pr-3.5' : i === arr.length - 1 ? 'lg:pl-3.5' : 'lg:px-3.5'
                   }`}
                 >
-                  <div className="space-y-2">
-                    <span className="text-xs font-bold text-[#D92027] dark:text-rose-400">
+                  <div className="space-y-1.5">
+                    <span className="text-sm font-bold text-[#D92027] dark:text-rose-400">
                       {t.editorialCommentary}
                     </span>
-                    <h3 className="font-serif text-[17px] font-bold leading-snug text-stone-950 dark:text-white group-hover:text-[#D92027] dark:group-hover:text-rose-400 transition-colors line-clamp-3">
+                    <h3 className="font-serif text-[19px] font-bold leading-snug text-stone-950 dark:text-white group-hover:text-[#D92027] dark:group-hover:text-rose-400 transition-colors line-clamp-3 editorial-justify">
                       {art.title}
                     </h3>
-                    <p className="text-sm text-stone-600 dark:text-stone-300 line-clamp-3 leading-relaxed">
+                    <p className="text-base text-stone-600 dark:text-stone-300 line-clamp-3 leading-relaxed editorial-justify">
                       {art.excerpt}
                     </p>
                   </div>
-                  <div className="pt-3 border-t border-stone-200/80 dark:border-stone-800 flex items-center justify-between gap-2 text-xs text-stone-500 dark:text-stone-400">
+                  <div className="pt-2 border-t border-stone-200/80 dark:border-stone-800 flex items-center justify-between gap-2 text-sm text-stone-500 dark:text-stone-400">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="w-6 h-6 rounded-full bg-stone-900 dark:bg-stone-700 text-white text-[11px] font-bold flex items-center justify-center shrink-0 uppercase">
+                      <span className="w-7 h-7 rounded-full bg-stone-900 dark:bg-stone-700 text-white text-xs font-bold flex items-center justify-center shrink-0 uppercase">
                         {art.authorName.charAt(0)}
                       </span>
                       <span className="font-semibold text-stone-800 dark:text-stone-200 truncate">
@@ -1688,18 +1688,18 @@ export function HomePage() {
 
     // 19. BUSINESS & DEFAULT GRID: Top 2 Large Editorial Leads + Bottom 3 Divided Cards (Readable Spacing)
     return (
-      <section key={sec.id} className="space-y-4">
+      <section key={sec.id} className="space-y-2">
         {sectionAdTop}
         {renderSectionHeader(sec)}
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="space-y-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
             {list.slice(0, 2).map((art) => (
               <article
                 key={art.id}
                 onClick={() => navigate('article', art.slug)}
                 className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm overflow-hidden group cursor-pointer grid grid-cols-1 sm:grid-cols-12 items-stretch"
               >
-                <div className="sm:col-span-5 aspect-[16/10] sm:aspect-auto min-h-[160px] w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
+                <div className="sm:col-span-5 aspect-[16/10] sm:aspect-auto min-h-[145px] w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
                   <ResilientImage
                     src={art.featuredImage}
                     alt={art.imageAlt || art.title}
@@ -1709,16 +1709,16 @@ export function HomePage() {
                     className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                   />
                 </div>
-                <div className="sm:col-span-7 p-4 flex flex-col justify-center space-y-2">
-                  <div className="flex items-center gap-1.5 text-xs text-stone-500 dark:text-stone-400">
+                <div className="sm:col-span-7 p-3 flex flex-col justify-center space-y-1.5">
+                  <div className="flex items-center gap-1.5 text-sm text-stone-500 dark:text-stone-400">
                     <span className="font-bold text-[#D92027] dark:text-rose-400">{art.categoryName}</span>
                     <span aria-hidden="true">·</span>
                     <span>{rel(art.publishedAt)}</span>
                   </div>
-                  <h3 className="font-serif text-[17.5px] font-bold leading-snug text-stone-950 dark:text-white group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2">
+                  <h3 className="font-serif text-[19.5px] font-bold leading-snug text-stone-950 dark:text-white group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2 editorial-justify">
                     {art.title}
                   </h3>
-                  <p className="text-sm text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed">
+                  <p className="text-base text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed editorial-justify">
                     {art.excerpt}
                   </p>
                 </div>
@@ -1727,16 +1727,16 @@ export function HomePage() {
           </div>
 
           {list.length > 2 && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-0 lg:divide-x divide-stone-200 dark:divide-stone-800 border-t border-stone-200 dark:border-stone-800 pt-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 lg:gap-0 lg:divide-x divide-stone-200 dark:divide-stone-800 border-t border-stone-200 dark:border-stone-800 pt-3">
               {list.slice(2, 5).map((art, idx, arr) => (
                 <article
                   key={art.id}
                   onClick={() => navigate('article', art.slug)}
-                  className={`group cursor-pointer flex flex-col justify-between space-y-2.5 ${
-                    idx === 0 ? 'lg:pr-5' : idx === arr.length - 1 ? 'lg:pl-5' : 'lg:px-5'
+                  className={`group cursor-pointer flex flex-col justify-between space-y-2 ${
+                    idx === 0 ? 'lg:pr-3.5' : idx === arr.length - 1 ? 'lg:pl-3.5' : 'lg:px-3.5'
                   }`}
                 >
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     <div className="aspect-[16/10] w-full overflow-hidden rounded-sm bg-stone-100 dark:bg-stone-800">
                       <ResilientImage
                         src={art.featuredImage}
@@ -1747,17 +1747,17 @@ export function HomePage() {
                         className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                       />
                     </div>
-                    <h4 className="font-serif text-[16px] font-bold leading-snug text-stone-950 dark:text-stone-100 group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2">
+                    <h4 className="font-serif text-[18px] font-bold leading-snug text-stone-950 dark:text-stone-100 group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2 editorial-justify">
                       {art.title}
                     </h4>
-                    <p className="text-sm text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed">
+                    <p className="text-base text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed editorial-justify">
                       {art.excerpt}
                     </p>
                   </div>
-                  <div className="flex items-center justify-between text-xs text-stone-500 dark:text-stone-400">
+                  <div className="flex items-center justify-between text-sm text-stone-500 dark:text-stone-400">
                     <span className="truncate">{art.authorName}</span>
                     <span className="inline-flex items-center gap-1 tabular-nums shrink-0">
-                      <Clock className="w-3 h-3" /> {fmtNum(art.readingTimeMinutes)} {t.minRead}
+                      <Clock className="w-3.5 h-3.5" /> {fmtNum(art.readingTimeMinutes)} {t.minRead}
                     </span>
                   </div>
                 </article>
@@ -1773,31 +1773,31 @@ export function HomePage() {
   const hasMoreChronological = chronologicalLimit < articles.length;
 
   return (
-    <div className="max-w-[1280px] mx-auto px-3 sm:px-6 py-5 sm:py-7 space-y-9">
+    <div className="max-w-[1280px] mx-auto px-3 sm:px-5 py-2.5 sm:py-3.5 space-y-4">
       {enabledSections.map((sec) => renderSection(sec))}
 
       {articles.length > 0 && (
-        <section className="space-y-5 pt-6 border-t-2 border-stone-900 dark:border-stone-700">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 dark:border-stone-800 pb-2.5">
-            <div className="flex items-center gap-2.5 border-b-2 border-[#D92027] pb-2.5 -mb-[11px]">
-              <h2 className="font-serif text-xl sm:text-2xl font-extrabold text-stone-950 dark:text-white">
+        <section className="space-y-3 pt-3.5 border-t-2 border-stone-900 dark:border-stone-700">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 dark:border-stone-800 pb-1.5">
+            <div className="flex items-center gap-2.5 border-b-2 border-[#D92027] pb-1.5 -mb-[7px]">
+              <h2 className="font-serif text-2xl sm:text-[1.75rem] font-extrabold text-stone-950 dark:text-white">
                 {t.latestDispatchesTitle}
               </h2>
-              <span className="px-2 py-0.5 rounded-sm bg-stone-100 dark:bg-stone-800 text-xs font-bold text-stone-700 dark:text-stone-300 tabular-nums">
+              <span className="px-2.5 py-0.5 rounded-sm bg-stone-100 dark:bg-stone-800 text-sm font-bold text-stone-700 dark:text-stone-300 tabular-nums">
                 {fmtNum(articles.length)}
               </span>
             </div>
             <button
               type="button"
               onClick={() => navigate('latest')}
-              className="inline-flex items-center gap-1 text-[13px] font-bold text-[#D92027] dark:text-rose-400 hover:underline whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1 text-[15px] font-bold text-[#D92027] dark:text-rose-400 hover:underline whitespace-nowrap cursor-pointer"
             >
               <span>{t.allStories}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
             {chronologicalArticles.map((art) => (
               <article
                 key={`chrono-${art.id}`}
@@ -1815,8 +1815,8 @@ export function HomePage() {
                       className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                     />
                   </div>
-                  <div className="p-4 space-y-2">
-                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-stone-500 dark:text-stone-400">
+                  <div className="p-2.5 sm:p-3 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm text-stone-500 dark:text-stone-400">
                       <span className="font-bold text-[#D92027] dark:text-rose-400">
                         {art.categoryName}
                       </span>
@@ -1827,18 +1827,18 @@ export function HomePage() {
                         {rel(art.publishedAt)}
                       </span>
                     </div>
-                    <h3 className="font-serif text-[16.5px] font-bold leading-snug text-stone-950 dark:text-white group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2">
+                    <h3 className="font-serif text-[18.5px] font-bold leading-snug text-stone-950 dark:text-white group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2 editorial-justify">
                       {art.title}
                     </h3>
-                    <p className="text-sm text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed">
+                    <p className="text-base text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed editorial-justify">
                       {art.excerpt}
                     </p>
                   </div>
                 </div>
-                <div className="px-4 py-2.5 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between text-xs text-stone-500 dark:text-stone-400">
+                <div className="px-3 py-1.5 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between text-sm text-stone-500 dark:text-stone-400">
                   <span className="truncate">{art.authorName}</span>
                   <span className="inline-flex items-center gap-1 tabular-nums shrink-0">
-                    <Clock className="w-3 h-3" /> {fmtNum(art.readingTimeMinutes)} {t.minRead}
+                    <Clock className="w-3.5 h-3.5" /> {fmtNum(art.readingTimeMinutes)} {t.minRead}
                   </span>
                 </div>
               </article>
@@ -1846,18 +1846,18 @@ export function HomePage() {
           </div>
 
           {hasMoreChronological && (
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
               <button
                 type="button"
                 onClick={() => setChronologicalLimit((prev) => Math.min(articles.length, prev + 24))}
-                className="px-5 py-2.5 rounded-sm border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 hover:border-[#D92027] text-sm font-bold text-stone-900 dark:text-stone-100 cursor-pointer transition-colors"
+                className="px-4 py-2 rounded-sm border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 hover:border-[#D92027] text-base font-bold text-stone-900 dark:text-stone-100 cursor-pointer transition-colors"
               >
                 + {fmtNum(Math.min(24, articles.length - chronologicalLimit))} {t.allStories}
               </button>
               <button
                 type="button"
                 onClick={() => setChronologicalLimit(articles.length)}
-                className="px-5 py-2.5 rounded-sm bg-[#D92027] hover:bg-rose-700 text-sm font-bold text-white cursor-pointer transition-colors"
+                className="px-4 py-2 rounded-sm bg-[#D92027] hover:bg-rose-700 text-base font-bold text-white cursor-pointer transition-colors"
               >
                 {t.allStories} ({fmtNum(articles.length)})
               </button>

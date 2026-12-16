@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   BookOpen,
+  Calendar,
   Check,
-  Clock,
   CloudSun,
   ExternalLink,
   Globe,
@@ -192,7 +192,7 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
 
   const [now, setNow] = useState<Date>(() => new Date());
   useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 1000);
+    const id = window.setInterval(() => setNow(new Date()), 60_000);
     return () => window.clearInterval(id);
   }, []);
 
@@ -202,13 +202,6 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
-    })
-  );
-  const formattedLiveTime = fmtDigits(
-    now.toLocaleTimeString(langMeta.locale, {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
     })
   );
   const formattedBanglaDate = formatBanglaCalendarDate(now, language);
@@ -535,30 +528,24 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
   return (
     <>
       <header className="bg-white dark:bg-[#12151a] print:hidden">
-        {/* Top Single-Line Multi-Calendar Date & Live Temperature Bar (All Viewports) */}
+        {/* Top Single-Line Multi-Calendar Date & Temperature Bar (All Viewports) */}
         <div className="bg-stone-50 dark:bg-[#0d0f13] border-b border-stone-200 dark:border-stone-800">
-          <div className="max-w-[1280px] mx-auto px-3 sm:px-6 py-1.5 flex items-center justify-between gap-2 text-xs sm:text-[13px] font-medium text-stone-700 dark:text-stone-300">
+          <div className="max-w-[1280px] mx-auto px-3 sm:px-5 py-1.5 flex items-center justify-between gap-3 text-[13.5px] sm:text-sm font-medium text-stone-700 dark:text-stone-300">
             <div className="flex-1 min-w-0 overflow-x-auto no-scrollbar whitespace-nowrap flex items-center gap-2">
+              <Calendar className="w-3.5 h-3.5 text-[#D92027] dark:text-rose-400 shrink-0" aria-hidden="true" />
               <span className="font-semibold text-stone-900 dark:text-stone-100">
                 {formattedBanglaDate}
               </span>
-              <span className="text-stone-400">·</span>
-              <span>{formattedGregorianDate}</span>
-              <span className="text-stone-400">·</span>
-              <span>{formattedHijriDate}</span>
+              <span className="text-stone-400 dark:text-stone-600" aria-hidden="true">·</span>
+              <span className="text-stone-800 dark:text-stone-200">{formattedGregorianDate}</span>
+              <span className="text-stone-400 dark:text-stone-600" aria-hidden="true">·</span>
+              <span className="text-stone-600 dark:text-stone-400">{formattedHijriDate}</span>
             </div>
-            <div className="shrink-0 flex items-center gap-2 whitespace-nowrap pl-2 border-l border-stone-200 dark:border-stone-800 text-stone-800 dark:text-stone-200 font-semibold">
-              <span className="inline-flex items-center gap-1 tabular-nums text-stone-900 dark:text-stone-100">
-                <Clock className="w-3 h-3 text-[#D92027] dark:text-rose-400 shrink-0" />
-                <span>{formattedLiveTime}</span>
-              </span>
-              <span className="text-stone-300 dark:text-stone-700">|</span>
-              <span className="inline-flex items-center gap-1">
-                <CloudSun className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                <span>{fmtDigits(weather.tempC)}°C</span>
-                <span className="hidden sm:inline text-stone-500 dark:text-stone-400 font-normal">
-                  ({weather.city})
-                </span>
+            <div className="shrink-0 flex items-center gap-1.5 whitespace-nowrap pl-3 border-l border-stone-200 dark:border-stone-800 text-stone-900 dark:text-stone-100 font-semibold">
+              <CloudSun className="w-4 h-4 text-amber-500 shrink-0" aria-hidden="true" />
+              <span className="tabular-nums">{fmtDigits(weather.tempC)}°C</span>
+              <span className="hidden sm:inline text-stone-500 dark:text-stone-400 font-normal">
+                ({weather.city})
               </span>
             </div>
           </div>
@@ -790,7 +777,7 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
           {/* Mobile Scrollable Category Strip (Consistent Size, Zero Scrollbar, Zero Arrows) */}
           <nav
             aria-label="Primary Sections Mobile"
-            className="px-3 flex items-center gap-4 overflow-x-auto overflow-y-hidden no-scrollbar border-t border-stone-100 dark:border-stone-800 text-[15.5px] font-bold"
+            className="px-3 flex items-center gap-4 overflow-x-auto overflow-y-hidden no-scrollbar border-t border-stone-100 dark:border-stone-800 text-[17px] font-bold"
           >
             {renderMenuButtons()}
           </nav>
@@ -824,7 +811,7 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
           {/* Equal Spacing Across All Menu Items in Both Normal & Sticky States */}
           <nav
             aria-label="Primary Sections"
-            className="flex-1 min-w-0 flex items-center justify-between gap-2 lg:gap-3 px-1 overflow-x-auto overflow-y-hidden no-scrollbar font-bold text-[15px] lg:text-[15.5px]"
+            className="flex-1 min-w-0 flex items-center justify-between gap-2 lg:gap-2.5 px-1 overflow-x-auto overflow-y-hidden no-scrollbar font-bold text-[16.5px] lg:text-[17.5px]"
           >
             {renderMenuButtons()}
           </nav>
@@ -1216,7 +1203,7 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
                   setHoverMenu(null);
                   navigate('category', slug);
                 }}
-                className="w-full text-left px-3.5 py-2 text-[13px] font-bold text-[#D92027] dark:text-rose-400 border-b border-stone-100 dark:border-stone-800 hover:bg-stone-50 dark:hover:bg-stone-800/70 cursor-pointer"
+                className="w-full text-left px-3.5 py-2 text-[15px] font-bold text-[#D92027] dark:text-rose-400 border-b border-stone-100 dark:border-stone-800 hover:bg-stone-50 dark:hover:bg-stone-800/70 cursor-pointer"
               >
                 {t.allCategoryPrefix} · {hoverMenu.category.name}
               </button>
@@ -1232,7 +1219,7 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
                         setHoverMenu(null);
                         navigate('category', `${slug}::${sub.id}`);
                       }}
-                      className="w-full text-left px-3.5 py-2 text-[13px] font-medium text-stone-700 dark:text-stone-200 hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:text-[#D92027] dark:hover:text-rose-400 transition-colors cursor-pointer"
+                      className="w-full text-left px-3.5 py-2 text-[15px] font-medium text-stone-700 dark:text-stone-200 hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:text-[#D92027] dark:hover:text-rose-400 transition-colors cursor-pointer"
                     >
                       {sub.name}
                     </button>
@@ -1241,7 +1228,7 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
             </>
           ) : (
             <div className="py-1 space-y-0.5">
-              <div className="px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-stone-400">
+              <div className="px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-stone-400">
                 {t.more}
               </div>
               {/* Remaining Categories Beyond the 10 Main Menu Items */}
@@ -1253,7 +1240,7 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
                     setHoverMenu(null);
                     navigate('category', cat.slug);
                   }}
-                  className="w-full text-left px-3.5 py-2 text-[13px] font-semibold text-stone-800 dark:text-stone-200 hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:text-[#D92027] dark:hover:text-rose-400 transition-colors cursor-pointer"
+                  className="w-full text-left px-3.5 py-2 text-[15px] font-semibold text-stone-800 dark:text-stone-200 hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:text-[#D92027] dark:hover:text-rose-400 transition-colors cursor-pointer"
                 >
                   {cat.name}
                 </button>
@@ -1278,7 +1265,7 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
                     setHoverMenu(null);
                     navigate(r);
                   }}
-                  className="w-full text-left px-3.5 py-2 text-[13px] font-medium text-stone-600 dark:text-stone-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:text-[#D92027] dark:hover:text-rose-400 transition-colors cursor-pointer"
+                  className="w-full text-left px-3.5 py-2 text-[15px] font-medium text-stone-600 dark:text-stone-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:text-[#D92027] dark:hover:text-rose-400 transition-colors cursor-pointer"
                 >
                   {label}
                 </button>
@@ -1343,13 +1330,13 @@ export function BreakingTicker() {
 
   return (
     <div className="bg-[#f8f8f8] dark:bg-[#101318] border-b border-stone-200 dark:border-stone-800 print:hidden">
-      <div className="max-w-[1280px] mx-auto px-3 sm:px-6 h-10 flex items-center gap-3 overflow-hidden">
+      <div className="max-w-[1280px] mx-auto px-3 sm:px-6 h-11 flex items-center gap-3 overflow-hidden">
         <button
           type="button"
           onClick={() => navigate('breaking')}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#D92027] hover:bg-[#b81b21] text-white rounded-sm text-xs font-bold tracking-wider uppercase whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#D92027] hover:bg-[#b81b21] text-white rounded-sm text-sm font-bold tracking-wider uppercase whitespace-nowrap shrink-0 cursor-pointer"
         >
-          <Radio className="w-3.5 h-3.5" />
+          <Radio className="w-4 h-4" />
           <span>{t.breaking}</span>
         </button>
 
@@ -1364,7 +1351,7 @@ export function BreakingTicker() {
                 key={`${item.id}-${idx}`}
                 type="button"
                 onClick={() => openAlert(item)}
-                className="text-[13.5px] sm:text-sm font-semibold text-stone-900 dark:text-stone-100 hover:text-[#D92027] dark:hover:text-rose-400 transition-colors cursor-pointer whitespace-nowrap"
+                className="text-[15.5px] sm:text-base font-semibold text-stone-900 dark:text-stone-100 hover:text-[#D92027] dark:hover:text-rose-400 transition-colors cursor-pointer whitespace-nowrap"
               >
                 {item.title}
               </button>

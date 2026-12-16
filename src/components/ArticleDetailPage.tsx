@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Bookmark,
   Camera,
@@ -9,8 +9,8 @@ import {
   ExternalLink,
   Eye,
   Globe,
+  Loader2,
   Mail,
-  MapPin,
   MessageSquare,
   Printer,
   RefreshCw,
@@ -84,9 +84,14 @@ export function ArticleDetailPage({
   const [shareOpen, setShareOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [speaking, setSpeaking] = useState(false);
+  const [audioLoading, setAudioLoading] = useState(false);
   const [commentText, setCommentText] = useState('');
   const [submittingComment, setSubmittingComment] = useState(false);
   const [sidebarTab, setSidebarTab] = useState<'latest' | 'mostRead'>('latest');
+
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
+  const listenSessionRef = useRef(0);
 
   const fx = FEATURE_LABELS[language] || FEATURE_LABELS.en;
   const socialLabels = SOCIAL_NETWORK_NAMES[language] || SOCIAL_NETWORK_NAMES.en;
@@ -105,14 +110,30 @@ export function ArticleDetailPage({
       : `${settings.siteName} Correspondent`;
   const designation = article.authorDesignation || reporterObj?.designation || defaultDesig;
 
+  const stopAllAudio = useCallback(() => {
+    listenSessionRef.current += 1;
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+      audioRef.current = null;
+    }
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = null;
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setAudioLoading(false);
+    setSpeaking(false);
+  }, []);
+
   useEffect(() => {
     trackArticleView(article.id);
     return () => {
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
+      stopAllAudio();
     };
-  }, [article.id, trackArticleView]);
+  }, [article.id, trackArticleView, stopAllAudio]);
 
   // Cute, very short, per-platform & per-click rotating anti-ban links (/s/<code>)
   const origin = typeof window !== 'undefined' ? window.location.origin : 'https://alamivo.com';
@@ -230,23 +251,123 @@ export function ArticleDetailPage({
     },
   ];
 
-  const toggleListen = () => {
+  const speakWithBrowserFallback = (fullText: string, sessionId: number) => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
       showToast(t.audioUnavailableToast);
-      return;
-    }
-    if (speaking) {
-      window.speechSynthesis.cancel();
+      setAudioLoading(false);
       setSpeaking(false);
       return;
     }
     window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(`${article.title}. ${article.excerpt}. ${article.content}`);
-    utter.lang = langMeta.locale;
-    utter.onend = () => setSpeaking(false);
-    utter.onerror = () => setSpeaking(false);
+    const voices = window.speechSynthesis.getVoices();
+    const langBase = language.toLowerCase();
+    const matchingVoices = voices.filter(
+      (v) => v.lang.toLowerCase() === langMeta.locale.toLowerCase() || v.lang.toLowerCase().startsWith(langBase)
+    );
+    const preferredVoice =
+      matchingVoices.find((v) => /natural|neural|google|online|microsoft/i.test(v.name)) ||
+      matchingVoices[0] ||
+      null;
+
+    // Chunk by natural sentences for human-like breathing pauses
+    const clean = fullText.replace(/\s+/g, ' ').trim();
+    const sentences = clean.split(/(?<=[।.?!。])\s+/).filter(Boolean);
+    const chunks = sentences.length > 0 ? sentences : [clean];
+
+    setAudioLoading(false);
     setSpeaking(true);
-    window.speechSynthesis.speak(utter);
+
+    let idx = 0;
+    const speakNext = () => {
+      if (listenSessionRef.current !== sessionId) return;
+      if (idx >= chunks.length) {
+        setSpeaking(false);
+        return;
+      }
+      const utter = new SpeechSynthesisUtterance(chunks[idx]);
+      utter.lang = langMeta.locale;
+      if (preferredVoice) utter.voice = preferredVoice;
+      utter.rate = 0.96;
+      utter.pitch = 1.02;
+      utter.onend = () => {
+        idx += 1;
+        speakNext();
+      };
+      utter.onerror = () => {
+        if (listenSessionRef.current === sessionId) setSpeaking(false);
+      };
+      window.speechSynthesis.speak(utter);
+    };
+    speakNext();
+  };
+
+  const toggleListen = async () => {
+    if (speaking || audioLoading) {
+      stopAllAudio();
+      return;
+    }
+
+    const sessionId = ++listenSessionRef.current;
+    const speechInput = `${article.title}. ${article.excerpt}. ${article.content}`;
+    setAudioLoading(true);
+
+    try {
+      const res = await fetch('/api/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text: speechInput,
+          locale: langMeta.locale,
+          lang: language,
+          title: article.title,
+        }),
+      });
+
+      if (listenSessionRef.current !== sessionId) return;
+
+      if (res.ok) {
+        const data = (await res.json()) as { audioBase64?: string; mimeType?: string };
+        if (data.audioBase64) {
+          const binary = atob(data.audioBase64);
+          const bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i += 1) {
+            bytes[i] = binary.charCodeAt(i);
+          }
+          const blob = new Blob([bytes], { type: data.mimeType || 'audio/wav' });
+          const objectUrl = URL.createObjectURL(blob);
+
+          if (listenSessionRef.current !== sessionId) {
+            URL.revokeObjectURL(objectUrl);
+            return;
+          }
+
+          audioUrlRef.current = objectUrl;
+          const audioEl = new Audio(objectUrl);
+          audioRef.current = audioEl;
+          audioEl.onended = () => {
+            if (listenSessionRef.current === sessionId) {
+              stopAllAudio();
+            }
+          };
+          audioEl.onerror = () => {
+            if (listenSessionRef.current === sessionId) {
+              stopAllAudio();
+              showToast(t.audioUnavailableToast);
+            }
+          };
+
+          setAudioLoading(false);
+          setSpeaking(true);
+          await audioEl.play();
+          return;
+        }
+      }
+    } catch {
+      // Fall back to enhanced browser narration if network/API unavailable
+    }
+
+    if (listenSessionRef.current !== sessionId) return;
+    speakWithBrowserFallback(speechInput, sessionId);
   };
 
   const handleCommentSubmit = async (e: React.FormEvent) => {
@@ -296,17 +417,17 @@ export function ArticleDetailPage({
   const activeSidebarList = sidebarTab === 'latest' ? latestSidebar : mostReadSidebar;
 
   return (
-    <article className="max-w-[1200px] mx-auto px-3 sm:px-6 py-5 sm:py-7 space-y-6">
+    <article className="max-w-[1200px] mx-auto px-3 sm:px-5 py-3 sm:py-4 space-y-3.5">
       <div className="flex justify-center">
         <AdBanner slotId="AD-SINGLE-TOP" adSlots={adSlots} className="max-w-4xl" />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Prothom Alo Main Single Article Column */}
-        <div className="lg:col-span-8 space-y-5">
-          <header className="space-y-3">
+        <div className="lg:col-span-8 space-y-3">
+          <header className="space-y-2">
             {/* Prothom Alo Breadcrumb Strip */}
-            <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-stone-500 dark:text-stone-400">
+            <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-stone-500 dark:text-stone-400">
               <button
                 type="button"
                 onClick={() => navigate('home')}
@@ -314,7 +435,7 @@ export function ArticleDetailPage({
               >
                 {t.frontPage}
               </button>
-              <ChevronRight className="w-3.5 h-3.5 text-stone-400" />
+              <ChevronRight className="w-4 h-4 text-stone-400" />
               <button
                 type="button"
                 onClick={() => navigate('category', article.categoryId)}
@@ -324,7 +445,7 @@ export function ArticleDetailPage({
               </button>
               {article.isBreaking && (
                 <>
-                  <ChevronRight className="w-3.5 h-3.5 text-stone-400" />
+                  <ChevronRight className="w-4 h-4 text-stone-400" />
                   <span className="text-[#D92027] dark:text-rose-400 font-bold">
                     {t.breakingDispatch}
                   </span>
@@ -333,31 +454,31 @@ export function ArticleDetailPage({
             </nav>
 
             {/* Bold Broadsheet Serif Headline */}
-            <h1 className="font-serif text-[1.75rem] sm:text-4xl lg:text-[2.6rem] font-extrabold leading-[1.24] text-stone-950 dark:text-white [text-wrap:balance]">
+            <h1 className="font-serif text-3xl sm:text-[2.5rem] lg:text-[2.95rem] font-extrabold leading-[1.22] text-stone-950 dark:text-white editorial-justify">
               {article.title}
             </h1>
 
             {/* Crisp Deck */}
-            <p className="text-lg sm:text-[1.2rem] text-stone-700 dark:text-stone-300 leading-relaxed">
+            <p className="text-xl sm:text-[1.35rem] text-stone-700 dark:text-stone-300 leading-relaxed editorial-justify">
               {article.excerpt}
             </p>
 
             {/* Ad Directly Below Article Title */}
-            <div className="pt-1 flex justify-center">
+            <div className="pt-0.5 flex justify-center">
               <AdBanner slotId="AD-SINGLE-TITLE" adSlots={adSlots} compact className="max-w-3xl" />
             </div>
 
             {/* Byline + Timestamp + Direct Share & Action Row */}
-            <div className="py-3.5 border-y border-stone-200 dark:border-stone-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-stone-900 dark:bg-stone-800 text-white font-serif font-bold text-base flex items-center justify-center shrink-0">
+            <div className="py-2.5 border-y border-stone-200 dark:border-stone-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-full bg-stone-900 dark:bg-stone-800 text-white font-serif font-bold text-lg flex items-center justify-center shrink-0">
                   {article.authorName.charAt(0).toUpperCase()}
                 </div>
-                <div className="text-[13px] leading-snug space-y-0.5">
+                <div className="text-[15px] leading-snug space-y-0.5">
                   <p className="font-bold text-stone-950 dark:text-stone-100">
                     {article.authorName} · <span className="font-normal text-stone-600 dark:text-stone-400">{designation}</span>
                   </p>
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-stone-600 dark:text-stone-400 tabular-nums">
+                  <div className="flex flex-wrap items-center gap-2 text-sm text-stone-600 dark:text-stone-400 tabular-nums">
                     <time dateTime={article.publishedAt}>
                       {fmtDigits(
                         new Date(article.publishedAt).toLocaleString(langMeta.locale, {
@@ -371,21 +492,12 @@ export function ArticleDetailPage({
                     </time>
                     <span aria-hidden="true">·</span>
                     <span className="inline-flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5" /> {fmtNum(article.readingTimeMinutes)} {t.minRead}
+                      <Clock className="w-4 h-4" /> {fmtNum(article.readingTimeMinutes)} {t.minRead}
                     </span>
                     <span aria-hidden="true">·</span>
                     <span className="inline-flex items-center gap-1">
-                      <Eye className="w-3.5 h-3.5" /> {fmtNum(article.viewCount)}
+                      <Eye className="w-4 h-4" /> {fmtNum(article.viewCount)}
                     </span>
-                    {(article.geoPlacename || article.sourceCountry) && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span className="inline-flex items-center gap-1 font-medium text-stone-700 dark:text-stone-300">
-                          <MapPin className="w-3.5 h-3.5 text-[#D92027] dark:text-rose-400" />
-                          {article.geoPlacename || article.sourceCountry}
-                        </span>
-                      </>
-                    )}
                   </div>
                 </div>
               </div>
@@ -400,53 +512,59 @@ export function ArticleDetailPage({
                       return !v;
                     })
                   }
-                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold border border-stone-200 dark:border-stone-700 rounded-sm bg-white dark:bg-stone-900 hover:border-[#D92027] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-semibold border border-stone-200 dark:border-stone-700 rounded-sm bg-white dark:bg-stone-900 hover:border-[#D92027] cursor-pointer"
                 >
-                  {copied ? <Check className="w-3 h-3 text-emerald-600" /> : <Share2 className="w-3 h-3" />}
+                  {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Share2 className="w-3.5 h-3.5" />}
                   <span>{t.share}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => onOpenNewsCardGenerator(article)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold border border-stone-200 dark:border-stone-700 rounded-sm bg-white dark:bg-stone-900 hover:border-[#D92027] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-semibold border border-stone-200 dark:border-stone-700 rounded-sm bg-white dark:bg-stone-900 hover:border-[#D92027] cursor-pointer"
                 >
-                  <Camera className="w-3 h-3" />
+                  <Camera className="w-3.5 h-3.5" />
                   <span>{t.card}</span>
                 </button>
 
                 <button
                   type="button"
-                  onClick={toggleListen}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold border rounded-sm cursor-pointer ${
-                    speaking
+                  onClick={() => void toggleListen()}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-semibold border rounded-sm cursor-pointer ${
+                    speaking || audioLoading
                       ? 'bg-[#D92027] text-white border-[#D92027]'
                       : 'border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 hover:border-[#D92027]'
                   }`}
                 >
-                  {speaking ? <Square className="w-3 h-3 fill-current" /> : <Volume2 className="w-3 h-3" />}
-                  <span>{speaking ? t.stop : t.listen}</span>
+                  {audioLoading ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : speaking ? (
+                    <Square className="w-3.5 h-3.5 fill-current" />
+                  ) : (
+                    <Volume2 className="w-3.5 h-3.5" />
+                  )}
+                  <span>{speaking || audioLoading ? t.stop : t.listen}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => void toggleBookmark(article.id)}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold border rounded-sm cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-semibold border rounded-sm cursor-pointer ${
                     isBookmarked
                       ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-800'
                       : 'border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 hover:border-[#D92027]'
                   }`}
                 >
-                  <Bookmark className={`w-3 h-3 ${isBookmarked ? 'fill-current' : ''}`} />
+                  <Bookmark className={`w-3.5 h-3.5 ${isBookmarked ? 'fill-current' : ''}`} />
                   <span>{isBookmarked ? t.saved : t.bookmark}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold border border-stone-200 dark:border-stone-700 rounded-sm bg-white dark:bg-stone-900 hover:border-[#D92027] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-semibold border border-stone-200 dark:border-stone-700 rounded-sm bg-white dark:bg-stone-900 hover:border-[#D92027] cursor-pointer"
                 >
-                  <Printer className="w-3 h-3" />
+                  <Printer className="w-3.5 h-3.5" />
                   <span>{t.print}</span>
                 </button>
 
@@ -570,8 +688,8 @@ export function ArticleDetailPage({
                 />
               </div>
             )}
-            <figcaption className="text-sm text-stone-600 dark:text-stone-400 flex flex-wrap justify-between gap-2 pt-1">
-              <span>{article.imageCaption || article.title}</span>
+            <figcaption className="text-base text-stone-600 dark:text-stone-400 flex flex-wrap justify-between gap-2 pt-1">
+              <span className="editorial-justify">{article.imageCaption || article.title}</span>
               <span className="font-medium text-stone-700 dark:text-stone-300">
                 {t.photoCreditLabel} {article.imagePhotographer || t.photoArchiveTitle}
               </span>
@@ -579,7 +697,7 @@ export function ArticleDetailPage({
           </figure>
 
           {/* Editorial Reading Prose */}
-          <div className="space-y-5 text-[18px] sm:text-[19px] leading-[1.82] text-stone-900 dark:text-stone-100">
+          <div className="space-y-3 text-[20px] sm:text-[22px] leading-[1.78] text-stone-900 dark:text-stone-100 editorial-justify">
             {paragraphs.map((para, idx) => (
               <p
                 key={idx}
@@ -596,14 +714,14 @@ export function ArticleDetailPage({
 
           {/* Topics */}
           {article.tags.length > 0 && (
-            <div className="pt-3 border-t border-stone-200 dark:border-stone-800 flex flex-wrap items-center gap-2 text-xs text-stone-600 dark:text-stone-400">
+            <div className="pt-2.5 border-t border-stone-200 dark:border-stone-800 flex flex-wrap items-center gap-1.5 text-sm text-stone-600 dark:text-stone-400">
               <span className="font-bold text-stone-900 dark:text-stone-200">{t.topics}</span>
               {article.tags.map((tag) => (
                 <button
                   key={tag}
                   type="button"
                   onClick={() => navigate('search', tag)}
-                  className="px-2 py-0.5 border border-stone-200 dark:border-stone-700 rounded-sm bg-stone-50 dark:bg-stone-900 hover:border-[#D92027] hover:text-[#D92027] dark:hover:text-rose-400 cursor-pointer"
+                  className="px-2.5 py-0.5 border border-stone-200 dark:border-stone-700 rounded-sm bg-stone-50 dark:bg-stone-900 hover:border-[#D92027] hover:text-[#D92027] dark:hover:text-rose-400 cursor-pointer"
                 >
                   {tag}
                 </button>
@@ -613,7 +731,7 @@ export function ArticleDetailPage({
 
           {/* Affiliate Partner Recommendation Card */}
           {settings.showAffiliates === true && affiliate && (
-            <div className="bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm p-4 flex flex-col sm:flex-row items-center gap-4">
+            <div className="bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm p-3 flex flex-col sm:flex-row items-center gap-3">
               <div className="w-full sm:w-28 aspect-[4/3] rounded-sm overflow-hidden bg-stone-100 dark:bg-stone-800 shrink-0">
                 <ResilientImage
                   src={affiliate.imageUrl}
@@ -664,28 +782,28 @@ export function ArticleDetailPage({
           </div>
 
           {/* Reader Comments with Rich Clickable Link Preview Cards */}
-          <section className="pt-5 border-t border-stone-200 dark:border-stone-800 space-y-4 print:hidden">
-            <h2 className="font-serif text-lg font-bold text-stone-950 dark:text-white flex items-center gap-2">
-              <MessageSquare className="w-4 h-4 text-[#D92027] dark:text-rose-400" />
+          <section className="pt-3 border-t border-stone-200 dark:border-stone-800 space-y-3 print:hidden">
+            <h2 className="font-serif text-xl font-bold text-stone-950 dark:text-white flex items-center gap-2">
+              <MessageSquare className="w-5 h-5 text-[#D92027] dark:text-rose-400" />
               <span>{t.readerDiscussion} ({fmtNum(articleComments.length)})</span>
             </h2>
 
-            <form onSubmit={handleCommentSubmit} className="space-y-2.5">
+            <form onSubmit={handleCommentSubmit} className="space-y-2">
               <textarea
                 rows={3}
                 value={commentText}
                 onChange={(e) => setCommentText(e.target.value)}
                 placeholder={user ? t.commentPlaceholderSignedIn : t.commentPlaceholderSignedOut}
-                className="w-full rounded-sm border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 px-3 py-2 text-sm text-stone-900 dark:text-stone-100 focus:outline-none focus:border-[#D92027]"
+                className="w-full rounded-sm border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 px-3 py-2 text-base text-stone-900 dark:text-stone-100 focus:outline-none focus:border-[#D92027]"
               />
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11px] text-stone-500 dark:text-stone-400">
+                <span className="text-[13px] text-stone-500 dark:text-stone-400">
                   {t.commentModerationNote}
                 </span>
                 <button
                   type="submit"
                   disabled={submittingComment}
-                  className="px-4 py-1.5 text-xs font-semibold bg-[#D92027] hover:bg-[#b81b21] text-white rounded-sm transition-colors cursor-pointer disabled:opacity-50"
+                  className="px-4 py-1.5 text-sm font-semibold bg-[#D92027] hover:bg-[#b81b21] text-white rounded-sm transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {user ? (submittingComment ? t.posting : t.postComment) : t.signInToComment}
                 </button>
@@ -707,8 +825,8 @@ export function ArticleDetailPage({
                   .trim();
 
                 return (
-                  <div key={cmt.id} className="py-3.5 space-y-2">
-                    <div className="flex items-center justify-between text-xs">
+                  <div key={cmt.id} className="py-2.5 space-y-1.5">
+                    <div className="flex items-center justify-between text-sm">
                       <span className="font-semibold text-stone-900 dark:text-stone-100">
                         {cmt.authorName}
                       </span>
@@ -719,7 +837,7 @@ export function ArticleDetailPage({
                     </div>
 
                     {cleanCommentBody && (
-                      <p className="text-sm text-stone-700 dark:text-stone-300 leading-relaxed">
+                      <p className="text-base text-stone-700 dark:text-stone-300 leading-relaxed editorial-justify">
                         {cleanCommentBody}
                       </p>
                     )}
@@ -804,30 +922,30 @@ export function ArticleDetailPage({
           {/* Prothom Alo 4-Card "More From Section" Grid (with Top & Bottom Ads) */}
           {relatedArticles.length > 0 && (
             <>
-              <div className="pt-2 flex justify-center print:hidden">
+              <div className="pt-1 flex justify-center print:hidden">
                 <AdBanner slotId="AD-MORE-TOP" adSlots={adSlots} className="max-w-3xl" />
               </div>
-              <section className="pt-5 border-t-2 border-stone-900 dark:border-stone-700 space-y-3 print:hidden">
+              <section className="pt-3 border-t-2 border-stone-900 dark:border-stone-700 space-y-2.5 print:hidden">
                 <div className="flex items-center justify-between">
-                  <h2 className="font-serif text-lg font-extrabold text-stone-950 dark:text-white">
+                  <h2 className="font-serif text-xl sm:text-2xl font-extrabold text-stone-950 dark:text-white">
                     {t.moreIn} {article.categoryName}
                   </h2>
                   <button
                     type="button"
                     onClick={() => navigate('category', article.categoryId)}
-                    className="text-xs font-bold text-[#D92027] dark:text-rose-400 hover:underline cursor-pointer"
+                    className="text-sm font-bold text-[#D92027] dark:text-rose-400 hover:underline cursor-pointer"
                   >
                     {t.allStories}
                   </button>
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {relatedArticles.slice(0, 4).map((rel) => (
                     <article
                       key={`more-${rel.id}`}
                       onClick={() => navigate('article', rel.slug)}
                       className="group cursor-pointer space-y-1.5"
                     >
-                      <div className="aspect-[16/10] max-h-24 w-full overflow-hidden rounded-sm bg-stone-100 dark:bg-stone-800">
+                      <div className="aspect-[16/10] w-full overflow-hidden rounded-sm bg-stone-100 dark:bg-stone-800">
                         <ResilientImage
                           src={rel.featuredImage}
                           alt={rel.imageAlt || rel.title}
@@ -837,14 +955,14 @@ export function ArticleDetailPage({
                           className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                         />
                       </div>
-                      <h3 className="font-serif text-[15px] font-bold leading-snug text-stone-900 dark:text-stone-100 group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2">
+                      <h3 className="font-serif text-[17.5px] font-bold leading-snug text-stone-900 dark:text-stone-100 group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2 editorial-justify">
                         {rel.title}
                       </h3>
                     </article>
                   ))}
                 </div>
               </section>
-              <div className="pt-2 flex justify-center print:hidden">
+              <div className="pt-1 flex justify-center print:hidden">
                 <AdBanner slotId="AD-MORE-BOTTOM" adSlots={adSlots} className="max-w-3xl" />
               </div>
             </>
@@ -852,16 +970,16 @@ export function ArticleDetailPage({
         </div>
 
         {/* Right Sidebar: Centered Ads + Latest / Most Read Tabbed Rail + Related List */}
-        <aside className="lg:col-span-4 space-y-5">
+        <aside className="lg:col-span-4 space-y-3">
           <AdBanner slotId="AD-11" adSlots={adSlots} variant="sidebar" />
 
           {/* Latest / Most Read Tabbed Sidebar */}
-          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm p-4 space-y-3">
+          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm p-3 space-y-2">
             <div className="flex items-center border-b border-stone-200 dark:border-stone-800">
               <button
                 type="button"
                 onClick={() => setSidebarTab('latest')}
-                className={`flex-1 py-2 text-sm font-bold border-b-2 -mb-[1px] transition-colors cursor-pointer ${
+                className={`flex-1 py-1.5 text-base font-bold border-b-2 -mb-[1px] transition-colors cursor-pointer ${
                   sidebarTab === 'latest'
                     ? 'border-[#D92027] text-stone-950 dark:text-white'
                     : 'border-transparent text-stone-500 hover:text-stone-800 dark:hover:text-stone-200'
@@ -872,7 +990,7 @@ export function ArticleDetailPage({
               <button
                 type="button"
                 onClick={() => setSidebarTab('mostRead')}
-                className={`flex-1 py-2 text-sm font-bold border-b-2 -mb-[1px] transition-colors cursor-pointer ${
+                className={`flex-1 py-1.5 text-base font-bold border-b-2 -mb-[1px] transition-colors cursor-pointer ${
                   sidebarTab === 'mostRead'
                     ? 'border-[#D92027] text-stone-950 dark:text-white'
                     : 'border-transparent text-stone-500 hover:text-stone-800 dark:hover:text-stone-200'
@@ -887,13 +1005,13 @@ export function ArticleDetailPage({
                 <article
                   key={`side-${item.id}`}
                   onClick={() => navigate('article', item.slug)}
-                  className="py-3 first:pt-0 last:pb-0 group cursor-pointer flex items-start gap-3"
+                  className="py-2 first:pt-0 last:pb-0 group cursor-pointer flex items-start gap-2.5"
                 >
-                  <span className="font-serif text-lg font-extrabold text-stone-300 dark:text-stone-600 group-hover:text-[#D92027] tabular-nums leading-none pt-0.5">
+                  <span className="font-serif text-xl font-extrabold text-stone-300 dark:text-stone-600 group-hover:text-[#D92027] tabular-nums leading-none pt-0.5">
                     {fmtDigits(idx + 1)}
                   </span>
                   <div className="flex-1 min-w-0">
-                    <h3 className="font-serif text-[15px] font-bold leading-snug text-stone-900 dark:text-stone-100 group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2">
+                    <h3 className="font-serif text-[17px] font-bold leading-snug text-stone-900 dark:text-stone-100 group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2 editorial-justify">
                       {item.title}
                     </h3>
                   </div>
@@ -914,8 +1032,8 @@ export function ArticleDetailPage({
 
           <AdBanner slotId="AD-22" adSlots={adSlots} variant="sidebar" />
 
-          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm p-4 space-y-3">
-            <h2 className="font-serif text-lg font-bold text-stone-950 dark:text-white border-b border-stone-200 dark:border-stone-800 pb-2">
+          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm p-3 space-y-2">
+            <h2 className="font-serif text-xl font-bold text-stone-950 dark:text-white border-b border-stone-200 dark:border-stone-800 pb-1.5">
               {t.relatedDispatches}
             </h2>
             <div className="divide-y divide-stone-200 dark:divide-stone-800">
@@ -923,7 +1041,7 @@ export function ArticleDetailPage({
                 <article
                   key={rel.id}
                   onClick={() => navigate('article', rel.slug)}
-                  className="py-3 first:pt-0 last:pb-0 group cursor-pointer flex items-start gap-3"
+                  className="py-2 first:pt-0 last:pb-0 group cursor-pointer flex items-start gap-2.5"
                 >
                   <div className="w-20 aspect-[4/3] rounded-sm overflow-hidden bg-stone-100 dark:bg-stone-800 shrink-0">
                     <ResilientImage
@@ -935,11 +1053,11 @@ export function ArticleDetailPage({
                       className="w-full h-full object-cover"
                     />
                   </div>
-                  <div className="min-w-0 space-y-1">
-                    <span className="text-xs font-semibold text-[#D92027] dark:text-rose-400">
+                  <div className="min-w-0 space-y-0.5">
+                    <span className="text-sm font-semibold text-[#D92027] dark:text-rose-400">
                       {rel.categoryName}
                     </span>
-                    <h3 className="font-serif text-[14.5px] font-bold leading-snug text-stone-900 dark:text-stone-100 group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2">
+                    <h3 className="font-serif text-[17px] font-bold leading-snug text-stone-900 dark:text-stone-100 group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2 editorial-justify">
                       {rel.title}
                     </h3>
                   </div>

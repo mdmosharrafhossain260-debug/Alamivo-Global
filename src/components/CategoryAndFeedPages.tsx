@@ -66,8 +66,8 @@ function ArticleCard({ article, nowMs }: { article: Article; nowMs: number }) {
             className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
           />
         </div>
-        <div className="p-3.5 space-y-2">
-          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-stone-500 dark:text-stone-400">
+        <div className="p-2.5 sm:p-3 space-y-1.5">
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm text-stone-500 dark:text-stone-400">
             <span className="font-semibold text-rose-800 dark:text-rose-400">
               {article.categoryName}
             </span>
@@ -77,24 +77,24 @@ function ArticleCard({ article, nowMs }: { article: Article; nowMs: number }) {
               <>
                 <span aria-hidden="true">·</span>
                 <span className="inline-flex items-center gap-1 text-stone-600 dark:text-stone-300 font-medium">
-                  <Clock className="w-3 h-3" />
+                  <Clock className="w-3.5 h-3.5" />
                   {relativeAgo}
                 </span>
               </>
             )}
           </div>
-          <h3 className="font-serif text-[17px] font-bold leading-snug text-stone-950 dark:text-white group-hover:text-rose-900 dark:group-hover:text-rose-400 line-clamp-2">
+          <h3 className="font-serif text-[19.5px] font-bold leading-snug text-stone-950 dark:text-white group-hover:text-rose-900 dark:group-hover:text-rose-400 line-clamp-2 editorial-justify">
             {article.title}
           </h3>
-          <p className="text-sm text-stone-600 dark:text-stone-300 line-clamp-2 leading-relaxed">
+          <p className="text-base text-stone-600 dark:text-stone-300 line-clamp-2 leading-relaxed editorial-justify">
             {article.excerpt}
           </p>
         </div>
       </div>
-      <div className="px-3.5 py-2.5 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between text-xs text-stone-500 dark:text-stone-400 tabular-nums">
+      <div className="px-3 py-1.5 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between text-sm text-stone-500 dark:text-stone-400 tabular-nums">
         <span className="truncate">{article.authorName}</span>
         <span className="inline-flex items-center gap-1 shrink-0">
-          <Eye className="w-3.5 h-3.5" /> {fmtNum(article.viewCount)}
+          <Eye className="w-4 h-4" /> {fmtNum(article.viewCount)}
         </span>
       </div>
     </article>
@@ -135,20 +135,20 @@ function ArticleGridWithRowAds({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3.5">
       {chunks.map((group, idx) => {
         const slotId =
           rotationPool.length > 0 ? rotationPool[idx % rotationPool.length] : 'AD-CAT-TOP';
         const showAdAfterChunk = idx < chunks.length - 1 || group.length >= ROWS_PER_AD_CHUNK;
         return (
           <Fragment key={`chunk-${idx}-${group[0]?.id || idx}`}>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {group.map((art) => (
                 <ArticleCard key={art.id} article={art} nowMs={nowMs} />
               ))}
             </div>
             {showAdAfterChunk && (
-              <div className="py-1">
+              <div className="py-0.5">
                 <AdBanner slotId={slotId} adSlots={adSlots} compact />
               </div>
             )}
@@ -189,25 +189,25 @@ export function CategoryPage({
         );
 
   return (
-    <div className="max-w-7xl mx-auto px-3 sm:px-6 py-5 space-y-5">
+    <div className="max-w-7xl mx-auto px-3 sm:px-5 py-3 space-y-3">
       <AdBanner slotId="AD-CAT-TOP" adSlots={adSlots} compact />
 
-      <div className="border-b border-stone-200 dark:border-stone-800 pb-4 space-y-2.5">
-        <h1 className="font-serif text-2xl sm:text-3xl font-bold text-stone-950 dark:text-white">
+      <div className="border-b border-stone-200 dark:border-stone-800 pb-2.5 space-y-1.5">
+        <h1 className="font-serif text-3xl sm:text-4xl font-bold text-stone-950 dark:text-white">
           {category.name}
         </h1>
         {category.description && (
-          <p className="text-sm text-stone-600 dark:text-stone-400 max-w-3xl">
+          <p className="text-base text-stone-600 dark:text-stone-400 editorial-justify">
             {category.description}
           </p>
         )}
 
         {category.subCategories && category.subCategories.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 pt-1">
+          <div className="flex flex-wrap items-center gap-2 pt-1">
             <button
               type="button"
               onClick={() => setSubFilter('all')}
-              className={`px-2.5 py-1 text-xs font-semibold rounded cursor-pointer transition-colors ${
+              className={`px-3 py-1.5 text-sm font-semibold rounded cursor-pointer transition-colors ${
                 subFilter === 'all'
                   ? 'bg-rose-900 text-white'
                   : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300'
@@ -220,7 +220,7 @@ export function CategoryPage({
                 key={sub.id}
                 type="button"
                 onClick={() => setSubFilter(sub.id)}
-                className={`px-2.5 py-1 text-xs font-semibold rounded cursor-pointer transition-colors ${
+                className={`px-3 py-1.5 text-sm font-semibold rounded cursor-pointer transition-colors ${
                   subFilter === sub.id
                     ? 'bg-rose-900 text-white'
                     : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300'
@@ -234,7 +234,7 @@ export function CategoryPage({
       </div>
 
       {filtered.length === 0 ? (
-        <p className="text-sm text-stone-500 dark:text-stone-400 py-10 text-center">
+        <p className="text-base text-stone-500 dark:text-stone-400 py-10 text-center">
           {t.noReportsFound}
         </p>
       ) : (
@@ -304,13 +304,13 @@ export function LatestPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-3 sm:px-6 py-5 space-y-5">
+    <div className="max-w-7xl mx-auto px-3 sm:px-5 py-3 space-y-3">
       <AdBanner slotId="AD-LATEST-TOP" adSlots={adSlots} compact />
-      <div className="border-b border-stone-200 dark:border-stone-800 pb-4">
-        <h1 className="font-serif text-2xl sm:text-3xl font-bold text-stone-950 dark:text-white">
+      <div className="border-b border-stone-200 dark:border-stone-800 pb-2.5">
+        <h1 className="font-serif text-3xl sm:text-4xl font-bold text-stone-950 dark:text-white">
           {t.latestDispatchesTitle}
         </h1>
-        <p className="text-sm text-stone-600 dark:text-stone-400 mt-1">
+        <p className="text-base text-stone-600 dark:text-stone-400 mt-0.5 editorial-justify">
           {t.latestDispatchesSubtitle}
         </p>
       </div>
@@ -397,14 +397,14 @@ export function BreakingPage() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-      <div className="border-b border-stone-200 dark:border-stone-800 pb-5 flex items-center gap-3">
+    <div className="max-w-5xl mx-auto px-3 sm:px-5 py-3.5 space-y-3.5">
+      <div className="border-b border-stone-200 dark:border-stone-800 pb-2.5 flex items-center gap-3">
         <Radio className="w-6 h-6 text-rose-700 dark:text-rose-400" />
         <div>
-          <h1 className="font-serif text-3xl font-bold text-stone-950 dark:text-white">
+          <h1 className="font-serif text-3xl sm:text-4xl font-bold text-stone-950 dark:text-white">
             {t.breakingDeskTitle}
           </h1>
-          <p className="text-sm text-stone-600 dark:text-stone-400">
+          <p className="text-base text-stone-600 dark:text-stone-400">
             {t.breakingDeskSubtitle}
           </p>
         </div>
@@ -415,16 +415,16 @@ export function BreakingPage() {
           <div
             key={item.id}
             onClick={() => openAlert(item)}
-            className="p-5 hover:bg-stone-50 dark:hover:bg-stone-800/50 cursor-pointer flex items-start justify-between gap-4"
+            className="p-3 sm:p-3.5 hover:bg-stone-50 dark:hover:bg-stone-800/50 cursor-pointer flex items-start justify-between gap-3"
           >
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-2 text-xs text-stone-500 dark:text-stone-400">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 text-sm text-stone-500 dark:text-stone-400">
                 <span className="font-bold text-rose-700 dark:text-rose-400">
                   {t.priority} #{fmtNum(item.priority)}
                 </span>
                 <span aria-hidden="true">·</span>
                 <span className="inline-flex items-center gap-1">
-                  <Clock className="w-3 h-3" />
+                  <Clock className="w-3.5 h-3.5" />
                   {fmtDigits(
                     new Date(item.createdAt).toLocaleTimeString(langMeta.locale, {
                       hour: '2-digit',
@@ -433,11 +433,11 @@ export function BreakingPage() {
                   )}
                 </span>
               </div>
-              <h2 className="font-serif text-lg font-bold text-stone-950 dark:text-white">
+              <h2 className="font-serif text-xl font-bold text-stone-950 dark:text-white editorial-justify">
                 {item.title}
               </h2>
             </div>
-            <span className="text-xs font-semibold text-rose-800 dark:text-rose-400 shrink-0">
+            <span className="text-sm font-semibold text-rose-800 dark:text-rose-400 shrink-0">
               {t.readArrow}
             </span>
           </div>
@@ -469,13 +469,13 @@ export function SearchPage({ initialQuery = '' }: { initialQuery?: string }) {
     : articles.slice(0, 12);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-200 dark:border-stone-800 pb-5">
+    <div className="max-w-7xl mx-auto px-3 sm:px-5 py-3.5 space-y-3.5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-200 dark:border-stone-800 pb-3">
         <div>
-          <h1 className="font-serif text-3xl font-bold text-stone-950 dark:text-white">
+          <h1 className="font-serif text-3xl sm:text-4xl font-bold text-stone-950 dark:text-white">
             {t.archiveSearchTitle}
           </h1>
-          <p className="text-sm text-stone-500 dark:text-stone-400 tabular-nums">
+          <p className="text-base text-stone-500 dark:text-stone-400 tabular-nums">
             {fmtNum(results.length)} {t.articlesFound}
           </p>
         </div>
@@ -486,12 +486,12 @@ export function SearchPage({ initialQuery = '' }: { initialQuery?: string }) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t.filterPlaceholder}
-            className="w-full pl-9 pr-4 py-2 text-sm rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900"
+            className="w-full pl-9 pr-4 py-2 text-base rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900"
           />
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {results.map((art) => (
           <ArticleCard key={art.id} article={art} nowMs={nowMs} />
         ))}

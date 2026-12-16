@@ -244,15 +244,15 @@ export function PortalFooter({ onOpenAuth }: { onOpenAuth: () => void }) {
   };
 
   return (
-    <footer className="bg-[#f5f5f5] dark:bg-[#0d0f14] text-stone-700 dark:text-stone-300 border-t-2 border-stone-900 dark:border-stone-700 mt-10 print:hidden">
-      <div className="max-w-[1280px] mx-auto px-3 sm:px-6 pt-5 sm:pt-6 flex justify-center">
+    <footer className="bg-[#f5f5f5] dark:bg-[#0d0f14] text-stone-700 dark:text-stone-300 border-t-2 border-stone-900 dark:border-stone-700 mt-4 print:hidden">
+      <div className="max-w-[1280px] mx-auto px-3 sm:px-5 pt-3 flex justify-center">
         <AdBanner slotId="AD-FOOTER-MID" adSlots={adSlots} className="max-w-4xl" />
       </div>
 
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-7 pb-6 space-y-6">
+      <div className="max-w-[1280px] mx-auto px-3 sm:px-5 pt-4 pb-4 space-y-3.5">
         {/* Top Footer Row: Logo + Description + Social Icons Below (Left) | Editor, Publisher, Address & Contact (Right) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pb-6 border-b border-stone-300/80 dark:border-stone-800 items-center lg:items-start">
-          <div className="lg:col-span-6 flex flex-col items-center text-center lg:items-start lg:text-left space-y-3">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 pb-3.5 border-b border-stone-300/80 dark:border-stone-800 items-center lg:items-start">
+          <div className="lg:col-span-6 flex flex-col items-center text-center lg:items-start lg:text-left space-y-2">
             <a
               href="/"
               onClick={(e) => {
@@ -275,12 +275,12 @@ export function PortalFooter({ onOpenAuth }: { onOpenAuth: () => void }) {
               </div>
             </a>
 
-            <p className="text-xs sm:text-sm text-stone-700 dark:text-stone-300 leading-relaxed max-w-xl">
+            <p className="text-sm sm:text-base text-stone-700 dark:text-stone-300 leading-relaxed editorial-justify">
               {settings.siteDescription}
             </p>
 
             {/* Social Media Brand Icons Directly Under Logo & Description */}
-            <div className="pt-1 flex flex-wrap items-center justify-center lg:justify-start gap-2.5">
+            <div className="pt-0.5 flex flex-wrap items-center justify-center lg:justify-start gap-2">
               {socialLinks.map((s) => (
                 <a
                   key={s.key}
@@ -297,11 +297,11 @@ export function PortalFooter({ onOpenAuth }: { onOpenAuth: () => void }) {
             </div>
           </div>
 
-          <div className="lg:col-span-6 flex flex-col items-center lg:items-end text-center lg:text-right justify-center lg:pt-2 space-y-2 text-xs sm:text-[13px] text-stone-600 dark:text-stone-400">
+          <div className="lg:col-span-6 flex flex-col items-center lg:items-end text-center lg:text-right justify-center lg:pt-1 space-y-1.5 text-sm sm:text-[15px] text-stone-600 dark:text-stone-400">
             <p className="font-semibold text-stone-900 dark:text-stone-100 leading-relaxed">
               {t.editorLabel}: {settings.editorName} · {t.publisherLabel}: {settings.publisherName}
             </p>
-            <p className="leading-relaxed max-w-xl">
+            <p className="leading-relaxed">
               {settings.officeAddress}
             </p>
             <p className="tabular-nums font-medium text-stone-800 dark:text-stone-200">
@@ -311,12 +311,12 @@ export function PortalFooter({ onOpenAuth }: { onOpenAuth: () => void }) {
         </div>
 
         {/* Middle Directory: Responsive Sections Grid + Daily Briefing Newsletter */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pb-6 border-b border-stone-300/80 dark:border-stone-800">
-          <div className="lg:col-span-8 space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-stone-950 dark:text-white text-center sm:text-left">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 pb-3.5 border-b border-stone-300/80 dark:border-stone-800">
+          <div className="lg:col-span-8 space-y-2">
+            <h3 className="text-sm font-bold uppercase tracking-wider text-stone-950 dark:text-white text-center sm:text-left">
               {t.sectionsTitle}
             </h3>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-x-4 gap-y-2.5 text-xs font-medium">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-x-3 gap-y-1.5 text-sm font-medium">
               {categories.filter((c) => c.isActive !== false).map((c) => (
                 <button
                   key={c.id}
@@ -345,15 +345,15 @@ export function PortalFooter({ onOpenAuth }: { onOpenAuth: () => void }) {
           </div>
 
           <div className="lg:col-span-4">
-            <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm p-4 space-y-2.5">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-stone-950 dark:text-white">
+            <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm p-3 space-y-2">
+              <h3 className="text-sm font-bold uppercase tracking-wider text-stone-950 dark:text-white">
                 {t.dailyBriefing}
               </h3>
-              <p className="text-xs text-stone-600 dark:text-stone-400 leading-snug">
+              <p className="text-sm text-stone-600 dark:text-stone-400 leading-snug">
                 {t.briefingLead}
               </p>
               {isSubscribed ? (
-                <p className="text-xs text-emerald-700 dark:text-emerald-400 font-semibold">
+                <p className="text-sm text-emerald-700 dark:text-emerald-400 font-semibold">
                   {t.subscribedBriefing}
                 </p>
               ) : (
@@ -364,11 +364,11 @@ export function PortalFooter({ onOpenAuth }: { onOpenAuth: () => void }) {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder={t.emailPlaceholder}
-                    className="flex-1 min-w-0 px-3 py-2 text-xs rounded-sm bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-700 text-stone-900 dark:text-white focus:outline-none focus:border-[#D92027]"
+                    className="flex-1 min-w-0 px-3 py-1.5 text-sm rounded-sm bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-700 text-stone-900 dark:text-white focus:outline-none focus:border-[#D92027]"
                   />
                   <button
                     type="submit"
-                    className="py-2 px-4 text-xs font-semibold bg-[#D92027] hover:bg-[#b81b21] text-white rounded-sm transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    className="py-1.5 px-3.5 text-sm font-semibold bg-[#D92027] hover:bg-[#b81b21] text-white rounded-sm transition-colors cursor-pointer whitespace-nowrap shrink-0"
                   >
                     {t.subscribeBtn}
                   </button>
@@ -379,7 +379,7 @@ export function PortalFooter({ onOpenAuth }: { onOpenAuth: () => void }) {
         </div>
 
         {/* Global Top 15 Languages Quick Switcher — Centered Across All Viewports */}
-        <div className="flex flex-wrap items-center justify-center text-center gap-x-3 gap-y-2 text-xs pb-4 border-b border-stone-300/80 dark:border-stone-800">
+        <div className="flex flex-wrap items-center justify-center text-center gap-x-3 gap-y-1.5 text-sm pb-2.5 border-b border-stone-300/80 dark:border-stone-800">
           <span className="font-bold text-stone-900 dark:text-stone-200">{t.topLanguagesLabel}:</span>
           {languages.map((lang) => (
             <button
@@ -398,7 +398,7 @@ export function PortalFooter({ onOpenAuth }: { onOpenAuth: () => void }) {
         </div>
 
         {/* Prothom Alo Institutional Links Row (Cleanly Wrapped on Mobile/Tab, Single Line on Desktop) */}
-        <div className="flex flex-wrap lg:flex-nowrap items-center justify-center gap-x-3 gap-y-2 lg:whitespace-nowrap text-xs font-semibold pb-4 border-b border-stone-300/80 dark:border-stone-800">
+        <div className="flex flex-wrap lg:flex-nowrap items-center justify-center gap-x-3 gap-y-1.5 lg:whitespace-nowrap text-sm font-semibold pb-2.5 border-b border-stone-300/80 dark:border-stone-800">
           {institutionalLinks.map((item, idx) => (
             <div key={item.key} className="inline-flex items-center gap-3 shrink-0">
               <button
@@ -632,17 +632,17 @@ export function StaticInfoPage({
   const contentMap = getStaticPageContent(language, type, settings);
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 space-y-6">
-      <div className="border-b border-stone-200 dark:border-stone-800 pb-5 space-y-2">
+    <div className="max-w-3xl mx-auto px-3 sm:px-5 py-5 space-y-3.5">
+      <div className="border-b border-stone-200 dark:border-stone-800 pb-3 space-y-1.5">
         <p className="text-xs font-mono uppercase tracking-widest text-rose-800 dark:text-rose-400">
           {settings.publisherName} · {t.institutionalRecord}
         </p>
-        <h1 className="font-serif text-3xl sm:text-4xl font-bold text-stone-950 dark:text-white">
+        <h1 className="font-serif text-3xl sm:text-4xl font-bold text-stone-950 dark:text-white editorial-justify">
           {contentMap.title}
         </h1>
-        <p className="text-sm text-stone-600 dark:text-stone-400">{contentMap.subtitle}</p>
+        <p className="text-sm text-stone-600 dark:text-stone-400 editorial-justify">{contentMap.subtitle}</p>
       </div>
-      <div className="space-y-4 text-base leading-relaxed text-stone-700 dark:text-stone-300">
+      <div className="space-y-3 text-base leading-relaxed text-stone-700 dark:text-stone-300 editorial-justify">
         {contentMap.body.map((p, i) => (
           <p key={i}>{p}</p>
         ))}
