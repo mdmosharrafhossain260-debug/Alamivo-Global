@@ -122,6 +122,7 @@ export interface Article {
   geoRegion?: string;
   sourceName?: string;
   sourceUrl?: string;
+  sourceImageUrl?: string;
   sourceCountry?: string;
   sourceCountryCode?: string;
   affiliateId?: string;

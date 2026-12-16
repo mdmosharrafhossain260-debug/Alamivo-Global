@@ -267,12 +267,27 @@
         "updatedAt": { "type": "string", "maxLength": 64 }
       },
       "required": ["uid"]
+    },
+    "ArticleTranslationBundle": {
+      "title": "ArticleTranslationBundle",
+      "description": "Pre-translated 14-language bundle persisted per article.",
+      "type": "object",
+      "properties": {
+        "articleId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "langs": { "type": "object" }
+      },
+      "required": ["articleId", "langs"]
     }
   },
   "firestore": {
     "/articles/{articleId}": {
       "schema": { "$ref": "#/entities/Article" },
       "description": "Published and draft news articles."
+    },
+    "/article_translations/{articleId}": {
+      "schema": { "$ref": "#/entities/ArticleTranslationBundle" },
+      "description": "Pre-generated 14-language translations per article."
     },
     "/breaking_news/{alertId}": {
       "schema": { "$ref": "#/entities/BreakingNews" },

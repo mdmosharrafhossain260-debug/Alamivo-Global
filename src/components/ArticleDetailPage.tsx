@@ -332,13 +332,13 @@ export function ArticleDetailPage({
               )}
             </nav>
 
-            {/* Bold Prothom Alo Broadsheet Serif Headline */}
-            <h1 className="font-serif text-2xl sm:text-3xl lg:text-[2.35rem] font-extrabold leading-[1.24] text-stone-950 dark:text-white">
+            {/* Bold Broadsheet Serif Headline */}
+            <h1 className="font-serif text-[1.75rem] sm:text-4xl lg:text-[2.6rem] font-extrabold leading-[1.24] text-stone-950 dark:text-white [text-wrap:balance]">
               {article.title}
             </h1>
 
             {/* Crisp Deck */}
-            <p className="text-[15px] sm:text-base text-stone-600 dark:text-stone-300 leading-snug">
+            <p className="text-lg sm:text-[1.2rem] text-stone-700 dark:text-stone-300 leading-relaxed">
               {article.excerpt}
             </p>
 
@@ -347,17 +347,17 @@ export function ArticleDetailPage({
               <AdBanner slotId="AD-SINGLE-TITLE" adSlots={adSlots} compact className="max-w-3xl" />
             </div>
 
-            {/* Prothom Alo Byline + Timestamp + Direct Share & Action Row */}
-            <div className="py-3 border-y border-stone-200 dark:border-stone-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-full bg-stone-900 dark:bg-stone-800 text-white font-serif font-bold text-sm flex items-center justify-center shrink-0">
+            {/* Byline + Timestamp + Direct Share & Action Row */}
+            <div className="py-3.5 border-y border-stone-200 dark:border-stone-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-stone-900 dark:bg-stone-800 text-white font-serif font-bold text-base flex items-center justify-center shrink-0">
                   {article.authorName.charAt(0).toUpperCase()}
                 </div>
-                <div className="text-xs leading-tight space-y-0.5">
+                <div className="text-[13px] leading-snug space-y-0.5">
                   <p className="font-bold text-stone-950 dark:text-stone-100">
-                    {article.authorName} · <span className="font-normal text-stone-500 dark:text-stone-400">{designation}</span>
+                    {article.authorName} · <span className="font-normal text-stone-600 dark:text-stone-400">{designation}</span>
                   </p>
-                  <div className="flex flex-wrap items-center gap-2 text-[11px] text-stone-500 dark:text-stone-400 tabular-nums">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-stone-600 dark:text-stone-400 tabular-nums">
                     <time dateTime={article.publishedAt}>
                       {fmtDigits(
                         new Date(article.publishedAt).toLocaleString(langMeta.locale, {
@@ -371,17 +371,17 @@ export function ArticleDetailPage({
                     </time>
                     <span aria-hidden="true">·</span>
                     <span className="inline-flex items-center gap-1">
-                      <Clock className="w-3 h-3" /> {fmtNum(article.readingTimeMinutes)} {t.minRead}
+                      <Clock className="w-3.5 h-3.5" /> {fmtNum(article.readingTimeMinutes)} {t.minRead}
                     </span>
                     <span aria-hidden="true">·</span>
                     <span className="inline-flex items-center gap-1">
-                      <Eye className="w-3 h-3" /> {fmtNum(article.viewCount)}
+                      <Eye className="w-3.5 h-3.5" /> {fmtNum(article.viewCount)}
                     </span>
                     {(article.geoPlacename || article.sourceCountry) && (
                       <>
                         <span aria-hidden="true">·</span>
                         <span className="inline-flex items-center gap-1 font-medium text-stone-700 dark:text-stone-300">
-                          <MapPin className="w-3 h-3 text-[#D92027] dark:text-rose-400" />
+                          <MapPin className="w-3.5 h-3.5 text-[#D92027] dark:text-rose-400" />
                           {article.geoPlacename || article.sourceCountry}
                         </span>
                       </>
@@ -562,24 +562,35 @@ export function ArticleDetailPage({
                   src={article.featuredImage}
                   alt={article.imageAlt || article.title}
                   title={article.imageTitle || article.imageCaption || article.title}
+                  articleId={article.id}
+                  categoryId={article.categoryId}
                   itemProp="url"
                   priority
                   className="w-full h-full object-cover"
                 />
               </div>
             )}
-            <figcaption className="text-xs text-stone-500 dark:text-stone-400 flex flex-wrap justify-between gap-2">
+            <figcaption className="text-sm text-stone-600 dark:text-stone-400 flex flex-wrap justify-between gap-2 pt-1">
               <span>{article.imageCaption || article.title}</span>
-              <span className="font-medium text-stone-600 dark:text-stone-300">
+              <span className="font-medium text-stone-700 dark:text-stone-300">
                 {t.photoCreditLabel} {article.imagePhotographer || t.photoArchiveTitle}
               </span>
             </figcaption>
           </figure>
 
-          {/* Prothom Alo Single-Column Prose */}
-          <div className="space-y-4 text-[16px] sm:text-[17px] leading-[1.78] text-stone-900 dark:text-stone-200">
+          {/* Editorial Reading Prose */}
+          <div className="space-y-5 text-[18px] sm:text-[19px] leading-[1.82] text-stone-900 dark:text-stone-100">
             {paragraphs.map((para, idx) => (
-              <p key={idx}>{para}</p>
+              <p
+                key={idx}
+                className={
+                  idx === 0
+                    ? 'first-letter:text-5xl first-letter:font-serif first-letter:font-extrabold first-letter:float-left first-letter:mr-3 first-letter:mt-1 first-letter:leading-none first-letter:text-[#D92027] dark:first-letter:text-rose-400'
+                    : undefined
+                }
+              >
+                {para}
+              </p>
             ))}
           </div>
 
@@ -731,6 +742,8 @@ export function ArticleDetailPage({
                                     src={linkedArticle.featuredImage}
                                     alt={linkedArticle.imageAlt || linkedArticle.title}
                                     title={linkedArticle.imageTitle || linkedArticle.title}
+                                    articleId={linkedArticle.id}
+                                    categoryId={linkedArticle.categoryId}
                                     className="w-full h-full object-cover"
                                   />
                                 </div>
@@ -819,10 +832,12 @@ export function ArticleDetailPage({
                           src={rel.featuredImage}
                           alt={rel.imageAlt || rel.title}
                           title={rel.imageTitle || rel.title}
+                          articleId={rel.id}
+                          categoryId={rel.categoryId}
                           className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                         />
                       </div>
-                      <h3 className="font-serif text-[13px] font-bold leading-snug text-stone-900 dark:text-stone-100 group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2">
+                      <h3 className="font-serif text-[15px] font-bold leading-snug text-stone-900 dark:text-stone-100 group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2">
                         {rel.title}
                       </h3>
                     </article>
@@ -836,17 +851,17 @@ export function ArticleDetailPage({
           )}
         </div>
 
-        {/* Prothom Alo Right Sidebar: Centered Ads + Latest / Most Read Tabbed Rail + Related List */}
+        {/* Right Sidebar: Centered Ads + Latest / Most Read Tabbed Rail + Related List */}
         <aside className="lg:col-span-4 space-y-5">
           <AdBanner slotId="AD-11" adSlots={adSlots} variant="sidebar" />
 
-          {/* Prothom Alo Latest / Most Read Tabbed Sidebar */}
+          {/* Latest / Most Read Tabbed Sidebar */}
           <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm p-4 space-y-3">
             <div className="flex items-center border-b border-stone-200 dark:border-stone-800">
               <button
                 type="button"
                 onClick={() => setSidebarTab('latest')}
-                className={`flex-1 py-1.5 text-xs font-bold border-b-2 -mb-[1px] transition-colors cursor-pointer ${
+                className={`flex-1 py-2 text-sm font-bold border-b-2 -mb-[1px] transition-colors cursor-pointer ${
                   sidebarTab === 'latest'
                     ? 'border-[#D92027] text-stone-950 dark:text-white'
                     : 'border-transparent text-stone-500 hover:text-stone-800 dark:hover:text-stone-200'
@@ -857,7 +872,7 @@ export function ArticleDetailPage({
               <button
                 type="button"
                 onClick={() => setSidebarTab('mostRead')}
-                className={`flex-1 py-1.5 text-xs font-bold border-b-2 -mb-[1px] transition-colors cursor-pointer ${
+                className={`flex-1 py-2 text-sm font-bold border-b-2 -mb-[1px] transition-colors cursor-pointer ${
                   sidebarTab === 'mostRead'
                     ? 'border-[#D92027] text-stone-950 dark:text-white'
                     : 'border-transparent text-stone-500 hover:text-stone-800 dark:hover:text-stone-200'
@@ -872,13 +887,13 @@ export function ArticleDetailPage({
                 <article
                   key={`side-${item.id}`}
                   onClick={() => navigate('article', item.slug)}
-                  className="py-2.5 first:pt-0 last:pb-0 group cursor-pointer flex items-start gap-2.5"
+                  className="py-3 first:pt-0 last:pb-0 group cursor-pointer flex items-start gap-3"
                 >
-                  <span className="font-serif text-base font-extrabold text-stone-300 dark:text-stone-600 group-hover:text-[#D92027] tabular-nums leading-none pt-0.5">
+                  <span className="font-serif text-lg font-extrabold text-stone-300 dark:text-stone-600 group-hover:text-[#D92027] tabular-nums leading-none pt-0.5">
                     {fmtDigits(idx + 1)}
                   </span>
                   <div className="flex-1 min-w-0">
-                    <h3 className="font-serif text-[13px] font-bold leading-snug text-stone-900 dark:text-stone-100 group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2">
+                    <h3 className="font-serif text-[15px] font-bold leading-snug text-stone-900 dark:text-stone-100 group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2">
                       {item.title}
                     </h3>
                   </div>
@@ -887,6 +902,8 @@ export function ArticleDetailPage({
                       src={item.featuredImage}
                       alt={item.imageAlt || item.title}
                       title={item.imageTitle || item.title}
+                      articleId={item.id}
+                      categoryId={item.categoryId}
                       className="w-full h-full object-cover"
                     />
                   </div>
@@ -898,7 +915,7 @@ export function ArticleDetailPage({
           <AdBanner slotId="AD-22" adSlots={adSlots} variant="sidebar" />
 
           <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm p-4 space-y-3">
-            <h2 className="font-serif text-base font-bold text-stone-950 dark:text-white border-b border-stone-200 dark:border-stone-800 pb-2">
+            <h2 className="font-serif text-lg font-bold text-stone-950 dark:text-white border-b border-stone-200 dark:border-stone-800 pb-2">
               {t.relatedDispatches}
             </h2>
             <div className="divide-y divide-stone-200 dark:divide-stone-800">
@@ -906,21 +923,23 @@ export function ArticleDetailPage({
                 <article
                   key={rel.id}
                   onClick={() => navigate('article', rel.slug)}
-                  className="py-2.5 first:pt-0 last:pb-0 group cursor-pointer flex items-start gap-2.5"
+                  className="py-3 first:pt-0 last:pb-0 group cursor-pointer flex items-start gap-3"
                 >
-                  <div className="w-16 aspect-[4/3] rounded-sm overflow-hidden bg-stone-100 dark:bg-stone-800 shrink-0">
+                  <div className="w-20 aspect-[4/3] rounded-sm overflow-hidden bg-stone-100 dark:bg-stone-800 shrink-0">
                     <ResilientImage
                       src={rel.featuredImage}
                       alt={rel.imageAlt || rel.title}
                       title={rel.imageTitle || rel.title}
+                      articleId={rel.id}
+                      categoryId={rel.categoryId}
                       className="w-full h-full object-cover"
                     />
                   </div>
-                  <div className="min-w-0 space-y-0.5">
-                    <span className="text-[10.5px] font-semibold text-[#D92027] dark:text-rose-400">
+                  <div className="min-w-0 space-y-1">
+                    <span className="text-xs font-semibold text-[#D92027] dark:text-rose-400">
                       {rel.categoryName}
                     </span>
-                    <h3 className="text-xs font-semibold text-stone-900 dark:text-stone-100 group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2">
+                    <h3 className="font-serif text-[14.5px] font-bold leading-snug text-stone-900 dark:text-stone-100 group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2">
                       {rel.title}
                     </h3>
                   </div>

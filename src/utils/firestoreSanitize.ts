@@ -237,3 +237,51 @@ export function sanitizeSeoSubmissionForFirestore(sub: SeoSubmission): SeoSubmis
     submittedAt: (String(sub.submittedAt || new Date().toISOString())).slice(0, 64),
   } as Record<string, unknown>) as unknown as SeoSubmission;
 }
+
+const VALID_TARGET_LANGS = new Set([
+  'bn', 'hi', 'es', 'fr', 'ar', 'zh', 'pt', 'ru', 'ja', 'ur', 'it', 'de', 'tr', 'ko',
+]);
+
+export function sanitizeTranslationBundleForFirestore(
+  rawArticleId: string,
+  rawLangs: Record<string, Record<string, unknown>>
+): { articleId: string; updatedAt: string; langs: Record<string, Record<string, unknown>> } {
+  const articleId = sanitizeId(rawArticleId, 'art');
+  const langs: Record<string, Record<string, unknown>> = {};
+  for (const [langCode, entry] of Object.entries(rawLangs || {})) {
+    if (!VALID_TARGET_LANGS.has(langCode) || !entry || typeof entry !== 'object') continue;
+    const cleanEntry: Record<string, unknown> = {};
+    const strFields: Array<[string, number]> = [
+      ['title', 400],
+      ['excerpt', 1200],
+      ['content', 30000],
+      ['imageCaption', 500],
+      ['authorDesignation', 200],
+      ['authorName', 160],
+      ['seoTitle', 320],
+      ['seoDescription', 600],
+      ['imageAlt', 400],
+      ['focusKeyword', 160],
+    ];
+    for (const [k, maxLen] of strFields) {
+      const v = clipStr(entry[k], maxLen);
+      if (v) cleanEntry[k] = v;
+    }
+    if (entry.tagsMap && typeof entry.tagsMap === 'object') {
+      const cleanTags: Record<string, string> = {};
+      for (const [tk, tv] of Object.entries(entry.tagsMap as Record<string, unknown>).slice(0, 15)) {
+        const cleanVal = clipStr(tv, 120);
+        if (tk && cleanVal) cleanTags[tk.slice(0, 120)] = cleanVal;
+      }
+      if (Object.keys(cleanTags).length > 0) cleanEntry.tagsMap = cleanTags;
+    }
+    if (Object.keys(cleanEntry).length > 0) {
+      langs[langCode] = cleanEntry;
+    }
+  }
+  return {
+    articleId,
+    updatedAt: new Date().toISOString().slice(0, 64),
+    langs,
+  };
+}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   BarChart3,
@@ -111,6 +111,51 @@ interface AutoNewsStatus {
   }>;
 }
 
+interface StoredAutoMeta {
+  autoSearchEnabled?: boolean;
+  nextAutoScanAt?: string | null;
+  lastAutoScanAt?: string | null;
+  lastScanFoundCount?: number;
+  totalAutoPublished?: number;
+}
+
+function loadStoredAutoMeta(): StoredAutoMeta {
+  try {
+    const raw = window.localStorage.getItem('alamivo_auto_search_meta');
+    const parsed = raw ? (JSON.parse(raw) as StoredAutoMeta) : {};
+    const legacyOn = window.localStorage.getItem('alamivo_auto_search_30m') === '1';
+    return {
+      ...parsed,
+      autoSearchEnabled: typeof parsed.autoSearchEnabled === 'boolean' ? parsed.autoSearchEnabled : legacyOn,
+    };
+  } catch {
+    return {};
+  }
+}
+
+function saveStoredAutoMeta(meta: StoredAutoMeta) {
+  try {
+    const prev = loadStoredAutoMeta();
+    const merged = { ...prev, ...meta };
+    window.localStorage.setItem('alamivo_auto_search_meta', JSON.stringify(merged));
+    if (typeof merged.autoSearchEnabled === 'boolean') {
+      window.localStorage.setItem('alamivo_auto_search_30m', merged.autoSearchEnabled ? '1' : '0');
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function formatCountdown(targetIso: string | null, nowMs: number): string | null {
+  if (!targetIso) return null;
+  const targetMs = Date.parse(targetIso);
+  if (Number.isNaN(targetMs)) return null;
+  const remSec = Math.max(0, Math.floor((targetMs - nowMs) / 1000));
+  const mins = Math.floor(remSec / 60);
+  const secs = remSec % 60;
+  return `${mins}m ${String(secs).padStart(2, '0')}s`;
+}
+
 const ALL_TABS: Array<{ id: AdminTabId; label: string; icon: React.ComponentType<{ className?: string }> }> = [
   { id: 'overview', label: 'Dashboard Overview', icon: BarChart3 },
   { id: 'articles', label: 'All Articles', icon: FileText },
@@ -156,6 +201,7 @@ export function AdminDashboard({
     analytics,
     settings,
     saveArticle,
+    persistArticleTranslationBundle,
     saveSettings,
     deleteArticle,
     refreshWorkspace,
@@ -216,8 +262,12 @@ export function AdminDashboard({
   const [affiliateId, setAffiliateId] = useState('');
   const [sourceName, setSourceName] = useState('');
   const [sourceUrl, setSourceUrl] = useState('');
+  const [sourceImageUrl, setSourceImageUrl] = useState('');
   const [sourceCountry, setSourceCountry] = useState('');
   const [sourceCountryCode, setSourceCountryCode] = useState('');
+  const [rewrittenTranslations, setRewrittenTranslations] = useState<
+    Record<string, Record<string, unknown>> | undefined
+  >(undefined);
   const [savingArticle, setSavingArticle] = useState(false);
 
   // Portal Scanner, 30m Wire Discovery & Background Auto-Publish State
@@ -235,18 +285,16 @@ export function AdminDashboard({
   const [queuingBatch, setQueuingBatch] = useState(false);
   const [togglingAutoSearch, setTogglingAutoSearch] = useState(false);
   const [autoStatus, setAutoStatus] = useState<AutoNewsStatus>(() => {
-    let savedAutoOn = false;
-    try {
-      savedAutoOn = window.localStorage.getItem('alamivo_auto_search_30m') === '1';
-    } catch {
-      savedAutoOn = false;
-    }
+    const saved = loadStoredAutoMeta();
     return {
-      autoSearchEnabled: savedAutoOn,
+      autoSearchEnabled: Boolean(saved.autoSearchEnabled),
       intervalMinutes: 30,
-      lastAutoScanAt: null,
-      nextAutoScanAt: null,
-      lastScanFoundCount: 0,
+      lastAutoScanAt: saved.lastAutoScanAt ?? null,
+      nextAutoScanAt:
+        saved.autoSearchEnabled && !saved.nextAutoScanAt
+          ? new Date(Date.now() + 30 * 60_000).toISOString()
+          : (saved.nextAutoScanAt ?? null),
+      lastScanFoundCount: saved.lastScanFoundCount ?? 0,
       isAutoScanning: false,
       processing: false,
       currentTitle: null,
@@ -254,11 +302,13 @@ export function AdminDashboard({
       batchTotal: 0,
       batchCompleted: 0,
       batchFailed: 0,
-      totalAutoPublished: 0,
+      totalAutoPublished: saved.totalAutoPublished ?? 0,
       serverlessMode: false,
       recentPublished: [],
     };
   });
+  const [adminClockMs, setAdminClockMs] = useState(() => Date.now());
+  const autoCycleBusyRef = useRef(false);
   const [rewritingId, setRewritingId] = useState<string | null>(null);
   const [generatingCover, setGeneratingCover] = useState(false);
 
@@ -442,8 +492,10 @@ export function AdminDashboard({
     setAffiliateId(art.affiliateId || '');
     setSourceName(art.sourceName || '');
     setSourceUrl(art.sourceUrl || '');
+    setSourceImageUrl(art.sourceImageUrl || '');
     setSourceCountry(art.sourceCountry || '');
     setSourceCountryCode(art.sourceCountryCode || '');
+    setRewrittenTranslations(undefined);
     setActiveTab('editor');
   };
 
@@ -478,8 +530,10 @@ export function AdminDashboard({
     setAffiliateId('');
     setSourceName('');
     setSourceUrl('');
+    setSourceImageUrl('');
     setSourceCountry('');
     setSourceCountryCode('');
+    setRewrittenTranslations(undefined);
   };
 
   const handleSaveArticle = async (e: React.FormEvent) => {
@@ -547,11 +601,12 @@ export function AdminDashboard({
         geoRegion: geoRegion.trim() || undefined,
         sourceName: sourceName.trim() || undefined,
         sourceUrl: sourceUrl.trim() || undefined,
+        sourceImageUrl: sourceImageUrl.trim() || undefined,
         sourceCountry: sourceCountry.trim() || undefined,
         sourceCountryCode: sourceCountryCode.trim() || undefined,
         affiliateId: affiliateId || undefined,
       };
-      await saveArticle(art);
+      await saveArticle(art, rewrittenTranslations);
       resetEditor();
       setActiveTab('articles');
     } finally {
@@ -573,12 +628,18 @@ export function AdminDashboard({
         body: JSON.stringify({ articleId: art.id, action, scheduledAt }),
       });
       if (res.ok) {
-        const d = (await res.json()) as { article?: Article };
+        const d = (await res.json()) as {
+          article?: Article;
+          translationsByLang?: Record<string, Record<string, unknown>>;
+        };
         if (isAdmin && d.article) {
           const cleanCloud = sanitizeArticleForFirestore(d.article);
           await setDoc(doc(db, 'articles', cleanCloud.id), cleanCloud).catch((err) => {
             console.warn('Firestore approve sync:', err);
           });
+        }
+        if (d.translationsByLang && (d.article?.id || art.id)) {
+          await persistArticleTranslationBundle(d.article?.id || art.id, d.translationsByLang);
         }
         await refreshWorkspace();
         showToast(
@@ -606,21 +667,38 @@ export function AdminDashboard({
       if (res.ok) {
         const d = (await res.json()) as AutoNewsStatus;
         setAutoStatus((prev) => {
-          let localOn = false;
-          try {
-            localOn = window.localStorage.getItem('alamivo_auto_search_30m') === '1';
-          } catch {
-            localOn = false;
-          }
-          const effectiveAutoEnabled = d.serverlessMode ? (d.autoSearchEnabled || localOn) : d.autoSearchEnabled;
+          const saved = loadStoredAutoMeta();
+          const effectiveAutoEnabled = d.serverlessMode
+            ? Boolean(d.autoSearchEnabled || saved.autoSearchEnabled || prev.autoSearchEnabled)
+            : d.autoSearchEnabled;
           if (d.totalAutoPublished > prev.totalAutoPublished || (prev.processing && !d.processing)) {
             void refreshWorkspace();
           }
-          if (prev.processing && d.serverlessMode) {
+          if (d.serverlessMode) {
+            const bestNextAt =
+              d.nextAutoScanAt ||
+              prev.nextAutoScanAt ||
+              saved.nextAutoScanAt ||
+              (effectiveAutoEnabled ? new Date(Date.now() + 30 * 60_000).toISOString() : null);
+            const bestLastAt = d.lastAutoScanAt || prev.lastAutoScanAt || saved.lastAutoScanAt || null;
+            const bestTotal = Math.max(d.totalAutoPublished || 0, prev.totalAutoPublished || 0, saved.totalAutoPublished || 0);
+            const bestRecent = d.recentPublished?.length ? d.recentPublished : prev.recentPublished;
+            if (prev.processing || autoCycleBusyRef.current) {
+              return {
+                ...prev,
+                serverlessMode: true,
+                autoSearchEnabled: effectiveAutoEnabled,
+                nextAutoScanAt: bestNextAt,
+              };
+            }
             return {
-              ...prev,
-              serverlessMode: true,
+              ...d,
               autoSearchEnabled: effectiveAutoEnabled,
+              nextAutoScanAt: effectiveAutoEnabled ? bestNextAt : null,
+              lastAutoScanAt: bestLastAt,
+              lastScanFoundCount: d.lastAutoScanAt ? d.lastScanFoundCount : (prev.lastScanFoundCount || saved.lastScanFoundCount || 0),
+              totalAutoPublished: bestTotal,
+              recentPublished: bestRecent,
             };
           }
           return {
@@ -635,9 +713,9 @@ export function AdminDashboard({
   }, [refreshWorkspace]);
 
   const runServerlessBatchPublish = useCallback(
-    async (targets: WireItem[]) => {
+    async (targets: WireItem[], forceDirectPublish = false) => {
       if (targets.length === 0) return;
-      const directAutoPublish = settings.aiAutoPublishEnabled === true;
+      const directAutoPublish = forceDirectPublish || settings.aiAutoPublishEnabled !== false;
       setAutoStatus((prev) => ({
         ...prev,
         processing: true,
@@ -648,7 +726,9 @@ export function AdminDashboard({
         currentTitle: targets[0]?.title || null,
       }));
       let completed = 0;
+      let skipped = 0;
       let failed = 0;
+      let lastErrorMsg = '';
       for (let i = 0; i < targets.length; i++) {
         const item = targets[i];
         setAutoStatus((prev) => ({
@@ -672,7 +752,10 @@ export function AdminDashboard({
             }),
           });
           if (!res.ok) {
+            const errJson = (await res.json().catch(() => ({}))) as { error?: string };
+            lastErrorMsg = errJson.error || `HTTP ${res.status}`;
             failed += 1;
+            setAutoStatus((prev) => ({ ...prev, batchFailed: failed }));
             continue;
           }
           const d = await res.json();
@@ -728,31 +811,50 @@ export function AdminDashboard({
             geoRegion: d.geoRegion || d.sourceCountryCode,
             sourceName: d.sourceName || item.sourceName,
             sourceUrl: d.sourceUrl || item.link,
+            sourceImageUrl: d.sourceImageUrl || item.imageUrl || undefined,
             sourceCountry: d.sourceCountry,
             sourceCountryCode: d.sourceCountryCode,
           };
-          await saveArticle(newArt);
+          const saveResult = await saveArticle(newArt, d.translationsByLang);
+          if (!saveResult.ok) {
+            if (saveResult.reason === 'duplicate') {
+              skipped += 1;
+              setWireItems((prev) =>
+                prev.map((w) => (w.id === item.id ? { ...w, alreadyPublished: true } : w))
+              );
+            } else {
+              failed += 1;
+              if (saveResult.error) lastErrorMsg = saveResult.error;
+              setAutoStatus((prev) => ({ ...prev, batchFailed: failed }));
+            }
+            continue;
+          }
           completed += 1;
           setWireItems((prev) =>
             prev.map((w) => (w.id === item.id ? { ...w, alreadyPublished: true } : w))
           );
-          setAutoStatus((prev) => ({
-            ...prev,
-            batchCompleted: completed,
-            totalAutoPublished: prev.totalAutoPublished + (directAutoPublish ? 1 : 0),
-            recentPublished: [
-              {
-                id: newArt.id,
-                title: newArt.title,
-                sourceName: newArt.sourceName || item.sourceName,
-                publishedAt: nowIso,
-                image: newArt.featuredImage,
-              },
-              ...prev.recentPublished,
-            ].slice(0, 15),
-          }));
-        } catch {
+          setAutoStatus((prev) => {
+            const nextTotal = prev.totalAutoPublished + (directAutoPublish ? 1 : 0);
+            saveStoredAutoMeta({ totalAutoPublished: nextTotal });
+            return {
+              ...prev,
+              batchCompleted: completed,
+              totalAutoPublished: nextTotal,
+              recentPublished: [
+                {
+                  id: newArt.id,
+                  title: newArt.title,
+                  sourceName: newArt.sourceName || item.sourceName,
+                  publishedAt: nowIso,
+                  image: newArt.featuredImage,
+                },
+                ...prev.recentPublished,
+              ].slice(0, 15),
+            };
+          });
+        } catch (err) {
           failed += 1;
+          lastErrorMsg = err instanceof Error ? err.message : String(err);
           setAutoStatus((prev) => ({ ...prev, batchFailed: failed }));
         }
       }
@@ -764,14 +866,29 @@ export function AdminDashboard({
         batchCompleted: completed,
         batchFailed: failed,
       }));
-      showToast(
-        directAutoPublish
-          ? `Auto-published ${completed} post(s) directly to Firestore`
-          : `Saved ${completed} rewritten post(s) to Approval Queue`
-      );
+      if (completed > 0) {
+        showToast(
+          directAutoPublish
+            ? `Published ${completed} new post(s) live to website${skipped > 0 ? ` (${skipped} duplicates skipped)` : ''}`
+            : `Saved ${completed} rewritten post(s) to Approval Queue`
+        );
+      } else if (failed > 0) {
+        showToast(`Failed to publish (${lastErrorMsg || 'check Admin login & Firestore rules'})`);
+      } else if (skipped > 0) {
+        showToast(`Skipped ${skipped} already-published duplicate story(ies)`);
+      }
     },
     [categories, saveArticle, settings.aiAutoPublishEnabled, showToast]
   );
+
+  const runServerlessBatchRef = useRef(runServerlessBatchPublish);
+  runServerlessBatchRef.current = runServerlessBatchPublish;
+
+  useEffect(() => {
+    if (!hasAccess) return;
+    const id = window.setInterval(() => setAdminClockMs(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [hasAccess]);
 
   useEffect(() => {
     if (!hasAccess) return;
@@ -785,7 +902,15 @@ export function AdminDashboard({
 
   useEffect(() => {
     if (!hasAccess || !autoStatus.autoSearchEnabled || !autoStatus.serverlessMode) return;
-    const id = window.setInterval(async () => {
+    const checkAndRunCycle = async () => {
+      if (autoCycleBusyRef.current) return;
+      const saved = loadStoredAutoMeta();
+      const targetIso = autoStatus.nextAutoScanAt || saved.nextAutoScanAt;
+      const nextMs = targetIso ? Date.parse(targetIso) : 0;
+      if (nextMs && Date.now() < nextMs) return;
+
+      autoCycleBusyRef.current = true;
+      setAutoStatus((prev) => ({ ...prev, isAutoScanning: true }));
       try {
         const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
         const res = await fetch('/api/news/scan-all', {
@@ -796,23 +921,38 @@ export function AdminDashboard({
         if (!res.ok) return;
         const d = await res.json();
         const fresh: WireItem[] = (d.items || []).filter((w: WireItem) => !w.alreadyPublished);
+        const nowIso = new Date().toISOString();
+        const nextIso = new Date(Date.now() + 30 * 60_000).toISOString();
+        saveStoredAutoMeta({
+          autoSearchEnabled: true,
+          lastAutoScanAt: nowIso,
+          nextAutoScanAt: nextIso,
+          lastScanFoundCount: fresh.length,
+        });
+        setAutoStatus((prev) => ({
+          ...prev,
+          isAutoScanning: false,
+          lastAutoScanAt: nowIso,
+          nextAutoScanAt: nextIso,
+          lastScanFoundCount: fresh.length,
+        }));
         if (fresh.length > 0) {
           setWireItems(fresh.slice(0, 30));
           setScanSummaryLabel(`30m Auto Search found ${fresh.length} fresh post(s)`);
-          await runServerlessBatchPublish(fresh.slice(0, 5));
+          await runServerlessBatchRef.current(fresh.slice(0, 5), true);
         }
-        setAutoStatus((prev) => ({
-          ...prev,
-          lastAutoScanAt: new Date().toISOString(),
-          nextAutoScanAt: new Date(Date.now() + 30 * 60_000).toISOString(),
-          lastScanFoundCount: fresh.length,
-        }));
       } catch {
         // ignore transient errors in background 30m cycle
+      } finally {
+        autoCycleBusyRef.current = false;
+        setAutoStatus((prev) => ({ ...prev, isAutoScanning: false }));
       }
-    }, 30 * 60_000);
+    };
+    const id = window.setInterval(() => {
+      void checkAndRunCycle();
+    }, 10_000);
     return () => window.clearInterval(id);
-  }, [hasAccess, autoStatus.autoSearchEnabled, autoStatus.serverlessMode, runServerlessBatchPublish]);
+  }, [hasAccess, autoStatus.autoSearchEnabled, autoStatus.serverlessMode, autoStatus.nextAutoScanAt]);
 
   const handleScanSinglePortal = async (rawUrl?: string, portalMeta?: HighCpmPortal) => {
     const target = (rawUrl ?? portalUrlInput).trim();
@@ -919,8 +1059,11 @@ export function AdminDashboard({
         if (d.status) setAutoStatus(d.status);
         if (d.serverlessMode) {
           setQueuingBatch(false);
-          showToast(`Processing ${targets.length} post(s) via Vercel serverless pipeline...`);
-          await runServerlessBatchPublish(targets);
+          if (!settings.aiAutoPublishEnabled) {
+            void saveSettings({ aiAutoPublishEnabled: true, aiApprovalRequired: false });
+          }
+          showToast(`Rewriting & publishing ${targets.length} post(s) live to Firestore...`);
+          await runServerlessBatchPublish(targets, true);
           return;
         }
         showToast(
@@ -940,12 +1083,15 @@ export function AdminDashboard({
   const handleToggleAutoSearch = async () => {
     setTogglingAutoSearch(true);
     const nextState = !autoStatus.autoSearchEnabled;
+    const optimisticNextIso = nextState ? new Date(Date.now() + 30 * 60_000).toISOString() : null;
+    saveStoredAutoMeta({
+      autoSearchEnabled: nextState,
+      nextAutoScanAt: optimisticNextIso,
+    });
     try {
-      window.localStorage.setItem('alamivo_auto_search_30m', nextState ? '1' : '0');
-    } catch {
-      // ignore storage errors
-    }
-    try {
+      if (nextState && !settings.aiAutoPublishEnabled) {
+        void saveSettings({ aiAutoPublishEnabled: true, aiApprovalRequired: false });
+      }
       const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
       const res = await fetch('/api/news/auto-search-config', {
         method: 'POST',
@@ -954,7 +1100,14 @@ export function AdminDashboard({
       });
       if (res.ok) {
         const d = (await res.json()) as AutoNewsStatus & { scannedItems?: WireItem[] };
-        setAutoStatus(d);
+        const resolvedNextAt = d.nextAutoScanAt || optimisticNextIso;
+        saveStoredAutoMeta({
+          autoSearchEnabled: nextState,
+          nextAutoScanAt: resolvedNextAt,
+          lastAutoScanAt: d.lastAutoScanAt || new Date().toISOString(),
+          lastScanFoundCount: d.lastScanFoundCount ?? 0,
+        });
+        setAutoStatus({ ...d, autoSearchEnabled: nextState, nextAutoScanAt: resolvedNextAt });
         if (d.serverlessMode && nextState && Array.isArray(d.scannedItems)) {
           const fresh = d.scannedItems;
           setWireItems(fresh);
@@ -964,11 +1117,11 @@ export function AdminDashboard({
           setTogglingAutoSearch(false);
           showToast(
             fresh.length > 0
-              ? `Auto Search ON — found ${fresh.length} post(s), publishing top ${Math.min(5, fresh.length)} to Firestore...`
+              ? `Auto Search ON — found ${fresh.length} post(s), publishing top ${Math.min(5, fresh.length)} live...`
               : 'Auto Search ON — 0 brand-new posts in the last 30m right now'
           );
           if (fresh.length > 0) {
-            await runServerlessBatchPublish(fresh.slice(0, 5));
+            await runServerlessBatchPublish(fresh.slice(0, 5), true);
           }
           return;
         }
@@ -1018,13 +1171,19 @@ export function AdminDashboard({
         if (d.imageCaption) setImageCaption(d.imageCaption);
         setSourceName(d.sourceName || item.sourceName || '');
         setSourceUrl(d.sourceUrl || item.link || '');
+        setSourceImageUrl(d.sourceImageUrl || item.imageUrl || '');
         const itemCountryCode = (item.countryCode || '').toUpperCase();
         const fallbackGroup = itemCountryCode
           ? HIGH_CPM_COUNTRY_GROUPS.find((g) => g.countryCode === itemCountryCode)
           : undefined;
         setSourceCountry(d.sourceCountry || fallbackGroup?.countryName || '');
         setSourceCountryCode(d.sourceCountryCode || fallbackGroup?.countryCode || item.countryCode || '');
-        showToast('Wire dispatch rewritten into editorial draft with cover photo');
+        setRewrittenTranslations(
+          d.translationsByLang && typeof d.translationsByLang === 'object'
+            ? (d.translationsByLang as Record<string, Record<string, unknown>>)
+            : undefined
+        );
+        showToast('Wire dispatch rewritten & translated with original cover photo');
       }
     } catch {
       showToast('Editorial rewrite failed');
@@ -1482,6 +1641,8 @@ export function AdminDashboard({
                         <ResilientImage
                           src={art.featuredImage}
                           alt={art.title}
+                          articleId={art.id}
+                          categoryId={art.categoryId}
                           className="w-full h-full object-cover"
                         />
                       </div>
@@ -1718,9 +1879,10 @@ export function AdminDashboard({
                           {scanSummaryLabel || `${wireItems.length} recent posts found`}
                         </p>
                         {autoStatus.autoSearchEnabled && autoStatus.nextAutoScanAt && (
-                          <p className="text-[11px] text-emerald-700 dark:text-emerald-400">
-                            30-min Auto Search active · Next server scan at{' '}
-                            {new Date(autoStatus.nextAutoScanAt).toLocaleTimeString()}
+                          <p className="text-[11px] text-emerald-700 dark:text-emerald-400 tabular-nums">
+                            30-min Auto Search active · Next scan in{' '}
+                            {formatCountdown(autoStatus.nextAutoScanAt, adminClockMs) || 'soon'} (at{' '}
+                            {new Date(autoStatus.nextAutoScanAt).toLocaleTimeString()})
                           </p>
                         )}
                       </div>
@@ -1746,7 +1908,12 @@ export function AdminDashboard({
 
                     {wireItems.length > 0 && (
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[380px] overflow-y-auto pr-1">
-                        {wireItems.map((w) => (
+                        {wireItems.map((w) => {
+                          const parsedPubMs = w.publishedAt ? Date.parse(w.publishedAt) : NaN;
+                          const liveMinsAgo = !Number.isNaN(parsedPubMs)
+                            ? Math.max(0, Math.floor((adminClockMs - parsedPubMs) / 60000))
+                            : w.minutesAgo;
+                          return (
                           <div
                             key={w.id}
                             className="p-3 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded flex items-center justify-between gap-3"
@@ -1766,7 +1933,7 @@ export function AdminDashboard({
                                 <p className="text-[11px] text-stone-500 mt-0.5 truncate">
                                   {w.countryCode ? `[${w.countryCode}] ` : ''}
                                   {w.sourceName} · {w.category}
-                                  {typeof w.minutesAgo === 'number' ? ` · ${w.minutesAgo}m ago` : ''}
+                                  {typeof liveMinsAgo === 'number' ? ` · ${liveMinsAgo}m ago` : ''}
                                   {w.alreadyPublished ? ' · Already Published' : ''}
                                 </p>
                               </div>
@@ -1780,7 +1947,8 @@ export function AdminDashboard({
                               {rewritingId === w.id ? 'Rewriting...' : 'Rewrite to Draft'}
                             </button>
                           </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     )}
                   </div>

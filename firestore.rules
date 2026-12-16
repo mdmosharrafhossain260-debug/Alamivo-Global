@@ -253,6 +253,15 @@ service cloud.firestore {
         && (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
     }
 
+    function isValidArticleTranslationBundle(data) {
+      return data.keys().hasAll(['articleId', 'langs'])
+        && data.keys().hasOnly(['articleId', 'updatedAt', 'langs'])
+        && isValidId(data.articleId)
+        && (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64))
+        && data.langs is map
+        && data.langs.size() <= 16;
+    }
+
     // --- Collection Match Rules ---
     match /test/connection {
       allow get: if true;
@@ -269,6 +278,14 @@ service cloud.firestore {
       allow list: if (existing().status == 'published' && (!('approvalStatus' in existing()) || existing().approvalStatus == 'approved')) || isAdmin();
       allow create: if isValidId(articleId) && isValidArticle(incoming()) && isAdmin() && incoming().id == articleId;
       allow update: if isValidId(articleId) && isValidArticle(incoming()) && isAdmin() && incoming().id == existing().id;
+      allow delete: if isValidId(articleId) && isAdmin();
+    }
+
+    match /article_translations/{articleId} {
+      allow get: if isValidId(articleId);
+      allow list: if existing().articleId is string || isAdmin();
+      allow create: if isValidId(articleId) && isValidArticleTranslationBundle(incoming()) && isAdmin() && incoming().articleId == articleId;
+      allow update: if isValidId(articleId) && isValidArticleTranslationBundle(incoming()) && isAdmin() && incoming().articleId == existing().articleId;
       allow delete: if isValidId(articleId) && isAdmin();
     }
 

@@ -74,6 +74,7 @@ import {
   sanitizeSectionForFirestore,
   sanitizeSeoSubmissionForFirestore,
   sanitizeSettingsForFirestore,
+  sanitizeTranslationBundleForFirestore,
   stripUndefined,
 } from '../utils/firestoreSanitize';
 import { getAuthHeaders } from '../utils/authHeaders';
@@ -195,7 +196,14 @@ interface NewsContextValue {
   trackAdClick: (slotId: string) => Promise<void>;
   trackAdImpression: (slotId: string) => void;
   trackAffiliateClick: (affiliateId: string) => Promise<void>;
-  saveArticle: (article: Article) => Promise<void>;
+  saveArticle: (
+    article: Article,
+    precomputedTranslations?: Record<string, Record<string, unknown>>
+  ) => Promise<{ ok: boolean; reason?: 'duplicate' | 'error'; error?: string }>;
+  persistArticleTranslationBundle: (
+    articleId: string,
+    langs: Record<string, Record<string, unknown>>
+  ) => Promise<void>;
   deleteArticle: (id: string) => Promise<void>;
   saveBreakingNews: (item: BreakingNewsItem) => Promise<void>;
   deleteBreakingNews: (id: string) => Promise<void>;
@@ -640,9 +648,15 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
   const [cloudSeo, setCloudSeo] = useState<SeoSubmission[]>([]);
   const [cloudAudit, setCloudAudit] = useState<AuditLogItem[]>([]);
   const [cloudSettings, setCloudSettings] = useState<Partial<PortalSettings> | null>(null);
+  const [cloudTranslations, setCloudTranslations] = useState<
+    Record<string, Record<string, Record<string, unknown>>>
+  >({});
 
   // Server Workspace JSON overrides (shared across all visitors + staff)
   const [workspace, setWorkspace] = useState<WorkspaceOverrides>(EMPTY_OVERRIDES);
+  const workspaceRef = useRef(workspace);
+  workspaceRef.current = workspace;
+  const rawAllArticlesRef = useRef<Article[]>([]);
   const [workspaceLoaded, setWorkspaceLoaded] = useState(false);
   const [serverAuditLogs, setServerAuditLogs] = useState<AuditLogItem[]>([]);
   const [analytics, setAnalytics] = useState<AnalyticsSummary>({
@@ -852,8 +866,8 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
     const unsubs: Array<() => void> = [];
 
     const articlesQuery = isAdmin
-      ? query(collection(db, 'articles'), orderBy('publishedAt', 'desc'), limit(500))
-      : query(collection(db, 'articles'), where('status', '==', 'published'), limit(500));
+      ? query(collection(db, 'articles'), orderBy('publishedAt', 'desc'), limit(1000))
+      : query(collection(db, 'articles'), where('status', '==', 'published'), limit(1000));
 
     unsubs.push(
       onSnapshot(
@@ -976,6 +990,24 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
           }
         },
         (err) => console.warn('Settings listener:', err.message)
+      )
+    );
+
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, 'article_translations'), limit(1000)),
+        (snap) => {
+          const nextMap: Record<string, Record<string, Record<string, unknown>>> = {};
+          snap.docs.forEach((d) => {
+            const data = d.data() as { articleId?: string; langs?: Record<string, Record<string, unknown>> };
+            const artId = data.articleId || d.id;
+            if (artId && data.langs && typeof data.langs === 'object') {
+              nextMap[artId] = data.langs;
+            }
+          });
+          setCloudTranslations((prev) => ({ ...prev, ...nextMap }));
+        },
+        (err) => console.warn('Translations listener:', err.message)
       )
     );
 
@@ -1154,9 +1186,11 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
     }
 
     const activeAffs = affiliateLinks.filter((a) => a.isActive !== false);
-    const list = Array.from(map.values()).sort(
-      (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
-    );
+    const list = Array.from(map.values()).sort((a, b) => {
+      const tb = Date.parse(b.publishedAt || b.updatedAt || '0') || 0;
+      const ta = Date.parse(a.publishedAt || a.updatedAt || '0') || 0;
+      return tb - ta;
+    });
 
     return list.map((art) => {
       const rawImg = art.featuredImage?.trim() || '';
@@ -1188,6 +1222,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
       };
     });
   }, [cloudArticles, workspace.articles, workspace.deletedArticleIds, workspace.viewCounts, affiliateLinks]);
+  rawAllArticlesRef.current = rawAllArticles;
 
   const seedTitleById = useMemo(
     () => new Map(DEFAULT_ARTICLES.map((d) => [d.id, d.title])),
@@ -1206,40 +1241,54 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
     return rawAllArticles.map((art) => {
       const matchesSeed = seedTitleById.get(art.id) === art.title;
       const seedTr = matchesSeed ? artDict[art.id] : undefined;
+      const cloudTr = cloudTranslations[art.id]?.[language] as Record<string, unknown> | undefined;
+      const pickCloud = (field: string): string =>
+        typeof cloudTr?.[field] === 'string' && String(cloudTr[field]).trim() ? String(cloudTr[field]).trim() : '';
+      const cloudTags =
+        cloudTr?.tagsMap && typeof cloudTr.tagsMap === 'object'
+          ? (cloudTr.tagsMap as Record<string, string>)
+          : {};
+
       const localizedCatName =
         dyn[`cat:${art.categoryId}:name`] || catDict[art.categoryId]?.name || art.categoryName;
-      const rawTitle = dyn[`art:${art.id}:title`] || seedTr?.title || art.title;
-      const rawExcerpt = dyn[`art:${art.id}:excerpt`] || seedTr?.excerpt || art.excerpt;
-      const rawContent = dyn[`art:${art.id}:content`] || seedTr?.content || art.content;
+      const rawTitle = dyn[`art:${art.id}:title`] || pickCloud('title') || seedTr?.title || art.title;
+      const rawExcerpt = dyn[`art:${art.id}:excerpt`] || pickCloud('excerpt') || seedTr?.excerpt || art.excerpt;
+      const rawContent = dyn[`art:${art.id}:content`] || pickCloud('content') || seedTr?.content || art.content;
       const rawCaption =
-        dyn[`art:${art.id}:imageCaption`] || (matchesSeed ? captionDict[art.id] : undefined) || art.imageCaption;
+        dyn[`art:${art.id}:imageCaption`] ||
+        pickCloud('imageCaption') ||
+        (matchesSeed ? captionDict[art.id] : undefined) ||
+        art.imageCaption;
       const rawCredit =
         dyn[`art:${art.id}:imagePhotographer`] ||
         (art.imagePhotographer &&
           (creditDict[art.imagePhotographer] || personDict[art.imagePhotographer])) ||
         art.imagePhotographer;
       const rawAuthor =
-        dyn[`art:${art.id}:authorName`] || personDict[art.authorName] || art.authorName;
+        dyn[`art:${art.id}:authorName`] || pickCloud('authorName') || personDict[art.authorName] || art.authorName;
       const rawDesig =
         dyn[`art:${art.id}:authorDesignation`] ||
+        pickCloud('authorDesignation') ||
         seedTr?.authorDesignation ||
         (art.authorDesignation && personDict[art.authorDesignation]) ||
         art.authorDesignation;
-      const localizedTags = (art.tags || []).map((tg) => tagDict[tg] || dyn[`tag:${tg}`] || tg);
+      const localizedTags = (art.tags || []).map((tg) => tagDict[tg] || cloudTags[tg] || dyn[`tag:${tg}`] || tg);
       const locTitle = localizeDigits(rawTitle, language);
       const locExcerpt = localizeDigits(rawExcerpt, language);
       const brandLabel = LANGUAGE_MAP[language]?.brandName || 'ALAMIVO';
       const locSeoTitle =
         dyn[`art:${art.id}:seoTitle`] ||
+        pickCloud('seoTitle') ||
         `${locTitle.slice(0, 52)}${locTitle.length > 52 ? '…' : ''} | ${brandLabel}`;
       const locSeoDesc =
-        dyn[`art:${art.id}:seoDescription`] || locExcerpt.slice(0, 158);
+        dyn[`art:${art.id}:seoDescription`] || pickCloud('seoDescription') || locExcerpt.slice(0, 158);
       const locImageAlt =
         dyn[`art:${art.id}:imageAlt`] ||
+        pickCloud('imageAlt') ||
         rawCaption ||
         `${locTitle} — ${brandLabel}`;
       const locFocusKw =
-        dyn[`art:${art.id}:focusKeyword`] || localizedTags[0] || art.focusKeyword;
+        dyn[`art:${art.id}:focusKeyword`] || pickCloud('focusKeyword') || localizedTags[0] || art.focusKeyword;
 
       return {
         ...art,
@@ -1259,7 +1308,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
         tags: localizedTags,
       };
     });
-  }, [rawAllArticles, language, route, dynamicTranslations, seedTitleById]);
+  }, [rawAllArticles, language, route, dynamicTranslations, cloudTranslations, seedTitleById]);
 
   const articles = useMemo(
     () =>
@@ -1582,31 +1631,34 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
       const isActiveArticle =
         route === 'article' && Boolean(routeParam) && (a.slug === routeParam || a.id === routeParam);
       const matchesSeed = seedTitleById.get(a.id) === a.title && Boolean(artDict[a.id]);
+      const cloudTr = cloudTranslations[a.id]?.[reqLang] as Record<string, unknown> | undefined;
+      const hasCloud = (field: string, src?: string) =>
+        Boolean(src && typeof cloudTr?.[field] === 'string' && isCleanDynamicTranslation(reqLang, String(cloudTr[field]), src));
 
-      if (!personDict[a.authorName]) {
+      if (!personDict[a.authorName] && !hasCloud('authorName', a.authorName)) {
         enqueueInto(priorityMap, `art:${a.id}:authorName`, a.authorName);
       }
       if (!matchesSeed) {
-        enqueueInto(priorityMap, `art:${a.id}:title`, a.title);
-        enqueueInto(priorityMap, `art:${a.id}:excerpt`, a.excerpt);
+        if (!hasCloud('title', a.title)) enqueueInto(priorityMap, `art:${a.id}:title`, a.title);
+        if (!hasCloud('excerpt', a.excerpt)) enqueueInto(priorityMap, `art:${a.id}:excerpt`, a.excerpt);
         if (isActiveArticle) {
-          enqueueInto(priorityMap, `art:${a.id}:content`, a.content);
-          if (a.authorDesignation && !personDict[a.authorDesignation]) {
+          if (!hasCloud('content', a.content)) enqueueInto(priorityMap, `art:${a.id}:content`, a.content);
+          if (a.authorDesignation && !personDict[a.authorDesignation] && !hasCloud('authorDesignation', a.authorDesignation)) {
             enqueueInto(priorityMap, `art:${a.id}:authorDesignation`, a.authorDesignation);
           }
-          if (a.imageCaption && !captionDict[a.id]) {
+          if (a.imageCaption && !captionDict[a.id] && !hasCloud('imageCaption', a.imageCaption)) {
             enqueueInto(priorityMap, `art:${a.id}:imageCaption`, a.imageCaption);
           }
-          if (a.seoTitle) {
+          if (a.seoTitle && !hasCloud('seoTitle', a.seoTitle)) {
             enqueueInto(priorityMap, `art:${a.id}:seoTitle`, a.seoTitle);
           }
-          if (a.seoDescription) {
+          if (a.seoDescription && !hasCloud('seoDescription', a.seoDescription)) {
             enqueueInto(priorityMap, `art:${a.id}:seoDescription`, a.seoDescription);
           }
-          if (a.imageAlt) {
+          if (a.imageAlt && !hasCloud('imageAlt', a.imageAlt)) {
             enqueueInto(priorityMap, `art:${a.id}:imageAlt`, a.imageAlt);
           }
-          if (a.focusKeyword) {
+          if (a.focusKeyword && !hasCloud('focusKeyword', a.focusKeyword)) {
             enqueueInto(priorityMap, `art:${a.id}:focusKeyword`, a.focusKeyword);
           }
         }
@@ -1626,21 +1678,28 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
     // Pass 2: Full bodies, credits, comments & tags for offscreen articles
     for (const a of orderedArticles) {
       const matchesSeed = seedTitleById.get(a.id) === a.title && Boolean(artDict[a.id]);
+      const cloudTr = cloudTranslations[a.id]?.[reqLang] as Record<string, unknown> | undefined;
+      const hasCloud = (field: string, src?: string) =>
+        Boolean(src && typeof cloudTr?.[field] === 'string' && isCleanDynamicTranslation(reqLang, String(cloudTr[field]), src));
+      const cloudTags =
+        cloudTr?.tagsMap && typeof cloudTr.tagsMap === 'object'
+          ? (cloudTr.tagsMap as Record<string, string>)
+          : {};
       if (!matchesSeed) {
-        enqueueInto(secondaryMap, `art:${a.id}:content`, a.content);
-        if (a.authorDesignation && !personDict[a.authorDesignation]) {
+        if (!hasCloud('content', a.content)) enqueueInto(secondaryMap, `art:${a.id}:content`, a.content);
+        if (a.authorDesignation && !personDict[a.authorDesignation] && !hasCloud('authorDesignation', a.authorDesignation)) {
           enqueueInto(secondaryMap, `art:${a.id}:authorDesignation`, a.authorDesignation);
         }
-        if (a.imageCaption && (!captionDict[a.id] || seedTitleById.get(a.id) !== a.title)) {
+        if (a.imageCaption && (!captionDict[a.id] || seedTitleById.get(a.id) !== a.title) && !hasCloud('imageCaption', a.imageCaption)) {
           enqueueInto(secondaryMap, `art:${a.id}:imageCaption`, a.imageCaption);
         }
-        if (a.seoTitle) {
+        if (a.seoTitle && !hasCloud('seoTitle', a.seoTitle)) {
           enqueueInto(secondaryMap, `art:${a.id}:seoTitle`, a.seoTitle);
         }
-        if (a.seoDescription) {
+        if (a.seoDescription && !hasCloud('seoDescription', a.seoDescription)) {
           enqueueInto(secondaryMap, `art:${a.id}:seoDescription`, a.seoDescription);
         }
-        if (a.imageAlt) {
+        if (a.imageAlt && !hasCloud('imageAlt', a.imageAlt)) {
           enqueueInto(secondaryMap, `art:${a.id}:imageAlt`, a.imageAlt);
         }
         if (
@@ -1651,7 +1710,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
           enqueueInto(secondaryMap, `art:${a.id}:imagePhotographer`, a.imagePhotographer);
         }
         for (const tg of a.tags || []) {
-          if (tg && !tagDict[tg]) {
+          if (tg && !tagDict[tg] && !cloudTags[tg]) {
             enqueueInto(secondaryMap, `tag:${tg}`, tg);
           }
         }
@@ -1760,6 +1819,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
     cloudComments,
     workspace.deletedCommentIds,
     dynamicTranslations,
+    cloudTranslations,
     seedTitleById,
     translateTick,
   ]);
@@ -1821,24 +1881,88 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
 
   const campaigns = useMemo<TrafficCampaign[]>(() => workspace.campaigns || [], [workspace.campaigns]);
 
-  // Persist workspace override to Express
-  const syncWorkspacePatch = useCallback(async (patch: Partial<WorkspaceOverrides>) => {
-    setWorkspace((prev) => ({ ...prev, ...patch }));
-    try {
-      const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
-      const res = await fetch('/api/workspace', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ patch }),
-      });
-      if (res.ok) {
-        const d = await res.json();
-        if (d.workspace) setWorkspace({ ...EMPTY_OVERRIDES, ...d.workspace });
+  const persistArticleTranslationBundle = useCallback(
+    async (articleId: string, langs: Record<string, Record<string, unknown>>) => {
+      if (!articleId || !langs || typeof langs !== 'object' || Object.keys(langs).length === 0) return;
+      const sanitized = sanitizeTranslationBundleForFirestore(articleId, langs);
+      if (Object.keys(sanitized.langs).length === 0) return;
+
+      setCloudTranslations((prev) => ({
+        ...prev,
+        [sanitized.articleId]: {
+          ...(prev[sanitized.articleId] || {}),
+          ...sanitized.langs,
+        },
+      }));
+
+      if (isAdmin) {
+        await setDoc(doc(db, 'article_translations', sanitized.articleId), sanitized).catch((err) => {
+          console.warn(`Firestore translation bundle save failed (${sanitized.articleId}):`, err);
+        });
       }
-    } catch {
-      // ignore transient network errors
-    }
-  }, []);
+    },
+    [isAdmin]
+  );
+
+  // Persist workspace override to Express
+  const syncWorkspacePatch = useCallback(
+    async (patch: Partial<WorkspaceOverrides>) => {
+      setWorkspace((prev) => {
+        const nextArticles = patch.articles ? { ...prev.articles, ...patch.articles } : { ...prev.articles };
+        const delIds = patch.deletedArticleIds ?? prev.deletedArticleIds;
+        for (const delId of delIds) {
+          delete nextArticles[delId];
+        }
+        return {
+          ...prev,
+          ...patch,
+          articles: nextArticles,
+          seoSubmissions: patch.seoSubmissions
+            ? { ...prev.seoSubmissions, ...patch.seoSubmissions }
+            : prev.seoSubmissions,
+          portalSettings: patch.portalSettings
+            ? { ...prev.portalSettings, ...patch.portalSettings }
+            : prev.portalSettings,
+        };
+      });
+      try {
+        const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
+        const res = await fetch('/api/workspace', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ patch }),
+        });
+        if (res.ok) {
+          const d = (await res.json()) as {
+            workspace?: WorkspaceOverrides;
+            translationsBundles?: Record<string, Record<string, Record<string, unknown>>>;
+          };
+          if (d.workspace) {
+            setWorkspace((prev) => ({
+              ...EMPTY_OVERRIDES,
+              ...d.workspace,
+              articles: {
+                ...(d.workspace?.articles || {}),
+                ...Object.fromEntries(
+                  Object.entries(prev.articles).filter(
+                    ([k]) => !(d.workspace?.deletedArticleIds || []).includes(k) && !d.workspace?.articles?.[k]
+                  )
+                ),
+              },
+            }));
+          }
+          if (d.translationsBundles && typeof d.translationsBundles === 'object') {
+            for (const [artId, langs] of Object.entries(d.translationsBundles)) {
+              void persistArticleTranslationBundle(artId, langs);
+            }
+          }
+        }
+      } catch {
+        // ignore transient network errors
+      }
+    },
+    [persistArticleTranslationBundle]
+  );
 
   // Auth actions
   const signInWithGoogle = useCallback(async () => {
@@ -2112,11 +2236,16 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
 
   // Mutations (Admin writes directly to Firestore; Staff writes via /api/staff/action)
   const saveArticle = useCallback(
-    async (article: Article) => {
+    async (
+      article: Article,
+      precomputedTranslations?: Record<string, Record<string, unknown>>
+    ): Promise<{ ok: boolean; reason?: 'duplicate' | 'error'; error?: string }> => {
+      const currentArticlesList = rawAllArticlesRef.current;
+      const currentWs = workspaceRef.current;
       const normTitle = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
       const candTitleNorm = normTitle(article.title || '');
       const candUrl = (article.sourceUrl || '').trim().toLowerCase().replace(/\/+$/, '');
-      const existingDup = rawAllArticles.find((a) => {
+      const existingDup = currentArticlesList.find((a) => {
         if (a.id === article.id) return false;
         if (candTitleNorm && normTitle(a.title) === candTitleNorm) return true;
         if (candUrl && a.sourceUrl && a.sourceUrl.trim().toLowerCase().replace(/\/+$/, '') === candUrl) return true;
@@ -2124,14 +2253,15 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
       });
       if (existingDup) {
         showToast('Duplicate story blocked — this headline or source URL is already published.');
-        return;
+        return { ok: false, reason: 'duplicate' };
       }
 
       let resolvedImage = (article.featuredImage || '').trim();
-      const isBrandNew = !rawAllArticles.some((a) => a.id === article.id);
+      let resolvedSourceImg = (article.sourceImageUrl || '').trim();
+      const isBrandNew = !currentArticlesList.some((a) => a.id === article.id);
       const imageInUse =
         Boolean(resolvedImage) &&
-        rawAllArticles.some((a) => a.id !== article.id && a.featuredImage.trim() === resolvedImage);
+        currentArticlesList.some((a) => a.id !== article.id && a.featuredImage.trim() === resolvedImage);
       if (!resolvedImage || (isBrandNew && imageInUse)) {
         try {
           const authHdrs = await getAuthHeaders({ 'Content-Type': 'application/json' });
@@ -2141,13 +2271,15 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
             body: JSON.stringify({
               category: article.categoryName || article.categoryId || 'International',
               sourceUrl: article.sourceUrl || '',
+              imageUrl: article.sourceImageUrl || '',
               title: article.title,
               articleId: article.id,
             }),
           });
           if (genRes.ok) {
-            const genData = (await genRes.json()) as { url?: string };
+            const genData = (await genRes.json()) as { url?: string; sourceImageUrl?: string };
             if (genData.url) resolvedImage = genData.url;
+            if (genData.sourceImageUrl && !resolvedSourceImg) resolvedSourceImg = genData.sourceImageUrl;
           }
         } catch {
           // keep fallback if offline
@@ -2157,6 +2289,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
       const prepared: Article = {
         ...article,
         featuredImage: resolvedImage || article.featuredImage,
+        ...(resolvedSourceImg ? { sourceImageUrl: resolvedSourceImg } : {}),
         updatedAt: new Date().toISOString(),
       };
       delete prepared.affiliateProduct;
@@ -2172,19 +2305,28 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
           );
           void logAudit('SAVE_ARTICLE', clean.title, `Status: ${clean.status}`);
         } catch (err) {
-          showToast('Cloud database save error — please verify your admin session.');
-          handleFirestoreError(err, OperationType.WRITE, `articles/${clean.id}`);
+          const msg = err instanceof Error ? err.message : String(err);
+          console.error(`Firestore save failed for articles/${clean.id}:`, msg);
+          showToast(`Cloud database save error: ${msg}`);
+          return { ok: false, reason: 'error', error: msg };
         }
       } else if (staffToken) {
-        await executeStaffAction('save_article', { article: clean });
+        const staffRes = await executeStaffAction('save_article', { article: clean });
+        if (!staffRes.ok) {
+          return { ok: false, reason: 'error', error: staffRes.error || 'Staff save failed' };
+        }
+      } else {
+        const msg = 'Admin authentication required to save articles';
+        showToast(msg);
+        return { ok: false, reason: 'error', error: msg };
       }
 
       const publiclyLive = isArticlePubliclyVisible(clean);
       const eligibleLangs = getEligibleLangCodesForArticle(clean);
       const authJsonHdrs = await getAuthHeaders({ 'Content-Type': 'application/json' });
-      let nextSeoSubmissions = workspace.seoSubmissions;
+      let nextSeoEntry: Record<string, SeoSubmission> | undefined;
       if (publiclyLive && settings.autoSeoSubmit !== false) {
-        const subId = `seo-auto-${Date.now()}`;
+        const subId = `seo-auto-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
         const autoSub = sanitizeSeoSubmissionForFirestore({
           id: subId,
           channel: 'Google News + Search Console + IndexNow',
@@ -2194,7 +2336,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
           status: 'Auto-Indexed & Pinged',
           submittedAt: new Date().toISOString(),
         });
-        nextSeoSubmissions = { ...workspace.seoSubmissions, [subId]: autoSub };
+        nextSeoEntry = { [subId]: autoSub };
         if (isAdmin) {
           void setDoc(doc(db, 'seo_submissions', subId), autoSub).catch(() => undefined);
         }
@@ -2220,10 +2362,27 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
         }).catch(() => undefined);
       }
 
+      if (precomputedTranslations && Object.keys(precomputedTranslations).length > 0) {
+        await persistArticleTranslationBundle(clean.id, precomputedTranslations);
+      } else if (publiclyLive) {
+        fetch('/api/news/translate-bundle', {
+          method: 'POST',
+          headers: authJsonHdrs,
+          body: JSON.stringify({ article: clean }),
+        })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d: { translationsByLang?: Record<string, Record<string, unknown>> } | null) => {
+            if (d?.translationsByLang && Object.keys(d.translationsByLang).length > 0) {
+              void persistArticleTranslationBundle(clean.id, d.translationsByLang);
+            }
+          })
+          .catch(() => undefined);
+      }
+
       await syncWorkspacePatch({
-        articles: { ...workspace.articles, [clean.id]: clean },
-        deletedArticleIds: workspace.deletedArticleIds.filter((id) => id !== clean.id),
-        seoSubmissions: nextSeoSubmissions,
+        articles: { [clean.id]: clean },
+        deletedArticleIds: currentWs.deletedArticleIds.filter((id) => id !== clean.id),
+        ...(nextSeoEntry ? { seoSubmissions: nextSeoEntry } : {}),
       });
       if (publiclyLive) {
         void fetch('/api/translate/warm', {
@@ -2243,8 +2402,19 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
           ? 'Draft saved with On-Page & Image SEO'
           : `Article published permanently (${clean.newsScope === 'regional' ? `${clean.editionLang || 'en'} edition only` : `${eligibleLangs.length}-language sync`})`
       );
+      return { ok: true };
     },
-    [isAdmin, staffToken, settings.siteName, settings.autoSeoSubmit, rawAllArticles, executeStaffAction, logAudit, syncWorkspacePatch, workspace, showToast]
+    [
+      isAdmin,
+      staffToken,
+      settings.siteName,
+      settings.autoSeoSubmit,
+      executeStaffAction,
+      logAudit,
+      syncWorkspacePatch,
+      persistArticleTranslationBundle,
+      showToast,
+    ]
   );
 
   const deleteArticle = useCallback(
@@ -2878,6 +3048,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
     trackAdImpression,
     trackAffiliateClick,
     saveArticle,
+    persistArticleTranslationBundle,
     deleteArticle,
     saveBreakingNews,
     deleteBreakingNews,

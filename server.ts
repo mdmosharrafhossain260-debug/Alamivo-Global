@@ -2,9 +2,62 @@ import 'dotenv/config';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
+
+const __serverDir = path.dirname(fileURLToPath(import.meta.url));
+
+function safeDecodeURIComponent(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+const FALLBACK_SPA_HTML = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ALAMIVO | Explore Beyond the Unknown</title>
+    <meta name="description" content="ALAMIVO — Independent global digital journalism, breaking reports, finance, technology, and broadsheet e-paper." />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta property="og:site_name" content="ALAMIVO" />
+    <meta property="og:title" content="ALAMIVO | Explore Beyond the Unknown" />
+    <meta property="og:description" content="ALAMIVO — Independent global digital journalism." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:title" content="ALAMIVO | Explore Beyond the Unknown" />
+    <meta name="twitter:description" content="ALAMIVO — Independent global digital journalism." />
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>`;
+
+function resolveProductionIndexHtml(distPath: string): string {
+  const candidates = [
+    path.join(distPath, 'index.html'),
+    path.resolve(process.cwd(), 'api', '_dist-index.html'),
+    path.join(__serverDir, 'api', '_dist-index.html'),
+    path.join(__serverDir, '_dist-index.html'),
+    path.resolve(process.cwd(), 'index.html'),
+    path.join(__serverDir, 'index.html'),
+  ];
+  for (const p of candidates) {
+    try {
+      if (fs.existsSync(p)) {
+        const html = fs.readFileSync(p, 'utf8');
+        if (html && html.includes('<html')) return html;
+      }
+    } catch {
+      // try next candidate
+    }
+  }
+  return FALLBACK_SPA_HTML;
+}
 import {
   DEFAULT_AFFILIATES,
   DEFAULT_ARTICLES,
@@ -569,6 +622,7 @@ function decodeFirestoreFields(fields?: Record<string, FirestoreRestValue>): Rec
 
 let lastFirestoreHydrateAt = 0;
 let firestoreHydrateInFlight: Promise<void> | null = null;
+const firestoreArticleTranslationsMap = new Map<string, Record<string, Record<string, unknown>>>();
 
 async function runFirestoreHydration(): Promise<void> {
   const cfg = getFirebaseConfig();
@@ -578,7 +632,7 @@ async function runFirestoreHydration(): Promise<void> {
     cfg.projectId
   )}/databases/${encodeURIComponent(dbId)}/documents`;
 
-  const [articlesRes, settingsRes] = await Promise.all([
+  const [articlesRes, settingsRes, translationsRes] = await Promise.all([
     fetch(`${baseUrl}:runQuery?key=${encodeURIComponent(cfg.apiKey)}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -592,11 +646,17 @@ async function runFirestoreHydration(): Promise<void> {
               value: { stringValue: 'published' },
             },
           },
-          limit: 500,
+          limit: 1000,
         },
       }),
+      signal: AbortSignal.timeout(4500),
     }).catch(() => null),
-    fetch(`${baseUrl}/portal_settings/main?key=${encodeURIComponent(cfg.apiKey)}`).catch(() => null),
+    fetch(`${baseUrl}/portal_settings/main?key=${encodeURIComponent(cfg.apiKey)}`, {
+      signal: AbortSignal.timeout(3500),
+    }).catch(() => null),
+    fetch(`${baseUrl}/article_translations?pageSize=400&key=${encodeURIComponent(cfg.apiKey)}`, {
+      signal: AbortSignal.timeout(4500),
+    }).catch(() => null),
   ]);
 
   let changed = false;
@@ -641,6 +701,22 @@ async function runFirestoreHydration(): Promise<void> {
       if (Object.keys(cloudSettings).length > 0 && (!nextSettings || Object.keys(nextSettings).length === 0)) {
         nextSettings = cloudSettings;
         changed = true;
+      }
+    }
+  }
+
+  if (translationsRes && translationsRes.ok) {
+    const trData = (await translationsRes.json()) as {
+      documents?: Array<{ name?: string; fields?: Record<string, FirestoreRestValue> }>;
+    };
+    for (const trDoc of trData.documents || []) {
+      if (!trDoc?.name || !trDoc.fields) continue;
+      const docId = trDoc.name.split('/').pop() || '';
+      const decoded = decodeFirestoreFields(trDoc.fields);
+      const artId = String(decoded.articleId || docId || '');
+      const langs = decoded.langs as Record<string, Record<string, unknown>> | undefined;
+      if (artId && langs && typeof langs === 'object') {
+        firestoreArticleTranslationsMap.set(artId, langs);
       }
     }
   }
@@ -985,7 +1061,7 @@ function buildSsrSeoHeadHtml(
   let reqPath = rawPath;
 
   if (rawPath.startsWith('/s/')) {
-    const code = decodeURIComponent(rawPath.slice(3).split('/')[0] || '');
+    const code = safeDecodeURIComponent(rawPath.slice(3).split('/')[0] || '');
     const foundLink = getShortlinksStore()[code];
     if (foundLink) {
       isShortlink = true;
@@ -1162,6 +1238,7 @@ function buildSsrSeoHeadHtml(
     '/terms',
     '/ad-policy',
     '/staff',
+    '/bookmarks',
   ]);
 
   if (reqPath === '/admin') {
@@ -1173,7 +1250,7 @@ function buildSsrSeoHeadHtml(
     robots = 'noindex, follow';
     eligibleHreflangCodes = [];
   } else if (reqPath.startsWith('/article/') || reqPath.startsWith('/a/')) {
-    const param = decodeURIComponent(reqPath.replace(/^\/(article|a)\//, ''));
+    const param = safeDecodeURIComponent(reqPath.replace(/^\/(article|a)\//, ''));
     const deletedMatch = (ws.deletedArticleIds || []).some(
       (did) => did === param || param.endsWith(`-${did}`)
     );
@@ -1296,7 +1373,7 @@ function buildSsrSeoHeadHtml(
       eligibleHreflangCodes = [];
     }
   } else if (reqPath.startsWith('/category/')) {
-    const slug = decodeURIComponent(reqPath.replace(/^\/category\//, '').split('/')[0] || '');
+    const slug = safeDecodeURIComponent(reqPath.replace(/^\/category\//, '').split('/')[0] || '');
     const cat = categories.find((c) => c.slug === slug || c.id === slug);
     if (cat) {
       foundCategoryObj = cat;
@@ -1576,6 +1653,134 @@ export async function createApp(): Promise<express.Express> {
   app.use(express.json({ limit: '50mb' }));
   app.use('/uploads', express.static(UPLOAD_DIR));
 
+  // Ephemeral /tmp image recovery on serverless platforms: recover missing /uploads/auto/:filename from Firestore/Wikimedia/Real photography instead of falling through to SPA HTML
+  app.get('/uploads/auto/:filename', async (req: Request, res: Response) => {
+    try {
+      const safeFile = path.basename(String(req.params.filename || '').replace(/[^a-zA-Z0-9._-]/g, ''));
+      if (!safeFile) {
+        res.status(404).end();
+        return;
+      }
+      const cachedDiskPath = path.join(AUTO_UPLOAD_DIR, safeFile);
+      if (fs.existsSync(cachedDiskPath)) {
+        res.setHeader('Cache-Control', 'public, max-age=86400');
+        res.sendFile(cachedDiskPath);
+        return;
+      }
+      await ensureFirestoreHydrated(2000);
+      const targetPath = `/uploads/auto/${safeFile}`;
+      const matchedRec = getAllMergedArticleRecords().find((r) => {
+        const fi = typeof r.featuredImage === 'string' ? r.featuredImage.trim() : '';
+        return fi === targetPath || fi.endsWith(`/${safeFile}`);
+      });
+      const recTitle = String(matchedRec?.title || safeFile.replace(/\.[a-z0-9]+$/i, '').replace(/-[a-f0-9]{6}$/i, '').replace(/-/g, ' '));
+      const recCat = String(matchedRec?.categoryId || 'international');
+      const recSourceImg = typeof matchedRec?.sourceImageUrl === 'string' ? matchedRec.sourceImageUrl.trim() : '';
+      const recSourceUrl = typeof matchedRec?.sourceUrl === 'string' ? matchedRec.sourceUrl.trim() : '';
+
+      const tryStreamRemote = async (remoteUrl: string): Promise<boolean> => {
+        if (!remoteUrl || !isSafePublicHttpUrl(remoteUrl) || isSuspiciousGenericImageUrl(remoteUrl)) return false;
+        try {
+          const imgRes = await fetch(remoteUrl, {
+            headers: { 'User-Agent': 'Mozilla/5.0 (compatible; ALAMIVO-MediaFetcher/2.0)' },
+            redirect: 'follow',
+            signal: AbortSignal.timeout(4500),
+          });
+          if (imgRes.url && !isSafePublicHttpUrl(imgRes.url)) return false;
+          const ct = (imgRes.headers.get('content-type') || '').toLowerCase();
+          if (!imgRes.ok || !ct.startsWith('image/') || ct.includes('svg')) return false;
+          const buf = Buffer.from(await imgRes.arrayBuffer());
+          if (buf.length < 5120 || buf.length > 8_000_000) return false;
+          try {
+            fs.mkdirSync(AUTO_UPLOAD_DIR, { recursive: true });
+            fs.writeFileSync(cachedDiskPath, buf);
+          } catch {
+            // ignore /tmp write failure
+          }
+          res.setHeader('Content-Type', ct);
+          res.setHeader('Cache-Control', 'public, max-age=86400');
+          res.send(buf);
+          return true;
+        } catch {
+          return false;
+        }
+      };
+
+      if (recSourceImg && (await tryStreamRemote(recSourceImg))) return;
+      if (recSourceUrl && isSafePublicHttpUrl(recSourceUrl)) {
+        const pageRes = await fetchTextSafe(recSourceUrl, 3200);
+        if (pageRes.ok) {
+          for (const cand of extractArticleImageCandidates(pageRes.text, recSourceUrl).slice(0, 4)) {
+            if (await tryStreamRemote(cand)) return;
+          }
+        }
+      }
+      const seedHash = safeFile.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+      const wikiUrl = await fetchUniqueWikimediaUrlOnly(recTitle, recCat, seedHash);
+      if (wikiUrl && (await tryStreamRemote(wikiUrl))) return;
+
+      res.redirect(302, pickServerRealPhoto(recCat, seedHash));
+    } catch {
+      res.redirect(302, pickServerRealPhoto('international', 0));
+    }
+  });
+
+  app.use('/uploads', (_req: Request, res: Response) => {
+    res.status(404).end();
+  });
+
+  app.get('/api/news/resolve-photo', async (req: Request, res: Response) => {
+    try {
+      const id = String(req.query.id || '').trim();
+      const cat = String(req.query.cat || 'international').trim();
+      const title = String(req.query.title || '').trim();
+      await ensureFirestoreHydrated(1600);
+      const matchedRec = id ? getAllMergedArticleRecords().find((r) => String(r.id || '') === id) : undefined;
+      const effTitle = String(matchedRec?.title || title || cat);
+      const effCat = String(matchedRec?.categoryId || cat || 'international');
+      const recSourceImg = typeof matchedRec?.sourceImageUrl === 'string' ? matchedRec.sourceImageUrl.trim() : '';
+      const recSourceUrl = typeof matchedRec?.sourceUrl === 'string' ? matchedRec.sourceUrl.trim() : '';
+
+      const tryStream = async (remoteUrl: string): Promise<boolean> => {
+        if (!remoteUrl || !isSafePublicHttpUrl(remoteUrl) || isSuspiciousGenericImageUrl(remoteUrl)) return false;
+        try {
+          const imgRes = await fetch(remoteUrl, {
+            headers: { 'User-Agent': 'Mozilla/5.0 (compatible; ALAMIVO-MediaFetcher/2.0)' },
+            redirect: 'follow',
+            signal: AbortSignal.timeout(4000),
+          });
+          if (imgRes.url && !isSafePublicHttpUrl(imgRes.url)) return false;
+          const ct = (imgRes.headers.get('content-type') || '').toLowerCase();
+          if (!imgRes.ok || !ct.startsWith('image/') || ct.includes('svg')) return false;
+          const buf = Buffer.from(await imgRes.arrayBuffer());
+          if (buf.length < 5120 || buf.length > 8_000_000) return false;
+          res.setHeader('Content-Type', ct);
+          res.setHeader('Cache-Control', 'public, max-age=86400');
+          res.send(buf);
+          return true;
+        } catch {
+          return false;
+        }
+      };
+
+      if (recSourceImg && (await tryStream(recSourceImg))) return;
+      if (recSourceUrl && isSafePublicHttpUrl(recSourceUrl)) {
+        const htmlRes = await fetchTextSafe(recSourceUrl, 3000);
+        if (htmlRes.ok) {
+          for (const cand of extractArticleImageCandidates(htmlRes.text, recSourceUrl).slice(0, 3)) {
+            if (await tryStream(cand)) return;
+          }
+        }
+      }
+      const seedHash = (id || effTitle).split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+      const wikiUrl = await fetchUniqueWikimediaUrlOnly(effTitle, effCat, seedHash);
+      if (wikiUrl && (await tryStream(wikiUrl))) return;
+      res.redirect(302, pickServerRealPhoto(effCat, seedHash));
+    } catch {
+      res.redirect(302, pickServerRealPhoto('international', 0));
+    }
+  });
+
   const ALL_TARGET_LANGS = [
     'bn', 'hi', 'es', 'fr', 'ar', 'zh', 'pt', 'ru', 'ja', 'ur', 'it', 'de', 'tr', 'ko',
   ] as const;
@@ -1596,8 +1801,8 @@ export async function createApp(): Promise<express.Express> {
     ko: 'Korean',
   };
   const NON_LATIN_LANGS = new Set(['bn', 'hi', 'ar', 'zh', 'ru', 'ja', 'ur', 'ko']);
-  const GEMINI_FAST_MODEL = 'gemini-4-hydrogen';
-  const GEMINI_FALLBACK_MODEL = 'gemini-3.5-flash-lite';
+  const GEMINI_FAST_MODEL = 'gemini-3-flash-preview';
+  const GEMINI_FALLBACK_MODEL = 'gemini-3.1-flash-lite-preview';
   const modelCooldownUntil = new Map<string, number>();
   let geminiQuotaCooldownUntil = 0;
   let preTranslateYieldUntil = 0;
@@ -1625,36 +1830,52 @@ export async function createApp(): Promise<express.Express> {
       if (coolUntil > Date.now() && candidates.some((m) => (modelCooldownUntil.get(m) || 0) <= Date.now())) {
         continue;
       }
-      try {
+      const invokeModel = async (withThinking: boolean) => {
         const requestedLevel = params.thinkingLevel || ThinkingLevel.LOW;
         const safeLevel =
           model === GEMINI_FAST_MODEL && requestedLevel === ThinkingLevel.MINIMAL
             ? ThinkingLevel.LOW
             : requestedLevel;
-        const response = await ai.models.generateContent({
+        return ai.models.generateContent({
           model,
           contents: params.contents,
           config: {
             ...(params.responseMimeType ? { responseMimeType: params.responseMimeType } : {}),
             ...(params.responseSchema ? { responseSchema: params.responseSchema as never } : {}),
-            thinkingConfig: { thinkingLevel: safeLevel },
+            ...(withThinking ? { thinkingConfig: { thinkingLevel: safeLevel } } : {}),
           },
         });
+      };
+      try {
+        const response = await invokeModel(true);
         return { text: response.text || '', modelUsed: model };
       } catch (err) {
-        lastErr = err;
         const msg = String((err as { message?: string })?.message || err || '');
+        if (msg.includes('thinking') && msg.includes('400')) {
+          try {
+            const response = await invokeModel(false);
+            return { text: response.text || '', modelUsed: model };
+          } catch (retryErr) {
+            lastErr = retryErr;
+          }
+        } else {
+          lastErr = err;
+        }
+        const errMsg = String((lastErr as { message?: string })?.message || lastErr || '');
         if (
-          msg.includes('429') ||
-          msg.includes('RESOURCE_EXHAUSTED') ||
-          msg.includes('quota') ||
-          msg.includes('NOT_FOUND') ||
-          msg.includes('404')
+          errMsg.includes('429') ||
+          errMsg.includes('RESOURCE_EXHAUSTED') ||
+          errMsg.includes('quota') ||
+          errMsg.includes('NOT_FOUND') ||
+          errMsg.includes('404')
         ) {
-          modelCooldownUntil.set(model, Date.now() + (msg.includes('NOT_FOUND') || msg.includes('404') ? 15 * 60_000 : 45_000));
+          modelCooldownUntil.set(
+            model,
+            Date.now() + (errMsg.includes('NOT_FOUND') || errMsg.includes('404') ? 15 * 60_000 : 45_000)
+          );
           continue;
         }
-        throw err;
+        throw lastErr;
       }
     }
     throw lastErr instanceof Error ? lastErr : new Error('All Gemini models temporarily exhausted');
@@ -1946,10 +2167,77 @@ export async function createApp(): Promise<express.Express> {
   const preTranslatePendingIds = new Set<string>();
   let preTranslateWorkerRunning = false;
 
+  function buildArticleTranslationBundle(art: Record<string, unknown>): Record<string, Record<string, unknown>> {
+    const cache = getTranslationsCache();
+    const existingBundle = art.id ? firestoreArticleTranslationsMap.get(String(art.id)) : undefined;
+    const title = String(art.title || '').trim();
+    const excerpt = String(art.excerpt || '').trim();
+    const content = String(art.content || '').trim();
+    const imageCaption = String(art.imageCaption || '').trim();
+    const authorDesignation = String(art.authorDesignation || '').trim();
+    const authorName = String(art.authorName || '').trim();
+    const seoTitle = String(art.seoTitle || '').trim();
+    const seoDescription = String(art.seoDescription || '').trim();
+    const imageAlt = String(art.imageAlt || '').trim();
+    const focusKeyword = String(art.focusKeyword || '').trim();
+    const tags = Array.isArray(art.tags)
+      ? art.tags.map((x) => String(x || '').trim()).filter(Boolean).slice(0, 8)
+      : [];
+
+    const out: Record<string, Record<string, unknown>> = {};
+    for (const lang of ALL_TARGET_LANGS) {
+      const baseLang = existingBundle?.[lang] || {};
+      const entry: Record<string, unknown> = {};
+      const fieldPairs: Array<[string, string]> = [
+        ['title', title],
+        ['excerpt', excerpt],
+        ['content', content],
+        ['imageCaption', imageCaption],
+        ['authorDesignation', authorDesignation],
+        ['authorName', authorName],
+        ['seoTitle', seoTitle],
+        ['seoDescription', seoDescription],
+        ['imageAlt', imageAlt],
+        ['focusKeyword', focusKeyword],
+      ];
+      for (const [fKey, srcText] of fieldPairs) {
+        if (!srcText) continue;
+        const cachedVal = cache[translationCacheKey(lang, srcText)];
+        if (isValidTranslationEntry(lang, srcText, cachedVal)) {
+          entry[fKey] = cachedVal.trim();
+        } else if (isValidTranslationEntry(lang, srcText, baseLang[fKey])) {
+          entry[fKey] = String(baseLang[fKey]).trim();
+        }
+      }
+      if (tags.length > 0) {
+        const tagMap: Record<string, string> = {};
+        const prevTagMap =
+          baseLang.tagsMap && typeof baseLang.tagsMap === 'object'
+            ? (baseLang.tagsMap as Record<string, string>)
+            : {};
+        for (const tg of tags) {
+          const cachedTag = cache[translationCacheKey(lang, tg)];
+          if (isValidTranslationEntry(lang, tg, cachedTag)) {
+            tagMap[tg] = cachedTag.trim();
+          } else if (isValidTranslationEntry(lang, tg, prevTagMap[tg])) {
+            tagMap[tg] = String(prevTagMap[tg]).trim();
+          }
+        }
+        if (Object.keys(tagMap).length > 0) {
+          entry.tagsMap = tagMap;
+        }
+      }
+      if (Object.keys(entry).length > 0) {
+        out[lang] = entry;
+      }
+    }
+    return out;
+  }
+
   async function preTranslateArticleToAllLanguages(
     art: Record<string, unknown>,
     isPublishPriority = false
-  ): Promise<{ savedKeys: number; rateLimited: boolean }> {
+  ): Promise<{ savedKeys: number; rateLimited: boolean; translationsByLang: Record<string, Record<string, unknown>> }> {
     const title = String(art.title || '').trim();
     const excerpt = String(art.excerpt || '').trim();
     const content = String(art.content || '').trim().slice(0, 24000);
@@ -1964,7 +2252,9 @@ export async function createApp(): Promise<express.Express> {
       ? art.tags.map((x) => String(x || '').trim()).filter(Boolean).slice(0, 8)
       : [];
 
-    if (!title && !excerpt && !content) return { savedKeys: 0, rateLimited: false };
+    if (!title && !excerpt && !content) {
+      return { savedKeys: 0, rateLimited: false, translationsByLang: {} };
+    }
 
     if (isPublishPriority) {
       liveTranslateInFlight += 1;
@@ -1999,17 +2289,24 @@ export async function createApp(): Promise<express.Express> {
         return false;
       });
 
-      if (missingLangs.length === 0) return { savedKeys: 0, rateLimited: false };
+      if (missingLangs.length === 0) {
+        const bundle = buildArticleTranslationBundle(art);
+        if (art.id && !String(art.id).startsWith('preview-') && !String(art.id).startsWith('draft-')) {
+          firestoreArticleTranslationsMap.set(String(art.id), bundle);
+        }
+        return { savedKeys: 0, rateLimited: false, translationsByLang: bundle };
+      }
 
       const ai = Date.now() >= geminiQuotaCooldownUntil ? getGeminiClient() : null;
       let savedKeys = 0;
       let rateLimited = false;
 
       if (ai) {
+        const includeContentInline = content.length <= 8000;
         const sourceObj: Record<string, unknown> = {
           title,
           excerpt,
-          ...(content.length <= 5500 ? { content } : {}),
+          ...(includeContentInline ? { content } : {}),
         };
         if (imageCaption) sourceObj.imageCaption = imageCaption;
         if (authorDesignation) sourceObj.authorDesignation = authorDesignation;
@@ -2020,7 +2317,6 @@ export async function createApp(): Promise<express.Express> {
         if (focusKeyword) sourceObj.focusKeyword = focusKeyword;
         if (tags.length > 0) sourceObj.tags = tags;
 
-        // Compact 2-language buckets so Gemini never hits output token truncation or drops languages like Italian
         const scriptBuckets: Array<Array<(typeof ALL_TARGET_LANGS)[number]>> = [
           ['bn', 'hi'],
           ['ur', 'ar'],
@@ -2068,7 +2364,7 @@ ${JSON.stringify(sourceObj)}`;
               const trObj = parsed?.[lang];
               const retryFields: Record<string, unknown> = {};
               for (const f of fields) {
-                if (!f.text || (f.field === 'content' && content.length > 5500)) continue;
+                if (!f.text || (f.field === 'content' && !includeContentInline)) continue;
                 const ck = translationCacheKey(lang, f.text);
                 const trVal = trObj && typeof trObj === 'object' ? trObj[f.field] : undefined;
                 if (isValidTranslationEntry(lang, f.text, trVal)) {
@@ -2101,7 +2397,7 @@ ${JSON.stringify(sourceObj)}`;
           } catch (err) {
             if (isGeminiRateLimitError(err)) {
               if (allowRetry && isPublishPriority) {
-                await new Promise((r) => setTimeout(r, 5500));
+                await new Promise((r) => setTimeout(r, 3500));
                 await processGroup(group, false);
                 return;
               }
@@ -2111,7 +2407,7 @@ ${JSON.stringify(sourceObj)}`;
           }
         };
 
-        await runBoundedPool(langGroups, 2, (group) => processGroup(group, true));
+        await runBoundedPool(langGroups, 3, (group) => processGroup(group, true));
 
         // Combined repair pass for any fields rejected after Gemini group translation
         const repairLangs = Object.keys(repairMap);
@@ -2167,7 +2463,7 @@ Return valid JSON only with the exact same structure.`;
         }
       }
 
-      // Gentle GTX fallback sweep for ANY remaining missing fields/tags or long bodies across missing languages
+      // Gentle GTX fallback sweep for ANY remaining missing fields/tags or very long bodies across missing languages
       const fallbackJobs: Array<{ lang: string; text: string }> = [];
       for (const lang of missingLangs) {
         for (const f of fields) {
@@ -2185,7 +2481,7 @@ Return valid JSON only with the exact same structure.`;
         }
       }
       if (fallbackJobs.length > 0 && Date.now() >= gtxCooldownUntil) {
-        await runBoundedPool(fallbackJobs, isPublishPriority ? 2 : 1, async (job) => {
+        await runBoundedPool(fallbackJobs, isPublishPriority ? 3 : 1, async (job) => {
           if (!isPublishPriority && (liveTranslateInFlight > 0 || Date.now() < gtxCooldownUntil)) return;
           const tr = await translateTextViaGtx(job.text, job.lang, 'en');
           if (isValidTranslationEntry(job.lang, job.text, tr)) {
@@ -2193,7 +2489,7 @@ Return valid JSON only with the exact same structure.`;
             savedKeys += 1;
           }
           if (!isPublishPriority) {
-            await new Promise((r) => setTimeout(r, 220));
+            await new Promise((r) => setTimeout(r, 200));
           }
         });
       }
@@ -2214,7 +2510,11 @@ Return valid JSON only with the exact same structure.`;
       if (savedKeys > 0) {
         persistTranslationsCache();
       }
-      return { savedKeys, rateLimited };
+      const bundle = buildArticleTranslationBundle(art);
+      if (art.id && !String(art.id).startsWith('preview-') && !String(art.id).startsWith('draft-')) {
+        firestoreArticleTranslationsMap.set(String(art.id), bundle);
+      }
+      return { savedKeys, rateLimited, translationsByLang: bundle };
     } finally {
       if (isPublishPriority) {
         liveTranslateInFlight = Math.max(0, liveTranslateInFlight - 1);
@@ -2374,15 +2674,22 @@ Return valid JSON only with the exact same structure.`;
     }
 
     const originForPing = getOrigin(req);
+    const isVercel = process.env.VERCEL === '1';
+    const translationsBundles: Record<string, Record<string, Record<string, unknown>>> = {};
     if (newlyPublished.length > 0) {
       await Promise.race([
         Promise.all(
-          newlyPublished.slice(0, 2).map((np) => preTranslateArticleToAllLanguages(np, true).catch(() => undefined))
+          newlyPublished.slice(0, 2).map(async (np) => {
+            const trRes = await preTranslateArticleToAllLanguages(np, true).catch(() => null);
+            if (trRes && np.id && Object.keys(trRes.translationsByLang || {}).length > 0) {
+              translationsBundles[String(np.id)] = trRes.translationsByLang;
+            }
+          })
         ),
-        new Promise((r) => setTimeout(r, 22_000)),
+        new Promise((r) => setTimeout(r, isVercel ? 24_000 : 25_000)),
       ]);
       for (const np of newlyPublished) {
-        queueArticlePreTranslation(np, true);
+        if (!isVercel) queueArticlePreTranslation(np, true);
         appendPublishingLog({
           articleId: String(np.id),
           title: String(np.title),
@@ -2397,11 +2704,16 @@ Return valid JSON only with the exact same structure.`;
     const latestCurrent = readJson<WorkspaceData>(WORKSPACE_FILE, DEFAULT_WORKSPACE);
     const mergedPatch = { ...patch };
     if (patch.articles && typeof patch.articles === 'object') {
-      mergedPatch.articles = { ...(latestCurrent.articles || {}), ...patch.articles };
+      const mergedArticles = { ...(latestCurrent.articles || {}), ...patch.articles };
+      const delSet = new Set(Array.isArray(patch.deletedArticleIds) ? patch.deletedArticleIds : latestCurrent.deletedArticleIds || []);
+      for (const delId of delSet) {
+        delete mergedArticles[delId];
+      }
+      mergedPatch.articles = mergedArticles;
     }
     const updated: WorkspaceData = { ...latestCurrent, ...mergedPatch };
     writeJson(WORKSPACE_FILE, updated);
-    res.json({ workspace: updated });
+    res.json({ workspace: updated, translationsBundles });
   });
 
   app.post('/api/workspace/affiliate-click', rateLimit(40, 60_000), (req: Request, res: Response) => {
@@ -3418,6 +3730,17 @@ Return valid JSON only with the exact same structure.`;
       low.includes('placeholder') ||
       low.includes('default-og') ||
       low.includes('default_image') ||
+      low.includes('default_thumb') ||
+      low.includes('no-image') ||
+      low.includes('blank.gif') ||
+      low.includes('/sprite') ||
+      low.includes('shutterstock.com') ||
+      low.includes('gettyimages.com') ||
+      low.includes('alamy.com') ||
+      low.includes('istockphoto.com') ||
+      low.includes('dreamstime.com') ||
+      low.includes('123rf.com') ||
+      low.includes('depositphotos.com') ||
       low.endsWith('.svg')
     );
   }
@@ -3478,6 +3801,8 @@ Return valid JSON only with the exact same structure.`;
     opinion: ['newspaper printing press', 'university auditorium', 'city library reading room'],
   };
 
+  const resolvedSourceImageByArticleId = new Map<string, string>();
+
   async function tryDownloadUniqueImage(
     candidateUrl: string,
     articleId: string,
@@ -3485,7 +3810,7 @@ Return valid JSON only with the exact same structure.`;
     seoFileHint = ''
   ): Promise<string | null> {
     const canon = canonicalizeUrl(candidateUrl);
-    if (!candidateUrl || tracker.usedSourceUrls.has(canon) || !isSafePublicHttpUrl(candidateUrl)) {
+    if (!candidateUrl || tracker.usedSourceUrls.has(canon) || !isSafePublicHttpUrl(candidateUrl) || isSuspiciousGenericImageUrl(candidateUrl)) {
       return null;
     }
     try {
@@ -3495,12 +3820,23 @@ Return valid JSON only with the exact same structure.`;
         signal: AbortSignal.timeout(4500),
       });
       if (imgRes.url && !isSafePublicHttpUrl(imgRes.url)) return null;
+      const finalUrl = imgRes.url || candidateUrl;
       const ct = (imgRes.headers.get('content-type') || '').toLowerCase();
       if (!imgRes.ok || !ct.startsWith('image/') || ct.includes('svg')) return null;
       const buf = Buffer.from(await imgRes.arrayBuffer());
       if (buf.length < 5120 || buf.length > 8_000_000) return null;
       const imgHash = crypto.createHash('sha256').update(buf).digest('hex');
       if (tracker.usedHashes.has(imgHash)) return null;
+
+      resolvedSourceImageByArticleId.set(articleId, finalUrl.slice(0, 1800));
+
+      // On ephemeral serverless Vercel Lambdas, NEVER persist volatile /tmp '/uploads/auto/...' paths when durable HTTPS URL works
+      if (process.env.VERCEL === '1' && finalUrl.length <= 1800 && !tracker.usedPaths.has(finalUrl)) {
+        tracker.usedHashes.add(imgHash);
+        tracker.usedPaths.add(finalUrl);
+        tracker.usedSourceUrls.add(canon);
+        return finalUrl;
+      }
 
       const ext = ct.includes('png') ? 'png' : ct.includes('webp') ? 'webp' : 'jpg';
       const seoSlug = seoFileHint ? buildSeoImageSlug(seoFileHint) : '';
@@ -3521,6 +3857,65 @@ Return valid JSON only with the exact same structure.`;
 
   const wikimediaSearchPoolCache = new Map<string, string[]>();
   const inFlightImageUrlDownloads = new Set<string>();
+
+  async function fetchUniqueWikimediaUrlOnly(
+    titleHint: string,
+    categoryId: string,
+    seedIndex = 0
+  ): Promise<string | null> {
+    const keywords = normalizeHeadline(titleHint)
+      .split(' ')
+      .filter((w) => w.length >= 4 && !HEADLINE_STOPWORDS.has(w))
+      .slice(0, 4)
+      .join(' ');
+    const catQueries = CATEGORY_WIKIMEDIA_QUERIES[categoryId.toLowerCase()] || [
+      'international journalism summit',
+      'world capital city architecture',
+    ];
+    const queries = [
+      ...(keywords ? [keywords] : []),
+      ...catQueries,
+      'city skyline architecture photography',
+    ].filter((q, idx, arr) => Boolean(q) && arr.indexOf(q) === idx);
+
+    for (let qi = 0; qi < queries.length; qi++) {
+      const q = queries[qi];
+      let poolUrls = wikimediaSearchPoolCache.get(q);
+      if (!poolUrls) {
+        poolUrls = [];
+        try {
+          const offset = qi === 0 ? 0 : (Math.abs(seedIndex) % 4) * 10;
+          const apiUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(
+            q
+          )}&gsrlimit=20&gsroffset=${offset}&prop=imageinfo&iiprop=url|mime|size&iiurlwidth=800&format=json`;
+          const res = await fetch(apiUrl, {
+            headers: { 'User-Agent': 'ALAMIVO-EditorialDesk/2.0 (news@alamivo.com)' },
+            signal: AbortSignal.timeout(4000),
+          });
+          if (res.ok) {
+            const data = (await res.json()) as {
+              query?: { pages?: Record<string, { imageinfo?: Array<{ thumburl?: string; url?: string; mime?: string; width?: number }> }> };
+            };
+            for (const page of Object.values(data?.query?.pages || {})) {
+              const info = page?.imageinfo?.[0];
+              const mime = (info?.mime || '').toLowerCase();
+              if (!mime.startsWith('image/jpeg') && !mime.startsWith('image/png')) continue;
+              if ((info?.width || 0) < 600) continue;
+              const imgUrl = info?.thumburl || info?.url;
+              if (imgUrl) poolUrls.push(imgUrl);
+            }
+            if (poolUrls.length > 0) wikimediaSearchPoolCache.set(q, poolUrls);
+          }
+        } catch {
+          // try next query
+        }
+      }
+      if (poolUrls.length > 0) {
+        return poolUrls[Math.abs(seedIndex) % poolUrls.length] || poolUrls[0];
+      }
+    }
+    return null;
+  }
 
   async function fetchUniqueWikimediaPhoto(
     titleHint: string,
@@ -3725,8 +4120,8 @@ Return valid JSON only with the exact same structure.`;
     if (/[\u0400-\u04FF\u0600-\u06FF\u0900-\u0DFF\u0E00-\u0E7F\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF]/.test(s)) {
       return true;
     }
-    // Non-English European accented letters / quotes common in wire feeds
-    if (/[äöåüößéèêàçñğıışğüæøÄÖÅÜÉÈÊÀÇÑĞİŞÆØ«»]/.test(s)) {
+    // Non-English European & Central/Eastern European accented letters (Croatian, Serbian, Hungarian, Czech, Polish, Romanian, etc.)
+    if (/[äöåüößéèêàçñğıışğüæøčćšžđřěňůőűășțłńźżÄÖÅÜÉÈÊÀÇÑĞİŞÆØČĆŠŽĐŘĚŇŮŐŰĂȘȚŁŃŹŻ«»]/.test(s)) {
       return true;
     }
     // Distinct common non-English function words / markers when unaccented
@@ -3738,6 +4133,8 @@ Return valid JSON only with the exact same structure.`;
       ' über ', ' und ', ' der ', ' das ', ' für ', ' ist ', ' von ', ' nach ', ' mit ', ' mehr ', ' kinder ', ' klinik ', ' jugendliche ',
       ' eller ', ' og ', ' ikke ', ' på ', ' ved ', ' blir ', ' ble ',
       ' para ', ' con ', ' los ', ' las ', ' una ', ' por ', ' sobre ',
+      ' ima ', ' zašto ', ' nije ', ' kako ', ' ovaj ', ' protiv ', ' posle ', ' prema ', ' vlasti ', ' predsednik ', ' sud ',
+      ' hogy ', ' nem ', ' vagy ', ' még ', ' már ',
     ];
     let hits = 0;
     for (const marker of foreignMarkers) {
@@ -4213,7 +4610,7 @@ Return strict JSON matching the schema.`;
             ...DEFAULT_PORTAL_SETTINGS,
             ...(currentWsForSettings.portalSettings as Partial<PortalSettings>),
           };
-          const directAutoPublish = mergedPortalSettings.aiAutoPublishEnabled === true;
+          const directAutoPublish = mergedPortalSettings.aiAutoPublishEnabled !== false;
 
           const rawArt: Article & { rawSourceTitle?: string; sourceImageUrl?: string } = {
             id: artId,
@@ -4227,7 +4624,7 @@ Return strict JSON matching the schema.`;
             authorName: 'ALAMIVO Global Desk',
             authorDesignation: `${resolvedCountryCode ? `${resolvedCountryCode} ` : ''}Wire Bureau`,
             featuredImage: localImage,
-            sourceImageUrl: nextItem.imageUrl || undefined,
+            sourceImageUrl: resolvedSourceImageByArticleId.get(artId) || nextItem.imageUrl || undefined,
             imageCaption: rewritten.imageCaption,
             imageAlt: rewritten.imageAlt,
             imagePhotographer: nextItem.sourceName ? `${nextItem.sourceName} / ALAMIVO Archive` : 'ALAMIVO Photo Archive',
@@ -4517,41 +4914,47 @@ Return strict JSON matching the schema.`;
   }
 
   async function promoteDueScheduledArticles(originOverride?: string) {
-    const ws = readJson<WorkspaceData>(WORKSPACE_FILE, DEFAULT_WORKSPACE);
-    const nowMs = Date.now();
-    const promoted: Article[] = [];
-    for (const [id, raw] of Object.entries(ws.articles || {})) {
-      if (!raw || typeof raw !== 'object') continue;
-      const art = raw as unknown as Article;
-      if (art.approvalStatus === 'pending_review' || art.approvalStatus === 'rejected') continue;
-      const schedMs = art.scheduledAt ? Date.parse(art.scheduledAt) : NaN;
-      if ((art.status === 'scheduled' || (!Number.isNaN(schedMs) && art.status === 'draft')) && !Number.isNaN(schedMs) && schedMs <= nowMs) {
-        const updated: Article = buildAutoSeoForArticle({
-          ...art,
-          status: 'published',
-          approvalStatus: 'approved',
-          publishedAt: art.scheduledAt || new Date(nowMs).toISOString(),
-          updatedAt: new Date(nowMs).toISOString(),
-        }, 'ALAMIVO');
-        ws.articles[id] = updated as unknown as Record<string, unknown>;
-        promoted.push(updated);
+    try {
+      const ws = readJson<WorkspaceData>(WORKSPACE_FILE, DEFAULT_WORKSPACE);
+      const nowMs = Date.now();
+      const promoted: Article[] = [];
+      for (const [id, raw] of Object.entries(ws.articles || {})) {
+        if (!raw || typeof raw !== 'object') continue;
+        const art = raw as unknown as Article;
+        if (art.approvalStatus === 'pending_review' || art.approvalStatus === 'rejected') continue;
+        const schedMs = art.scheduledAt ? Date.parse(art.scheduledAt) : NaN;
+        if ((art.status === 'scheduled' || (!Number.isNaN(schedMs) && art.status === 'draft')) && !Number.isNaN(schedMs) && schedMs <= nowMs) {
+          const updated: Article = buildAutoSeoForArticle({
+            ...art,
+            status: 'published',
+            approvalStatus: 'approved',
+            publishedAt: art.scheduledAt || new Date(nowMs).toISOString(),
+            updatedAt: new Date(nowMs).toISOString(),
+          }, 'ALAMIVO');
+          ws.articles[id] = updated as unknown as Record<string, unknown>;
+          promoted.push(updated);
+        }
       }
-    }
-    if (promoted.length > 0) {
-      writeJson(WORKSPACE_FILE, ws);
-      const origin = originOverride || (process.env.APP_URL || '').trim().replace(/\/+$/, '') || `http://localhost:${PORT}`;
-      for (const p of promoted) {
-        queueArticlePreTranslation(p as unknown as Record<string, unknown>, true);
-        appendPublishingLog({
-          articleId: p.id,
-          title: p.title,
-          status: 'published',
-          action: 'SCHEDULED_PROMOTED',
-          newsScope: p.newsScope || 'international',
-          editionLang: p.editionLang || 'en',
-        });
-        void notifySearchEnginesOnPublish(origin, p.slug, p.title, p).catch(() => undefined);
+      if (promoted.length > 0) {
+        writeJson(WORKSPACE_FILE, ws);
+        const origin = originOverride || (process.env.APP_URL || '').trim().replace(/\/+$/, '') || `http://localhost:${PORT}`;
+        for (const p of promoted) {
+          if (process.env.VERCEL !== '1') {
+            queueArticlePreTranslation(p as unknown as Record<string, unknown>, true);
+          }
+          appendPublishingLog({
+            articleId: p.id,
+            title: p.title,
+            status: 'published',
+            action: 'SCHEDULED_PROMOTED',
+            newsScope: p.newsScope || 'international',
+            editionLang: p.editionLang || 'en',
+          });
+          void notifySearchEnginesOnPublish(origin, p.slug, p.title, p).catch(() => undefined);
+        }
       }
+    } catch (err) {
+      console.error('promoteDueScheduledArticles error:', err);
     }
   }
 
@@ -4739,37 +5142,49 @@ Return strict JSON matching the schema.`;
 
     const rewritten = await rewriteWireStoryWithAI({ title, summary, category, sourceName });
     const cat = matchCategoryId(category);
+    const draftImgId = `draft-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
     const featuredImage = await resolveAutoArticleImage(
       imageUrl || undefined,
       sourceUrl || undefined,
       cat.id,
-      `draft-${Date.now()}`,
+      draftImgId,
       0,
       rewritten.title || title
     );
+    const verifiedSourceImageUrl = resolvedSourceImageByArticleId.get(draftImgId) || imageUrl || undefined;
 
-    // Pre-translate into all 14 target languages immediately when rewritten so publishing is instant in every language
-    await Promise.race([
-      preTranslateArticleToAllLanguages({
-        id: `preview-${Date.now()}`,
-        title: rewritten.title,
-        excerpt: rewritten.excerpt,
-        content: rewritten.content,
-        imageCaption: rewritten.imageCaption,
-        authorName: 'ALAMIVO Global Desk',
-        tags: ['ALAMIVO', cat.name, sourceName].filter(Boolean),
-      }, true).catch(() => undefined),
-      new Promise((r) => setTimeout(r, 22_000)),
+    // Pre-translate into ALL 14 non-English languages immediately on post generation
+    const trResult = await Promise.race([
+      preTranslateArticleToAllLanguages(
+        {
+          id: `preview-${Date.now()}`,
+          title: rewritten.title,
+          excerpt: rewritten.excerpt,
+          content: rewritten.content,
+          imageCaption: rewritten.imageCaption,
+          imageAlt: rewritten.imageAlt,
+          seoTitle: rewritten.seoTitle,
+          seoDescription: rewritten.seoDescription,
+          focusKeyword: rewritten.focusKeyword,
+          authorName: 'ALAMIVO Global Desk',
+          authorDesignation: resolvedCode ? `${resolvedCode} Wire Bureau` : 'Global Wire Bureau',
+          tags: Array.from(new Set([...(rewritten.tags || []), 'ALAMIVO', cat.name, sourceName].filter(Boolean))).slice(0, 9),
+        },
+        true
+      ).catch(() => null),
+      new Promise<null>((r) => setTimeout(() => r(null), 26_000)),
     ]);
 
     res.json({
       ...rewritten,
       featuredImage,
+      sourceImageUrl: verifiedSourceImageUrl,
       categoryId: cat.id,
       sourceName: sourceName || matchedPortal?.portalName || undefined,
       sourceUrl: sourceUrl || undefined,
       sourceCountry: matchedGroup?.countryName || matchedPortal?.countryName || undefined,
       sourceCountryCode: resolvedCode || undefined,
+      translationsByLang: trResult?.translationsByLang || {},
     });
   });
 
@@ -4779,16 +5194,32 @@ Return strict JSON matching the schema.`;
     const imageUrl = String(req.body?.imageUrl || '');
     const titleHint = String(req.body?.title || '');
     const excludeId = typeof req.body?.articleId === 'string' ? req.body.articleId : undefined;
+    const coverId = `cover-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
     const url = await resolveAutoArticleImage(
       imageUrl || undefined,
       sourceUrl || undefined,
       matchCategoryId(cat).id,
-      `cover-${Date.now()}`,
+      coverId,
       Math.floor(Math.random() * 100),
       titleHint,
       excludeId
     );
-    res.json({ url });
+    res.json({ url, sourceImageUrl: resolvedSourceImageByArticleId.get(coverId) || imageUrl || undefined });
+  });
+
+  app.post('/api/news/translate-bundle', requireAdminOrStaff, async (req: Request, res: Response) => {
+    const art = req.body?.article as Record<string, unknown> | undefined;
+    if (!art || typeof art !== 'object' || (!art.title && !art.content)) {
+      res.status(400).json({ error: 'Article payload is required' });
+      return;
+    }
+    const trRes = await Promise.race([
+      preTranslateArticleToAllLanguages(art, true),
+      new Promise<{ savedKeys: number; rateLimited: boolean; translationsByLang: Record<string, Record<string, unknown>> }>((r) =>
+        setTimeout(() => r({ savedKeys: 0, rateLimited: false, translationsByLang: buildArticleTranslationBundle(art) }), 26_000)
+      ),
+    ]);
+    res.json({ ok: true, ...trRes });
   });
 
   app.post('/api/news/normalize-english', requireAdminOrStaff, async (_req: Request, res: Response) => {
@@ -4855,15 +5286,19 @@ Return strict JSON matching the schema.`;
       editionLang: updated.editionLang || 'en',
       details: scheduledAt ? `Scheduled for ${scheduledAt}` : undefined,
     });
+    let translationsByLang: Record<string, Record<string, unknown>> = {};
     if (updated.status === 'published') {
-      await Promise.race([
-        preTranslateArticleToAllLanguages(updated as unknown as Record<string, unknown>, true).catch(() => undefined),
-        new Promise((r) => setTimeout(r, 12_000)),
+      const trRes = await Promise.race([
+        preTranslateArticleToAllLanguages(updated as unknown as Record<string, unknown>, true).catch(() => null),
+        new Promise<null>((r) => setTimeout(() => r(null), 22_000)),
       ]);
-      queueArticlePreTranslation(updated as unknown as Record<string, unknown>, true);
+      translationsByLang = trRes?.translationsByLang || buildArticleTranslationBundle(updated as unknown as Record<string, unknown>);
+      if (process.env.VERCEL !== '1') {
+        queueArticlePreTranslation(updated as unknown as Record<string, unknown>, true);
+      }
       void notifySearchEnginesOnPublish(getOrigin(req), updated.slug, updated.title, updated).catch(() => undefined);
     }
-    res.json({ ok: true, article: updated });
+    res.json({ ok: true, article: updated, translationsByLang });
   });
 
   app.get('/api/news/ops-summary', requireAdminOrStaff, async (req: Request, res: Response) => {
@@ -5508,33 +5943,42 @@ ${JSON.stringify(payload)}`;
     type NonEnLang = Exclude<LanguageCode, 'en'>;
     const nonEn = lang as NonEnLang;
     const cache = getTranslationsCache();
-    const getCached = (raw?: string): string => {
+    const cloudBundleLang = firestoreArticleTranslationsMap.get(art.id)?.[lang] as Record<string, unknown> | undefined;
+    const getCached = (fieldKey: string, raw?: string): string => {
       const clean = String(raw || '').trim();
+      const cloudVal = cloudBundleLang?.[fieldKey];
+      if (typeof cloudVal === 'string' && cloudVal.trim() && isValidTranslationEntry(lang, clean || cloudVal, cloudVal)) {
+        return cloudVal.trim();
+      }
       if (!clean) return '';
       const val = cache[translationCacheKey(lang, clean)];
       return val && val.trim() ? val.trim() : '';
     };
     const seedTr = SEED_ARTICLE_TRANSLATIONS[nonEn]?.[art.id];
-    const locTitle = seedTr?.title || getCached(art.title) || art.title;
-    const locExcerpt = seedTr?.excerpt || getCached(art.excerpt) || art.excerpt;
-    const locContent = seedTr?.content || getCached(art.content) || art.content;
+    const locTitle = seedTr?.title || getCached('title', art.title) || art.title;
+    const locExcerpt = seedTr?.excerpt || getCached('excerpt', art.excerpt) || art.excerpt;
+    const locContent = seedTr?.content || getCached('content', art.content) || art.content;
     const locCatName = CATEGORY_TRANSLATIONS[nonEn]?.[art.categoryId]?.name || art.categoryName;
     const locAuthorName =
       (art.authorName && SEED_PERSON_NAMES[nonEn]?.[art.authorName]) ||
-      getCached(art.authorName) ||
+      getCached('authorName', art.authorName) ||
       art.authorName;
     const locAuthorRole =
-      seedTr?.authorDesignation || getCached(art.authorDesignation) || art.authorDesignation;
+      seedTr?.authorDesignation || getCached('authorDesignation', art.authorDesignation) || art.authorDesignation;
     const locCaption =
-      SEED_IMAGE_CAPTIONS[nonEn]?.[art.id] || getCached(art.imageCaption) || art.imageCaption;
+      SEED_IMAGE_CAPTIONS[nonEn]?.[art.id] || getCached('imageCaption', art.imageCaption) || art.imageCaption;
+    const cloudTagsMap =
+      cloudBundleLang?.tagsMap && typeof cloudBundleLang.tagsMap === 'object'
+        ? (cloudBundleLang.tagsMap as Record<string, string>)
+        : {};
     const locTags = (art.tags || []).map(
-      (tg) => SEED_TAG_TRANSLATIONS[nonEn]?.[tg] || getCached(tg) || tg
+      (tg) => SEED_TAG_TRANSLATIONS[nonEn]?.[tg] || cloudTagsMap[tg] || getCached('tag', tg) || tg
     );
-    const locSeoTitle = getCached(art.seoTitle) || clipSeoTitleForLang(locTitle, siteBrand);
-    const locSeoDescription = getCached(art.seoDescription) || locExcerpt;
-    const locImageAlt = getCached(art.imageAlt) || (locCaption ? `${locCaption} — ${siteBrand}` : locTitle);
-    const locImageTitle = getCached(art.imageTitle) || locTitle;
-    const locFocusKeyword = getCached(art.focusKeyword) || art.focusKeyword;
+    const locSeoTitle = getCached('seoTitle', art.seoTitle) || clipSeoTitleForLang(locTitle, siteBrand);
+    const locSeoDescription = getCached('seoDescription', art.seoDescription) || locExcerpt;
+    const locImageAlt = getCached('imageAlt', art.imageAlt) || (locCaption ? `${locCaption} — ${siteBrand}` : locTitle);
+    const locImageTitle = getCached('imageTitle', art.imageTitle) || locTitle;
+    const locFocusKeyword = getCached('focusKeyword', art.focusKeyword) || art.focusKeyword;
 
     return {
       ...art,
@@ -6627,6 +7071,7 @@ ${itemsXml}
         return;
       }
       try {
+        await ensureFirestoreHydrated(1600);
         await promoteDueScheduledArticles(getOrigin(req));
         const indexPath = path.resolve(process.cwd(), 'index.html');
         const rawHtml = fs.readFileSync(indexPath, 'utf8');
@@ -6650,18 +7095,33 @@ ${itemsXml}
       app.use(express.static(distPath, { index: false }));
     }
     app.get('*', async (req: Request, res: Response) => {
-      await promoteDueScheduledArticles(getOrigin(req));
-      const distIndex = path.join(distPath, 'index.html');
-      const fallbackIndex = path.resolve(process.cwd(), 'index.html');
-      const rawHtml = fs.readFileSync(fs.existsSync(distIndex) ? distIndex : fallbackIndex, 'utf8');
-      const seoRes = buildSsrSeoHeadHtml(req, rawHtml, localizeArticleForSsr);
-      if (seoRes.redirectTo) {
-        res.redirect(seoRes.statusCode, seoRes.redirectTo);
-        return;
+      const rawHtml = resolveProductionIndexHtml(distPath);
+      try {
+        await ensureFirestoreHydrated(1800);
+        await promoteDueScheduledArticles(getOrigin(req));
+        const seoRes = buildSsrSeoHeadHtml(req, rawHtml, localizeArticleForSsr);
+        if (seoRes.redirectTo) {
+          res.redirect(seoRes.statusCode, seoRes.redirectTo);
+          return;
+        }
+        res.status(seoRes.statusCode).set({ 'Content-Type': 'text/html' }).send(seoRes.html);
+      } catch (err) {
+        console.error('SSR page render error:', req.path, err);
+        res.status(200).set({ 'Content-Type': 'text/html' }).send(rawHtml);
       }
-      res.status(seoRes.statusCode).set({ 'Content-Type': 'text/html' }).send(seoRes.html);
     });
   }
+
+  app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
+    console.error('Unhandled Express middleware error:', req.path, err);
+    if (res.headersSent) return;
+    if (req.path.startsWith('/api/')) {
+      res.status(500).json({ error: 'Temporary server error' });
+      return;
+    }
+    const rawHtml = resolveProductionIndexHtml(path.resolve(process.cwd(), 'dist'));
+    res.status(200).set({ 'Content-Type': 'text/html' }).send(rawHtml);
+  });
 
   let startupMaintenanceRunning = false;
   async function deduplicateWorkspaceArticlesAndImages() {

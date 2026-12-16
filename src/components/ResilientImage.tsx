@@ -1,6 +1,4 @@
-import { useState } from 'react';
-import { useNews } from '../context/NewsContext';
-import { BrandMark } from './BrandMark';
+import { useEffect, useState } from 'react';
 
 interface ResilientImageProps {
   src?: string;
@@ -9,9 +7,21 @@ interface ResilientImageProps {
   itemProp?: string;
   className?: string;
   fallbackLabel?: string;
+  articleId?: string;
+  categoryId?: string;
   priority?: boolean;
   width?: number;
   height?: number;
+}
+
+const PHOTO_BACKUP_URL = '/src/assets/images/alamivo_global_horizon_1796729824789.jpg';
+
+function buildResolvePhotoUrl(alt: string, articleId?: string, categoryId?: string): string {
+  const params = new URLSearchParams();
+  if (articleId) params.set('id', articleId);
+  if (categoryId) params.set('cat', categoryId);
+  if (alt) params.set('title', alt.slice(0, 140));
+  return `/api/news/resolve-photo?${params.toString()}`;
 }
 
 export function ResilientImage({
@@ -20,34 +30,40 @@ export function ResilientImage({
   title,
   itemProp,
   className = '',
-  fallbackLabel,
+  articleId,
+  categoryId,
   priority = false,
   width,
   height,
 }: ResilientImageProps) {
-  const [failed, setFailed] = useState(false);
+  const cleanSrc = typeof src === 'string' ? src.trim() : '';
+  const initialSrc = cleanSrc || buildResolvePhotoUrl(alt, articleId, categoryId);
+  const [currentSrc, setCurrentSrc] = useState(initialSrc);
+  const [attempt, setAttempt] = useState(cleanSrc ? 0 : 1);
   const [loaded, setLoaded] = useState(false);
-  const { t } = useNews();
 
-  if (!src || failed) {
-    return (
-      <div
-        className={`flex flex-col items-center justify-center bg-gradient-to-br from-stone-900 via-stone-800 to-rose-950 text-stone-100 p-4 text-center select-none ${className}`}
-        role="img"
-        aria-label={alt}
-        title={title}
-      >
-        <BrandMark size={30} variant="dark" className="w-7 h-7 mb-2 shrink-0" />
-        <span className="font-serif text-xs font-semibold tracking-wide text-stone-200 line-clamp-2 max-w-[220px]">
-          {fallbackLabel || alt || t.dispatchFallback}
-        </span>
-      </div>
-    );
-  }
+  useEffect(() => {
+    const nextClean = typeof src === 'string' ? src.trim() : '';
+    setCurrentSrc(nextClean || buildResolvePhotoUrl(alt, articleId, categoryId));
+    setAttempt(nextClean ? 0 : 1);
+    setLoaded(false);
+  }, [src, alt, articleId, categoryId]);
+
+  const handleError = () => {
+    if (attempt === 0) {
+      setAttempt(1);
+      setCurrentSrc(buildResolvePhotoUrl(alt, articleId, categoryId));
+      return;
+    }
+    if (attempt === 1) {
+      setAttempt(2);
+      setCurrentSrc(PHOTO_BACKUP_URL);
+    }
+  };
 
   return (
     <img
-      src={src}
+      src={currentSrc}
       alt={alt}
       title={title}
       itemProp={itemProp}
@@ -55,9 +71,9 @@ export function ResilientImage({
       height={height}
       referrerPolicy="no-referrer"
       onLoad={() => setLoaded(true)}
-      onError={() => setFailed(true)}
+      onError={handleError}
       className={`object-center transition-opacity duration-200 ${
-        loaded ? 'opacity-100' : 'opacity-90'
+        loaded ? 'opacity-100' : 'opacity-95'
       } ${className}`}
       loading={priority ? 'eager' : 'lazy'}
       decoding="async"

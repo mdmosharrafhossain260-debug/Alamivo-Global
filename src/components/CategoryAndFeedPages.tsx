@@ -45,7 +45,10 @@ function formatRelativeTimeAgo(
 
 function ArticleCard({ article, nowMs }: { article: Article; nowMs: number }) {
   const { navigate, langMeta, fmtNum, fmtDigits } = useNews();
-  const formattedDate = fmtDigits(new Date(article.publishedAt).toLocaleDateString(langMeta.locale));
+  const pubDate = new Date(article.publishedAt);
+  const formattedDate = fmtDigits(
+    `${pubDate.toLocaleDateString(langMeta.locale, { month: 'short', day: 'numeric' })}, ${pubDate.toLocaleTimeString(langMeta.locale, { hour: '2-digit', minute: '2-digit' })}`
+  );
   const relativeAgo = formatRelativeTimeAgo(article.publishedAt, langMeta.locale, fmtDigits, nowMs);
   return (
     <article
@@ -58,11 +61,13 @@ function ArticleCard({ article, nowMs }: { article: Article; nowMs: number }) {
             src={article.featuredImage}
             alt={article.imageAlt || article.title}
             title={article.imageTitle || article.imageCaption || article.title}
+            articleId={article.id}
+            categoryId={article.categoryId}
             className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
           />
         </div>
-        <div className="p-3 space-y-1.5">
-          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-stone-500 dark:text-stone-400">
+        <div className="p-3.5 space-y-2">
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-stone-500 dark:text-stone-400">
             <span className="font-semibold text-rose-800 dark:text-rose-400">
               {article.categoryName}
             </span>
@@ -71,25 +76,25 @@ function ArticleCard({ article, nowMs }: { article: Article; nowMs: number }) {
             {relativeAgo && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="inline-flex items-center gap-0.5 text-stone-600 dark:text-stone-300 font-medium">
-                  <Clock className="w-2.5 h-2.5" />
+                <span className="inline-flex items-center gap-1 text-stone-600 dark:text-stone-300 font-medium">
+                  <Clock className="w-3 h-3" />
                   {relativeAgo}
                 </span>
               </>
             )}
           </div>
-          <h3 className="font-serif text-[15px] font-bold leading-snug text-stone-950 dark:text-white group-hover:text-rose-900 dark:group-hover:text-rose-400 line-clamp-2">
+          <h3 className="font-serif text-[17px] font-bold leading-snug text-stone-950 dark:text-white group-hover:text-rose-900 dark:group-hover:text-rose-400 line-clamp-2">
             {article.title}
           </h3>
-          <p className="text-xs text-stone-600 dark:text-stone-400 line-clamp-2 leading-snug">
+          <p className="text-sm text-stone-600 dark:text-stone-300 line-clamp-2 leading-relaxed">
             {article.excerpt}
           </p>
         </div>
       </div>
-      <div className="px-3 py-2 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400 tabular-nums">
+      <div className="px-3.5 py-2.5 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between text-xs text-stone-500 dark:text-stone-400 tabular-nums">
         <span className="truncate">{article.authorName}</span>
         <span className="inline-flex items-center gap-1 shrink-0">
-          <Eye className="w-3 h-3" /> {fmtNum(article.viewCount)}
+          <Eye className="w-3.5 h-3.5" /> {fmtNum(article.viewCount)}
         </span>
       </div>
     </article>
@@ -120,7 +125,7 @@ function ArticleGridWithRowAds({
 
   const [nowMs, setNowMs] = useState(() => Date.now());
   useEffect(() => {
-    const id = window.setInterval(() => setNowMs(Date.now()), 60_000);
+    const id = window.setInterval(() => setNowMs(Date.now()), 15_000);
     return () => window.clearInterval(id);
   }, []);
 
@@ -370,7 +375,11 @@ export function LatestPage() {
 
 export function BreakingPage() {
   const { breakingNews, articles, navigate, t, langMeta, fmtNum, fmtDigits } = useNews();
-  const nowMs = Date.now();
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNowMs(Date.now()), 15_000);
+    return () => window.clearInterval(id);
+  }, []);
   const active = breakingNews.filter((b) => {
     if (!b.isActive) return false;
     const createdMs = Date.parse(b.startTime || b.createdAt);
@@ -443,7 +452,7 @@ export function SearchPage({ initialQuery = '' }: { initialQuery?: string }) {
   const [query, setQuery] = useState(initialQuery);
   const [nowMs, setNowMs] = useState(() => Date.now());
   useEffect(() => {
-    const id = window.setInterval(() => setNowMs(Date.now()), 60_000);
+    const id = window.setInterval(() => setNowMs(Date.now()), 15_000);
     return () => window.clearInterval(id);
   }, []);
 

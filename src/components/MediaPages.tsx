@@ -68,24 +68,32 @@ export function PhotoGalleryPage() {
           <article
             key={art.id}
             onClick={() => setSelectedId(art.id)}
-            className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded overflow-hidden cursor-pointer group"
+            className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm overflow-hidden cursor-pointer group"
           >
             <div className="relative aspect-[4/3] overflow-hidden bg-stone-100 dark:bg-stone-800">
               <ResilientImage
                 src={art.featuredImage}
                 alt={art.imageAlt || art.title}
                 title={art.imageTitle || art.imageCaption || art.title}
+                articleId={art.id}
+                categoryId={art.categoryId}
                 className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
               />
+              <span className="absolute bottom-2.5 right-2.5 p-2 rounded-sm bg-black/75 text-white">
+                <Camera className="w-4 h-4" />
+              </span>
             </div>
-            <div className="p-4 space-y-1.5">
-              <span className="text-[11px] font-semibold text-rose-800 dark:text-rose-400">
+            <div className="p-4 space-y-2">
+              <span className="text-xs font-semibold text-rose-800 dark:text-rose-400">
                 {t.photojournalism} · {art.categoryName}
               </span>
-              <h2 className="font-serif text-base font-bold text-stone-950 dark:text-white line-clamp-2">
+              <h2 className="font-serif text-lg font-bold leading-snug text-stone-950 dark:text-white group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2">
                 {art.title}
               </h2>
-              <p className="text-xs text-stone-500 dark:text-stone-400">
+              <p className="text-sm text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed">
+                {art.imageCaption || art.excerpt}
+              </p>
+              <p className="text-xs text-stone-500 dark:text-stone-400 pt-1">
                 {art.imagePhotographer || t.photoArchiveTitle}
               </p>
             </div>
@@ -99,56 +107,66 @@ export function PhotoGalleryPage() {
 export function VideoPage() {
   const { articles, adSlots, navigate, t } = useNews();
   const videos = articles.filter((a) => Boolean(a.videoUrl));
-  const displayList = videos.length > 0 ? videos : articles.slice(0, 6);
+  const displayList = (
+    videos.length >= 6
+      ? videos
+      : [...videos, ...articles.filter((a) => !a.videoUrl)]
+  ).slice(0, 12);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
       <AdBanner slotId="AD-02" adSlots={adSlots} />
-      <div className="border-b border-stone-200 dark:border-stone-800 pb-5 flex items-center gap-3">
-        <Play className="w-6 h-6 text-rose-800 dark:text-rose-400 fill-current" />
-        <div>
-          <h1 className="font-serif text-3xl font-bold text-stone-950 dark:text-white">
-            {t.videoDeskTitle}
-          </h1>
-          <p className="text-sm text-stone-600 dark:text-stone-400">
-            {t.videoDeskSubtitle}
-          </p>
+      <div className="bg-[#16181d] text-white rounded-sm p-5 sm:p-7 space-y-6">
+        <div className="border-b border-stone-700/80 pb-5 flex items-center gap-3">
+          <span className="w-10 h-10 rounded-full bg-[#D92027] text-white flex items-center justify-center shrink-0">
+            <Play className="w-5 h-5 fill-current ml-0.5" />
+          </span>
+          <div>
+            <h1 className="font-serif text-3xl font-bold text-white">
+              {t.videoDeskTitle}
+            </h1>
+            <p className="text-sm sm:text-base text-stone-300 mt-0.5">
+              {t.videoDeskSubtitle}
+            </p>
+          </div>
         </div>
-      </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {displayList.map((art) => (
-          <article
-            key={art.id}
-            onClick={() => navigate('article', art.slug)}
-            className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded overflow-hidden cursor-pointer group"
-          >
-            <div className="relative aspect-video bg-stone-900 overflow-hidden">
-              <ResilientImage
-                src={art.featuredImage}
-                alt={art.imageAlt || art.title}
-                title={art.imageTitle || art.imageCaption || art.title}
-                className="w-full h-full object-cover opacity-80 group-hover:scale-[1.03] transition-transform duration-200"
-              />
-              <div className="absolute inset-0 flex items-center justify-center">
-                <span className="w-12 h-12 rounded-full bg-rose-900/90 text-white flex items-center justify-center shadow-lg">
-                  <Play className="w-5 h-5 fill-current ml-0.5" />
-                </span>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {displayList.map((art) => (
+            <article
+              key={art.id}
+              onClick={() => navigate('article', art.slug)}
+              className="bg-stone-900/90 border border-stone-800 rounded-sm overflow-hidden cursor-pointer group flex flex-col"
+            >
+              <div className="relative aspect-video bg-black overflow-hidden">
+                <ResilientImage
+                  src={art.featuredImage}
+                  alt={art.imageAlt || art.title}
+                  title={art.imageTitle || art.imageCaption || art.title}
+                  articleId={art.id}
+                  categoryId={art.categoryId}
+                  className="w-full h-full object-cover opacity-90 group-hover:scale-[1.03] transition-transform duration-200"
+                />
+                <div className="absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors flex items-center justify-center">
+                  <span className="w-14 h-14 rounded-full bg-[#D92027]/95 text-white flex items-center justify-center shadow-xl group-hover:scale-110 transition-transform duration-200">
+                    <Play className="w-6 h-6 fill-current ml-0.5" />
+                  </span>
+                </div>
               </div>
-            </div>
-            <div className="p-4 space-y-2">
-              <span className="text-[11px] font-semibold text-rose-800 dark:text-rose-400">
-                {art.categoryName}
-              </span>
-              <h2 className="font-serif text-base font-bold text-stone-950 dark:text-white line-clamp-2">
-                {art.title}
-              </h2>
-              <p className="text-xs text-stone-600 dark:text-stone-400 line-clamp-2">
-                {art.excerpt}
-              </p>
-            </div>
-          </article>
-        ))}
+              <div className="p-4 space-y-2 flex-1">
+                <span className="text-xs font-semibold text-rose-400">
+                  {art.categoryName}
+                </span>
+                <h2 className="font-serif text-lg font-bold leading-snug text-white group-hover:text-rose-300 transition-colors line-clamp-2">
+                  {art.title}
+                </h2>
+                <p className="text-sm text-stone-300 line-clamp-2 leading-relaxed">
+                  {art.excerpt}
+                </p>
+              </div>
+            </article>
+          ))}
+        </div>
       </div>
     </div>
   );
