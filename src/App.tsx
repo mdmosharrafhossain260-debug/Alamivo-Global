@@ -10,6 +10,7 @@ import { EPaperPage } from './components/EPaperPage';
 import { PhotoGalleryPage, VideoPage } from './components/MediaPages';
 import { PhotocardModal } from './components/PhotocardModal';
 import { AccountModal } from './components/AccountModal';
+import { AdBanner } from './components/AdBanner';
 import { EntryAdsOverlay, PortalFooter, StaticInfoPage, StickyAdBar } from './components/FooterAndOverlays';
 import { SeoHead } from './components/SeoHead';
 import { NOT_FOUND_COPY } from './data/translations';
@@ -105,6 +106,7 @@ function PortalShell() {
   const {
     articles,
     categories,
+    adSlots,
     route,
     routeParam,
     navigate,
@@ -296,6 +298,21 @@ function PortalShell() {
               }
             />
             <BreakingTicker />
+            <div className="max-w-[1280px] mx-auto px-3 sm:px-5 pt-2.5 flex justify-center print:hidden">
+              <AdBanner
+                slotId={
+                  route === 'category' && adSlots.some((s) => s.id === 'AD-CAT-TOP' && s.isEnabled)
+                    ? 'AD-CAT-TOP'
+                    : route === 'latest' && adSlots.some((s) => s.id === 'AD-LATEST-TOP' && s.isEnabled)
+                    ? 'AD-LATEST-TOP'
+                    : route === 'article' && adSlots.some((s) => s.id === 'AD-SINGLE-TOP' && s.isEnabled)
+                    ? 'AD-SINGLE-TOP'
+                    : 'AD-02'
+                }
+                adSlots={adSlots}
+                className="max-w-4xl"
+              />
+            </div>
           </>
         )}
 

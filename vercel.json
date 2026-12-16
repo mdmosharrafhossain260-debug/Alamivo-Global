@@ -16,7 +16,7 @@
   "functions": {
     "api/index.ts": {
       "maxDuration": 60,
-      "includeFiles": "{data/**,dist/**,api/_dist-index.html,index.html,server.ts,src/**,firebase-applet-config.json}"
+      "includeFiles": "{data/**,api/_dist-index.html,index.html,firebase-applet-config.json}"
     }
   },
   "rewrites": [

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Camera, Play } from 'lucide-react';
 import { useNews } from '../context/NewsContext';
 import { AdBanner } from './AdBanner';
@@ -9,10 +9,13 @@ export function PhotoGalleryPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const photos = articles.slice(0, 12);
   const active = photos.find((a) => a.id === selectedId);
+  const photoChunks = Array.from({ length: Math.ceil(photos.length / 6) }, (_, i) =>
+    photos.slice(i * 6, i * 6 + 6)
+  );
+  const photoSlots = ['AD-07', 'AD-MORE-TOP', 'AD-MORE-BOTTOM'];
 
   return (
     <div className="max-w-7xl mx-auto px-3 sm:px-5 py-3.5 space-y-4">
-      <AdBanner slotId="AD-02" adSlots={adSlots} />
       <div className="border-b border-stone-200 dark:border-stone-800 pb-3 flex items-center gap-3">
         <Camera className="w-6 h-6 text-rose-800 dark:text-rose-400" />
         <div>
@@ -63,41 +66,57 @@ export function PhotoGalleryPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-        {photos.map((art) => (
-          <article
-            key={art.id}
-            onClick={() => setSelectedId(art.id)}
-            className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm overflow-hidden cursor-pointer group"
-          >
-            <div className="relative aspect-[4/3] overflow-hidden bg-stone-100 dark:bg-stone-800">
-              <ResilientImage
-                src={art.featuredImage}
-                alt={art.imageAlt || art.title}
-                title={art.imageTitle || art.imageCaption || art.title}
-                articleId={art.id}
-                categoryId={art.categoryId}
-                className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
-              />
-              <span className="absolute bottom-2.5 right-2.5 p-2 rounded-sm bg-black/75 text-white">
-                <Camera className="w-4 h-4" />
-              </span>
+      <div className="space-y-4">
+        {photoChunks.map((group, cIdx) => (
+          <Fragment key={`pg-chunk-${cIdx}`}>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              {group.map((art) => (
+                <article
+                  key={art.id}
+                  onClick={() => setSelectedId(art.id)}
+                  className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm overflow-hidden cursor-pointer group"
+                >
+                  <div className="relative aspect-[4/3] overflow-hidden bg-stone-100 dark:bg-stone-800">
+                    <ResilientImage
+                      src={art.featuredImage}
+                      alt={art.imageAlt || art.title}
+                      title={art.imageTitle || art.imageCaption || art.title}
+                      articleId={art.id}
+                      categoryId={art.categoryId}
+                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
+                    />
+                    <span className="absolute bottom-2.5 right-2.5 p-2 rounded-sm bg-black/75 text-white">
+                      <Camera className="w-4 h-4" />
+                    </span>
+                  </div>
+                  <div className="p-3 space-y-1.5">
+                    <span className="text-sm font-semibold text-rose-800 dark:text-rose-400">
+                      {t.photojournalism} · {art.categoryName}
+                    </span>
+                    <h2 className="font-serif text-xl font-bold leading-snug text-stone-950 dark:text-white group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2 editorial-justify">
+                      {art.title}
+                    </h2>
+                    <p className="text-base text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed editorial-justify">
+                      {art.imageCaption || art.excerpt}
+                    </p>
+                    <p className="text-sm text-stone-500 dark:text-stone-400 pt-0.5">
+                      {art.imagePhotographer || t.photoArchiveTitle}
+                    </p>
+                  </div>
+                </article>
+              ))}
             </div>
-            <div className="p-3 space-y-1.5">
-              <span className="text-sm font-semibold text-rose-800 dark:text-rose-400">
-                {t.photojournalism} · {art.categoryName}
-              </span>
-              <h2 className="font-serif text-xl font-bold leading-snug text-stone-950 dark:text-white group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2 editorial-justify">
-                {art.title}
-              </h2>
-              <p className="text-base text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed editorial-justify">
-                {art.imageCaption || art.excerpt}
-              </p>
-              <p className="text-sm text-stone-500 dark:text-stone-400 pt-0.5">
-                {art.imagePhotographer || t.photoArchiveTitle}
-              </p>
-            </div>
-          </article>
+            {(cIdx < photoChunks.length - 1 || group.length >= 6) && (
+              <div className="flex justify-center">
+                <AdBanner
+                  slotId={photoSlots[cIdx % photoSlots.length]}
+                  adSlots={adSlots}
+                  compact
+                  className="max-w-4xl"
+                />
+              </div>
+            )}
+          </Fragment>
         ))}
       </div>
     </div>
@@ -112,10 +131,13 @@ export function VideoPage() {
       ? videos
       : [...videos, ...articles.filter((a) => !a.videoUrl)]
   ).slice(0, 12);
+  const videoChunks = Array.from({ length: Math.ceil(displayList.length / 6) }, (_, i) =>
+    displayList.slice(i * 6, i * 6 + 6)
+  );
+  const videoSlots = ['AD-14', 'AD-MORE-TOP', 'AD-MORE-BOTTOM'];
 
   return (
     <div className="max-w-7xl mx-auto px-3 sm:px-5 py-3.5 space-y-4">
-      <AdBanner slotId="AD-02" adSlots={adSlots} />
       <div className="bg-[#16181d] text-white rounded-sm p-3 sm:p-4 space-y-3.5">
         <div className="border-b border-stone-700/80 pb-3 flex items-center gap-3">
           <span className="w-10 h-10 rounded-full bg-[#D92027] text-white flex items-center justify-center shrink-0">
@@ -131,8 +153,11 @@ export function VideoPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          {displayList.map((art) => (
+        <div className="space-y-4">
+          {videoChunks.map((group, cIdx) => (
+            <Fragment key={`vg-chunk-${cIdx}`}>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          {group.map((art) => (
             <article
               key={art.id}
               onClick={() => navigate('article', art.slug)}
@@ -165,6 +190,19 @@ export function VideoPage() {
                 </p>
               </div>
             </article>
+          ))}
+              </div>
+              {(cIdx < videoChunks.length - 1 || group.length >= 6) && (
+                <div className="flex justify-center">
+                  <AdBanner
+                    slotId={videoSlots[cIdx % videoSlots.length]}
+                    adSlots={adSlots}
+                    compact
+                    className="max-w-4xl"
+                  />
+                </div>
+              )}
+            </Fragment>
           ))}
         </div>
       </div>

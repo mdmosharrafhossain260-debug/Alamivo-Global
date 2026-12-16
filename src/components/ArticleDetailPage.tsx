@@ -409,19 +409,15 @@ export function ArticleDetailPage({
   const affiliate = article.affiliateProduct;
   const paragraphs = article.content.split('\n\n').filter(Boolean);
 
-  const latestSidebar = articles.filter((a) => a.id !== article.id).slice(0, 5);
+  const latestSidebar = articles.filter((a) => a.id !== article.id).slice(0, 6);
   const mostReadSidebar = [...articles]
     .filter((a) => a.id !== article.id)
     .sort((a, b) => (b.viewCount || 0) - (a.viewCount || 0))
-    .slice(0, 5);
+    .slice(0, 6);
   const activeSidebarList = sidebarTab === 'latest' ? latestSidebar : mostReadSidebar;
 
   return (
     <article className="max-w-[1200px] mx-auto px-3 sm:px-5 py-3 sm:py-4 space-y-3.5">
-      <div className="flex justify-center">
-        <AdBanner slotId="AD-SINGLE-TOP" adSlots={adSlots} className="max-w-4xl" />
-      </div>
-
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Prothom Alo Main Single Article Column */}
         <div className="lg:col-span-8 space-y-3">
@@ -696,20 +692,31 @@ export function ArticleDetailPage({
             </figcaption>
           </figure>
 
-          {/* Editorial Reading Prose */}
+          {/* Editorial Reading Prose (with inline ad after every 2 paragraphs) */}
           <div className="space-y-3 text-[20px] sm:text-[22px] leading-[1.78] text-stone-900 dark:text-stone-100 editorial-justify">
-            {paragraphs.map((para, idx) => (
-              <p
-                key={idx}
-                className={
-                  idx === 0
-                    ? 'first-letter:text-5xl first-letter:font-serif first-letter:font-extrabold first-letter:float-left first-letter:mr-3 first-letter:mt-1 first-letter:leading-none first-letter:text-[#D92027] dark:first-letter:text-rose-400'
-                    : undefined
-                }
-              >
-                {para}
-              </p>
-            ))}
+            {paragraphs.map((para, idx) => {
+              const inlinePool = ['AD-10', 'AD-SINGLE-TITLE', 'AD-MORE-TOP', 'AD-MORE-BOTTOM'];
+              const showInlineAd = (idx + 1) % 2 === 0 && idx < paragraphs.length - 1;
+              const inlineSlotId = inlinePool[Math.floor(idx / 2) % inlinePool.length];
+              return (
+                <div key={idx} className="space-y-3">
+                  <p
+                    className={
+                      idx === 0
+                        ? 'first-letter:text-5xl first-letter:font-serif first-letter:font-extrabold first-letter:float-left first-letter:mr-3 first-letter:mt-1 first-letter:leading-none first-letter:text-[#D92027] dark:first-letter:text-rose-400'
+                        : undefined
+                    }
+                  >
+                    {para}
+                  </p>
+                  {showInlineAd && (
+                    <div className="py-1 flex justify-center not-prose">
+                      <AdBanner slotId={inlineSlotId} adSlots={adSlots} compact className="max-w-3xl" />
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
 
           {/* Topics */}
@@ -1005,24 +1012,27 @@ export function ArticleDetailPage({
                 <article
                   key={`side-${item.id}`}
                   onClick={() => navigate('article', item.slug)}
-                  className="py-2 first:pt-0 last:pb-0 group cursor-pointer flex items-start gap-2.5"
+                  className="py-2.5 first:pt-0 last:pb-0 group cursor-pointer flex items-start gap-2.5"
                 >
-                  <span className="font-serif text-xl font-extrabold text-stone-300 dark:text-stone-600 group-hover:text-[#D92027] tabular-nums leading-none pt-0.5">
+                  <span className="w-4 shrink-0 font-serif text-lg font-extrabold text-stone-300 dark:text-stone-600 group-hover:text-[#D92027] tabular-nums leading-none pt-0.5 transition-colors">
                     {fmtDigits(idx + 1)}
                   </span>
-                  <div className="flex-1 min-w-0">
+                  <div className="flex-1 min-w-0 space-y-1">
                     <h3 className="font-serif text-[17px] font-bold leading-snug text-stone-900 dark:text-stone-100 group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2 editorial-justify">
                       {item.title}
                     </h3>
+                    <div className="flex items-center gap-1.5 text-[13px] text-stone-500 dark:text-stone-400">
+                      <span className="truncate">{item.categoryName}</span>
+                    </div>
                   </div>
-                  <div className="w-16 aspect-[4/3] rounded-sm overflow-hidden bg-stone-100 dark:bg-stone-800 shrink-0">
+                  <div className="w-22 aspect-[4/3] rounded-sm overflow-hidden bg-stone-100 dark:bg-stone-800 shrink-0 border border-stone-200/70 dark:border-stone-800">
                     <ResilientImage
                       src={item.featuredImage}
                       alt={item.imageAlt || item.title}
                       title={item.imageTitle || item.title}
                       articleId={item.id}
                       categoryId={item.categoryId}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-200"
                     />
                   </div>
                 </article>

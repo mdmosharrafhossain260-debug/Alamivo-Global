@@ -394,7 +394,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
       return false;
     }
     if (['bn', 'hi', 'ar', 'zh', 'ru', 'ja', 'ur', 'ko'].includes(lang)) {
-      if (/\b[a-z]{3,}\s+[a-z]{3,}\s+[a-z]{3,}\b/.test(plain)) {
+      if (/\b[a-z]{3,}\s+[a-z]{3,}\s+[a-z]{3,}\s+[a-z]{3,}\b/.test(plain)) {
         return false;
       }
       if (
@@ -1727,10 +1727,10 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
     }
 
     const p1Batch = Array.from(priorityMap.entries())
-      .slice(0, 60)
+      .slice(0, 48)
       .map(([key, text]) => ({ key, text }));
     const p2Batch = Array.from(secondaryMap.entries())
-      .slice(0, p1Batch.length > 0 ? 12 : 24)
+      .slice(0, p1Batch.length > 0 ? 2 : 5)
       .map(([key, text]) => ({ key, text }));
 
     if (p1Batch.length === 0 && p2Batch.length === 0) return;
@@ -1744,6 +1744,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
       }
       let returnedCount = 0;
       let rateLimitedOrFailed = false;
+      const returnedKeys = new Set<string>();
       fetch('/api/translate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1764,6 +1765,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
             const v = returned[item.key];
             if (isCleanDynamicTranslation(reqLang, v, item.text)) {
               cleanReturned[item.key] = v;
+              returnedKeys.add(item.key);
               returnedCount += 1;
             } else {
               attempts[item.key] = (attempts[item.key] || 0) + 1;
@@ -1791,13 +1793,13 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
               rateLimitedOrFailed ||
               priorityMap.size > p1Batch.length ||
               secondaryMap.size > p2Batch.length ||
-              (returnedCount === 0 && batch.some((b) => (attempts[b.key] || 0) < 3));
+              batch.some((b) => !returnedKeys.has(b.key) && (attempts[b.key] || 0) < 3);
             if (hasMoreQueued) {
               window.setTimeout(() => {
                 if (activeLanguageRef.current === reqLang) {
                   setTranslateTick((n) => n + 1);
                 }
-              }, rateLimitedOrFailed ? Math.max(delayOnEndMs, 3000) : delayOnEndMs);
+              }, rateLimitedOrFailed ? Math.max(delayOnEndMs, 3500) : delayOnEndMs);
             }
           }
         });
@@ -2362,9 +2364,14 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
         }).catch(() => undefined);
       }
 
-      if (precomputedTranslations && Object.keys(precomputedTranslations).length > 0) {
+      const precomputedLangCount =
+        precomputedTranslations && typeof precomputedTranslations === 'object'
+          ? Object.keys(precomputedTranslations).length
+          : 0;
+      if (precomputedTranslations && precomputedLangCount > 0) {
         await persistArticleTranslationBundle(clean.id, precomputedTranslations);
-      } else if (publiclyLive) {
+      }
+      if (publiclyLive && precomputedLangCount < 14) {
         fetch('/api/news/translate-bundle', {
           method: 'POST',
           headers: authJsonHdrs,

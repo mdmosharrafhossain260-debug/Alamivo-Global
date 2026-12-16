@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { ArrowRight, Camera, Clock, Play } from 'lucide-react';
 import { useNews } from '../context/NewsContext';
 import type { Article, HomepageSection } from '../types';
@@ -30,7 +30,7 @@ export function HomePage() {
   const { articles, homepageSections, adSlots, categories, navigate, t, langMeta, fmtNum, fmtDigits } = useNews();
   const [railTab, setRailTab] = useState<'latest' | 'mostRead'>('latest');
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const [chronologicalLimit, setChronologicalLimit] = useState(24);
+  const [chronologicalLimit, setChronologicalLimit] = useState(20);
 
   useEffect(() => {
     const id = window.setInterval(() => setNowMs(Date.now()), 15_000);
@@ -114,7 +114,7 @@ export function HomePage() {
     );
   };
 
-  const renderSection = (sec: HomepageSection) => {
+  const renderSectionBody = (sec: HomepageSection) => {
     if (sec.type === 'hero') {
       const newestArticle = articles[0];
       const newestPubMs = newestArticle ? Date.parse(newestArticle.publishedAt) || 0 : 0;
@@ -134,20 +134,16 @@ export function HomePage() {
       const leftIds = new Set(leftStack.map((a) => a.id));
       const subLeads = pool.filter((a) => !leftIds.has(a.id)).slice(0, 2);
 
-      const latestRail = articles.slice(0, 8);
+      const latestRail = articles.slice(0, 6);
       const mostReadRail = [...articles]
         .sort((a, b) => (b.viewCount || 0) - (a.viewCount || 0))
-        .slice(0, 8);
+        .slice(0, 6);
       const activeRail = railTab === 'latest' ? latestRail : mostReadRail;
 
       if (!lead) return null;
 
       return (
         <section key={sec.id} className="space-y-2.5">
-          <div className="flex justify-center">
-            <AdBanner slotId="AD-02" adSlots={adSlots} className="max-w-4xl" />
-          </div>
-
           {/* 3-Column Broadsheet Front Page Lead Grid (Left 3 + Center 6 + Right 3) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-y-3 lg:gap-0 lg:divide-x divide-stone-200 dark:divide-stone-800 border-b border-stone-200 dark:border-stone-800 pb-3.5">
             {/* Left Column: Stacked Dispatches + Bottom Left Sidebar Ad */}
@@ -333,20 +329,30 @@ export function HomePage() {
                     <article
                       key={art.id}
                       onClick={() => navigate('article', art.slug)}
-                      className="py-2 group cursor-pointer flex items-start gap-2.5"
+                      className="py-2.5 group cursor-pointer flex items-start gap-2"
                     >
-                      <span className="font-serif text-xl font-extrabold text-stone-300 dark:text-stone-600 group-hover:text-[#D92027] tabular-nums leading-none pt-0.5 transition-colors">
+                      <span className="w-4 shrink-0 font-serif text-lg font-extrabold text-stone-300 dark:text-stone-600 group-hover:text-[#D92027] tabular-nums leading-none pt-0.5 transition-colors">
                         {fmtDigits(String(index + 1))}
                       </span>
-                      <div className="min-w-0 flex-1 space-y-0.5">
-                        <h3 className="font-serif text-[17px] sm:text-[17.5px] font-bold leading-snug text-stone-900 dark:text-stone-100 group-hover:text-[#D92027] dark:group-hover:text-rose-400 transition-colors line-clamp-2 editorial-justify">
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <h3 className="font-serif text-[16.5px] sm:text-[17px] font-bold leading-snug text-stone-900 dark:text-stone-100 group-hover:text-[#D92027] dark:group-hover:text-rose-400 transition-colors line-clamp-2 editorial-justify">
                           {art.title}
                         </h3>
-                        <div className="flex items-center gap-1.5 text-sm text-stone-500 dark:text-stone-400">
-                          <span>{art.categoryName}</span>
+                        <div className="flex items-center gap-1.5 text-[13.5px] text-stone-500 dark:text-stone-400">
+                          <span className="truncate">{art.categoryName}</span>
                           <span aria-hidden="true">·</span>
-                          <span>{rel(art.publishedAt)}</span>
+                          <span className="shrink-0">{rel(art.publishedAt)}</span>
                         </div>
+                      </div>
+                      <div className="w-20 aspect-[4/3] overflow-hidden rounded-sm bg-stone-100 dark:bg-stone-800 shrink-0 border border-stone-200/70 dark:border-stone-800">
+                        <ResilientImage
+                          src={art.featuredImage}
+                          alt={art.imageAlt || art.title}
+                          title={art.imageTitle || art.title}
+                          articleId={art.id}
+                          categoryId={art.categoryId}
+                          className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-200"
+                        />
                       </div>
                     </article>
                   ))}
@@ -392,12 +398,7 @@ export function HomePage() {
 
     if (list.length === 0) return null;
 
-    const sectionAdTop =
-      sec.adEnabled && sec.adSlotId ? (
-        <div className="flex justify-center">
-          <AdBanner slotId={sec.adSlotId} adSlots={adSlots} className="max-w-4xl" />
-        </div>
-      ) : null;
+    const sectionAdTop = null;
 
     const key = sec.categoryId || sec.type;
 
@@ -1769,12 +1770,85 @@ export function HomePage() {
     );
   };
 
+  const activeBannerPool = Array.from(
+    new Set([
+      ...[
+        'AD-18',
+        'AD-03',
+        'AD-04',
+        'AD-05',
+        'AD-06',
+        'AD-25',
+        'AD-07',
+        'AD-14',
+        'AD-15',
+        'AD-19',
+        'AD-20',
+        'AD-21',
+        'AD-23',
+        'AD-24',
+        'AD-08',
+        'AD-MORE-TOP',
+        'AD-MORE-BOTTOM',
+        'AD-CAT-TOP',
+        'AD-LATEST-TOP',
+        'AD-SINGLE-TITLE',
+        'AD-10',
+      ].filter((id) => adSlots.some((s) => s.id === id && s.isEnabled)),
+      ...adSlots
+        .filter(
+          (s) =>
+            s.isEnabled &&
+            (s.adType === 'banner' || !s.adType) &&
+            !['AD-STICKY', 'AD-01', 'AD-02', 'AD-FOOTER-MID'].includes(s.id)
+        )
+        .map((s) => s.id),
+    ])
+  );
+
+  const renderSection = (sec: HomepageSection, secIdx: number) => {
+    const body = renderSectionBody(sec);
+    if (!body) return null;
+
+    let afterSlotId: string | undefined;
+    if (sec.type === 'hero') {
+      afterSlotId =
+        adSlots.find((s) => s.id === 'AD-SINGLE-TITLE' && s.isEnabled)?.id ||
+        adSlots.find((s) => s.id === 'AD-10' && s.isEnabled)?.id ||
+        activeBannerPool.find((id) => id !== 'AD-18') ||
+        activeBannerPool[0];
+    } else if (
+      sec.adSlotId &&
+      sec.adSlotId !== 'AD-02' &&
+      adSlots.some((s) => s.id === sec.adSlotId && s.isEnabled)
+    ) {
+      afterSlotId = sec.adSlotId;
+    } else if (activeBannerPool.length > 0) {
+      afterSlotId = activeBannerPool[secIdx % activeBannerPool.length];
+    }
+
+    return (
+      <Fragment key={sec.id}>
+        {body}
+        {afterSlotId && (
+          <div className="flex justify-center">
+            <AdBanner slotId={afterSlotId} adSlots={adSlots} className="max-w-4xl" />
+          </div>
+        )}
+      </Fragment>
+    );
+  };
+
   const chronologicalArticles = articles.slice(0, chronologicalLimit);
   const hasMoreChronological = chronologicalLimit < articles.length;
+  const chronologicalChunks = Array.from(
+    { length: Math.ceil(chronologicalArticles.length / 8) },
+    (_, i) => chronologicalArticles.slice(i * 8, i * 8 + 8)
+  );
 
   return (
     <div className="max-w-[1280px] mx-auto px-3 sm:px-5 py-2.5 sm:py-3.5 space-y-4">
-      {enabledSections.map((sec) => renderSection(sec))}
+      {enabledSections.map((sec, secIdx) => renderSection(sec, secIdx))}
 
       {articles.length > 0 && (
         <section className="space-y-3 pt-3.5 border-t-2 border-stone-900 dark:border-stone-700">
@@ -1783,9 +1857,6 @@ export function HomePage() {
               <h2 className="font-serif text-2xl sm:text-[1.75rem] font-extrabold text-stone-950 dark:text-white">
                 {t.latestDispatchesTitle}
               </h2>
-              <span className="px-2.5 py-0.5 rounded-sm bg-stone-100 dark:bg-stone-800 text-sm font-bold text-stone-700 dark:text-stone-300 tabular-nums">
-                {fmtNum(articles.length)}
-              </span>
             </div>
             <button
               type="button"
@@ -1797,72 +1868,91 @@ export function HomePage() {
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-            {chronologicalArticles.map((art) => (
-              <article
-                key={`chrono-${art.id}`}
-                onClick={() => navigate('article', art.slug)}
-                className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm overflow-hidden group cursor-pointer flex flex-col justify-between"
-              >
-                <div>
-                  <div className="aspect-[16/10] w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
-                    <ResilientImage
-                      src={art.featuredImage}
-                      alt={art.imageAlt || art.title}
-                      title={art.imageTitle || art.title}
-                      articleId={art.id}
-                      categoryId={art.categoryId}
-                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
-                    />
+          <div className="space-y-3.5">
+            {chronologicalChunks.map((group, cIdx) => {
+              const chronoSlotId =
+                activeBannerPool.length > 0
+                  ? activeBannerPool[(cIdx + 4) % activeBannerPool.length]
+                  : 'AD-10';
+              const showAdAfterChunk =
+                cIdx < chronologicalChunks.length - 1 || (group.length >= 8 && hasMoreChronological);
+              return (
+                <Fragment key={`chrono-chunk-${cIdx}`}>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                    {group.map((art) => (
+                      <article
+                        key={`chrono-${art.id}`}
+                        onClick={() => navigate('article', art.slug)}
+                        className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm overflow-hidden group cursor-pointer flex flex-col justify-between"
+                      >
+                        <div>
+                          <div className="aspect-[16/10] w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
+                            <ResilientImage
+                              src={art.featuredImage}
+                              alt={art.imageAlt || art.title}
+                              title={art.imageTitle || art.title}
+                              articleId={art.id}
+                              categoryId={art.categoryId}
+                              className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
+                            />
+                          </div>
+                          <div className="p-2.5 sm:p-3 space-y-1.5">
+                            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm text-stone-500 dark:text-stone-400">
+                              <span className="font-bold text-[#D92027] dark:text-rose-400">
+                                {art.categoryName}
+                              </span>
+                              <span aria-hidden="true">·</span>
+                              <span className="tabular-nums">{fmtTimeStamp(art.publishedAt)}</span>
+                              <span aria-hidden="true">·</span>
+                              <span className="font-medium text-stone-700 dark:text-stone-300">
+                                {rel(art.publishedAt)}
+                              </span>
+                            </div>
+                            <h3 className="font-serif text-[18.5px] font-bold leading-snug text-stone-950 dark:text-white group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2 editorial-justify">
+                              {art.title}
+                            </h3>
+                            <p className="text-base text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed editorial-justify">
+                              {art.excerpt}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="px-3 py-1.5 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between text-sm text-stone-500 dark:text-stone-400">
+                          <span className="truncate">{art.authorName}</span>
+                          <span className="inline-flex items-center gap-1 tabular-nums shrink-0">
+                            <Clock className="w-3.5 h-3.5" /> {fmtNum(art.readingTimeMinutes)} {t.minRead}
+                          </span>
+                        </div>
+                      </article>
+                    ))}
                   </div>
-                  <div className="p-2.5 sm:p-3 space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm text-stone-500 dark:text-stone-400">
-                      <span className="font-bold text-[#D92027] dark:text-rose-400">
-                        {art.categoryName}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span className="tabular-nums">{fmtTimeStamp(art.publishedAt)}</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="font-medium text-stone-700 dark:text-stone-300">
-                        {rel(art.publishedAt)}
-                      </span>
+                  {showAdAfterChunk && (
+                    <div className="flex justify-center pt-0.5">
+                      <AdBanner slotId={chronoSlotId} adSlots={adSlots} compact className="max-w-4xl" />
                     </div>
-                    <h3 className="font-serif text-[18.5px] font-bold leading-snug text-stone-950 dark:text-white group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2 editorial-justify">
-                      {art.title}
-                    </h3>
-                    <p className="text-base text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed editorial-justify">
-                      {art.excerpt}
-                    </p>
-                  </div>
-                </div>
-                <div className="px-3 py-1.5 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between text-sm text-stone-500 dark:text-stone-400">
-                  <span className="truncate">{art.authorName}</span>
-                  <span className="inline-flex items-center gap-1 tabular-nums shrink-0">
-                    <Clock className="w-3.5 h-3.5" /> {fmtNum(art.readingTimeMinutes)} {t.minRead}
-                  </span>
-                </div>
-              </article>
-            ))}
+                  )}
+                </Fragment>
+              );
+            })}
           </div>
 
-          {hasMoreChronological && (
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+            {hasMoreChronological && (
               <button
                 type="button"
-                onClick={() => setChronologicalLimit((prev) => Math.min(articles.length, prev + 24))}
-                className="px-4 py-2 rounded-sm border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 hover:border-[#D92027] text-base font-bold text-stone-900 dark:text-stone-100 cursor-pointer transition-colors"
+                onClick={() => setChronologicalLimit((prev) => Math.min(articles.length, prev + 20))}
+                className="px-5 py-2 rounded-sm border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 hover:border-[#D92027] hover:text-[#D92027] dark:hover:text-rose-400 text-base font-bold text-stone-900 dark:text-stone-100 cursor-pointer transition-colors"
               >
-                + {fmtNum(Math.min(24, articles.length - chronologicalLimit))} {t.allStories}
+                {t.loadMore}
               </button>
-              <button
-                type="button"
-                onClick={() => setChronologicalLimit(articles.length)}
-                className="px-4 py-2 rounded-sm bg-[#D92027] hover:bg-rose-700 text-base font-bold text-white cursor-pointer transition-colors"
-              >
-                {t.allStories} ({fmtNum(articles.length)})
-              </button>
-            </div>
-          )}
+            )}
+            <button
+              type="button"
+              onClick={() => navigate('latest')}
+              className="px-5 py-2 rounded-sm bg-[#D92027] hover:bg-rose-700 text-base font-bold text-white cursor-pointer transition-colors"
+            >
+              {t.allStories}
+            </button>
+          </div>
         </section>
       )}
     </div>

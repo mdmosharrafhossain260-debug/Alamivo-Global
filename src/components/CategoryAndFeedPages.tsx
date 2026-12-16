@@ -190,8 +190,6 @@ export function CategoryPage({
 
   return (
     <div className="max-w-7xl mx-auto px-3 sm:px-5 py-3 space-y-3">
-      <AdBanner slotId="AD-CAT-TOP" adSlots={adSlots} compact />
-
       <div className="border-b border-stone-200 dark:border-stone-800 pb-2.5 space-y-1.5">
         <h1 className="font-serif text-3xl sm:text-4xl font-bold text-stone-950 dark:text-white">
           {category.name}
@@ -305,7 +303,6 @@ export function LatestPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-3 sm:px-5 py-3 space-y-3">
-      <AdBanner slotId="AD-LATEST-TOP" adSlots={adSlots} compact />
       <div className="border-b border-stone-200 dark:border-stone-800 pb-2.5">
         <h1 className="font-serif text-3xl sm:text-4xl font-bold text-stone-950 dark:text-white">
           {t.latestDispatchesTitle}
@@ -448,13 +445,8 @@ export function BreakingPage() {
 }
 
 export function SearchPage({ initialQuery = '' }: { initialQuery?: string }) {
-  const { articles, t, fmtNum } = useNews();
+  const { articles, adSlots, t, fmtNum } = useNews();
   const [query, setQuery] = useState(initialQuery);
-  const [nowMs, setNowMs] = useState(() => Date.now());
-  useEffect(() => {
-    const id = window.setInterval(() => setNowMs(Date.now()), 15_000);
-    return () => window.clearInterval(id);
-  }, []);
 
   const q = query.trim().toLowerCase();
   const results = q
@@ -491,11 +483,17 @@ export function SearchPage({ initialQuery = '' }: { initialQuery?: string }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        {results.map((art) => (
-          <ArticleCard key={art.id} article={art} nowMs={nowMs} />
-        ))}
-      </div>
+      <ArticleGridWithRowAds
+        items={results}
+        adSlots={adSlots}
+        preferredSlotIds={[
+          'AD-MORE-TOP',
+          'AD-CAT-TOP',
+          'AD-SINGLE-TOP',
+          'AD-MORE-BOTTOM',
+          'AD-LATEST-TOP',
+        ]}
+      />
     </div>
   );
 }

@@ -7,7 +7,12 @@ import express from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 
-const __serverDir = path.dirname(fileURLToPath(import.meta.url));
+const __serverDir =
+  typeof import.meta !== 'undefined' && import.meta.url
+    ? path.dirname(fileURLToPath(import.meta.url))
+    : typeof __dirname !== 'undefined'
+    ? __dirname
+    : process.cwd();
 
 function safeDecodeURIComponent(value: string): string {
   try {
@@ -1690,6 +1695,12 @@ export async function createApp(): Promise<express.Express> {
         res.sendFile(cachedDiskPath);
         return;
       }
+      const repoUploadPath = path.join(REPO_DATA_DIR, 'uploads', 'auto', safeFile);
+      if (DATA_DIR !== REPO_DATA_DIR && fs.existsSync(repoUploadPath)) {
+        res.setHeader('Cache-Control', 'public, max-age=86400');
+        res.sendFile(repoUploadPath);
+        return;
+      }
       await ensureFirestoreHydrated(2000);
       const targetPath = `/uploads/auto/${safeFile}`;
       const matchedRec = getAllMergedArticleRecords().find((r) => {
@@ -1824,12 +1835,40 @@ export async function createApp(): Promise<express.Express> {
     ko: 'Korean',
   };
   const NON_LATIN_LANGS = new Set(['bn', 'hi', 'ar', 'zh', 'ru', 'ja', 'ur', 'ko']);
-  const GEMINI_FAST_MODEL = 'gemini-3-flash-preview';
+  const GEMINI_FAST_MODEL = 'gemini-3.5-flash-lite';
   const GEMINI_FALLBACK_MODEL = 'gemini-3.1-flash-lite-preview';
+  const GEMINI_CANDIDATE_MODELS = [GEMINI_FAST_MODEL, GEMINI_FALLBACK_MODEL, 'gemini-4-hydrogen'];
   const modelCooldownUntil = new Map<string, number>();
   let geminiQuotaCooldownUntil = 0;
   let preTranslateYieldUntil = 0;
   let liveTranslateInFlight = 0;
+
+  function extractJsonObjectFromModelText<T = Record<string, unknown>>(rawText: string, fallback: T): T {
+    const trimmed = String(rawText || '').trim();
+    if (!trimmed) return fallback;
+    const tryParse = (candidate: string): T | null => {
+      try {
+        const parsed = JSON.parse(candidate);
+        return parsed && typeof parsed === 'object' ? (parsed as T) : null;
+      } catch {
+        return null;
+      }
+    };
+    const direct = tryParse(trimmed);
+    if (direct) return direct;
+    const fencedMatch = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    if (fencedMatch && fencedMatch[1]) {
+      const fromFence = tryParse(fencedMatch[1].trim());
+      if (fromFence) return fromFence;
+    }
+    const firstBrace = trimmed.indexOf('{');
+    const lastBrace = trimmed.lastIndexOf('}');
+    if (firstBrace !== -1 && lastBrace > firstBrace) {
+      const fromBraces = tryParse(trimmed.slice(firstBrace, lastBrace + 1));
+      if (fromBraces) return fromBraces;
+    }
+    return fallback;
+  }
 
   async function generateTextWithFallback(
     ai: GoogleGenAI,
@@ -1841,7 +1880,7 @@ export async function createApp(): Promise<express.Express> {
     }
   ): Promise<{ text: string; modelUsed: string }> {
     const now = Date.now();
-    const candidates = [GEMINI_FAST_MODEL, GEMINI_FALLBACK_MODEL].sort((a, b) => {
+    const candidates = [...GEMINI_CANDIDATE_MODELS].sort((a, b) => {
       const aCool = (modelCooldownUntil.get(a) || 0) > now ? 1 : 0;
       const bCool = (modelCooldownUntil.get(b) || 0) > now ? 1 : 0;
       return aCool - bCool;
@@ -1856,10 +1895,11 @@ export async function createApp(): Promise<express.Express> {
       const invokeModel = async (withThinking: boolean) => {
         const requestedLevel = params.thinkingLevel || ThinkingLevel.LOW;
         const safeLevel =
-          model === GEMINI_FAST_MODEL && requestedLevel === ThinkingLevel.MINIMAL
+          model === 'gemini-4-hydrogen' && requestedLevel === ThinkingLevel.MINIMAL
             ? ThinkingLevel.LOW
             : requestedLevel;
-        return ai.models.generateContent({
+        let timeoutId: ReturnType<typeof setTimeout> | undefined;
+        const reqPromise = ai.models.generateContent({
           model,
           contents: params.contents,
           config: {
@@ -1868,13 +1908,21 @@ export async function createApp(): Promise<express.Express> {
             ...(withThinking ? { thinkingConfig: { thinkingLevel: safeLevel } } : {}),
           },
         });
+        const timeoutPromise = new Promise<never>((_resolve, reject) => {
+          timeoutId = setTimeout(() => reject(new Error(`Gemini timeout (${model})`)), 20_000);
+        });
+        try {
+          return await Promise.race([reqPromise, timeoutPromise]);
+        } finally {
+          if (timeoutId) clearTimeout(timeoutId);
+        }
       };
       try {
         const response = await invokeModel(true);
         return { text: response.text || '', modelUsed: model };
       } catch (err) {
         const msg = String((err as { message?: string })?.message || err || '');
-        if (msg.includes('thinking') && msg.includes('400')) {
+        if ((msg.includes('thinking') || msg.includes('INVALID_ARGUMENT')) && msg.includes('400')) {
           try {
             const response = await invokeModel(false);
             return { text: response.text || '', modelUsed: model };
@@ -1890,12 +1938,15 @@ export async function createApp(): Promise<express.Express> {
           errMsg.includes('RESOURCE_EXHAUSTED') ||
           errMsg.includes('quota') ||
           errMsg.includes('NOT_FOUND') ||
-          errMsg.includes('404')
+          errMsg.includes('404') ||
+          errMsg.includes('Gemini timeout')
         ) {
-          modelCooldownUntil.set(
-            model,
-            Date.now() + (errMsg.includes('NOT_FOUND') || errMsg.includes('404') ? 15 * 60_000 : 45_000)
-          );
+          const isDailyOrMissing =
+            errMsg.includes('NOT_FOUND') ||
+            errMsg.includes('404') ||
+            errMsg.includes('PerDay') ||
+            errMsg.includes('FreeTier');
+          modelCooldownUntil.set(model, Date.now() + (isDailyOrMissing ? 30 * 60_000 : 45_000));
           continue;
         }
         throw lastErr;
@@ -2041,7 +2092,7 @@ export async function createApp(): Promise<express.Express> {
       return true;
     }
     if (NON_LATIN_LANGS.has(targetLang)) {
-      if (/\b[a-z]{3,}\s+[a-z]{3,}\s+[a-z]{3,}\b/.test(plainText)) {
+      if (/\b[a-z]{3,}\s+[a-z]{3,}\s+[a-z]{3,}\s+[a-z]{3,}\b/.test(plainText)) {
         return true;
       }
       // Detect English glue words leaking directly between non-Latin words
@@ -2259,8 +2310,11 @@ export async function createApp(): Promise<express.Express> {
 
   async function preTranslateArticleToAllLanguages(
     art: Record<string, unknown>,
-    isPublishPriority = false
+    isPublishPriority = false,
+    deadlineMs?: number
   ): Promise<{ savedKeys: number; rateLimited: boolean; translationsByLang: Record<string, Record<string, unknown>> }> {
+    const effectiveBudgetMs = deadlineMs ?? (process.env.VERCEL === '1' ? 24_000 : 48_000);
+    const deadlineAt = Date.now() + effectiveBudgetMs;
     const title = String(art.title || '').trim();
     const excerpt = String(art.excerpt || '').trim();
     const content = String(art.content || '').trim().slice(0, 24000);
@@ -2376,12 +2430,10 @@ ${JSON.stringify(sourceObj)}`;
               thinkingLevel: ThinkingLevel.LOW,
             });
             recordAiUsage('translate_batch', prompt, response.text || '', response.modelUsed);
-            const rawJson = (response.text || '{}')
-              .trim()
-              .replace(/^```(?:json)?\s*/i, '')
-              .replace(/```$/i, '')
-              .trim();
-            const parsed = JSON.parse(rawJson) as Record<string, Record<string, unknown>>;
+            const parsed = extractJsonObjectFromModelText<Record<string, Record<string, unknown>>>(
+              response.text || '{}',
+              {}
+            );
 
             for (const lang of group) {
               const trObj = parsed?.[lang];
@@ -2430,11 +2482,11 @@ ${JSON.stringify(sourceObj)}`;
           }
         };
 
-        await runBoundedPool(langGroups, 3, (group) => processGroup(group, true));
+        await runBoundedPool(langGroups, 4, (group) => processGroup(group, true), deadlineAt);
 
         // Combined repair pass for any fields rejected after Gemini group translation
         const repairLangs = Object.keys(repairMap);
-        if (!rateLimited && repairLangs.length > 0) {
+        if (!rateLimited && repairLangs.length > 0 && Date.now() < deadlineAt - 2000) {
           try {
             const repairPrompt = `Fix and translate EVERY missing or rejected field below into 100% pure native script for each language key (${repairLangs
               .map((l) => `${l}: ${LANG_NAMES[l]}`)
@@ -2449,12 +2501,10 @@ Return valid JSON only with the exact same structure.`;
               thinkingLevel: ThinkingLevel.LOW,
             });
             recordAiUsage('translate_repair', repairPrompt, repairRes.text || '', repairRes.modelUsed);
-            const repairRaw = (repairRes.text || '{}')
-              .trim()
-              .replace(/^```(?:json)?\s*/i, '')
-              .replace(/```$/i, '')
-              .trim();
-            const repairParsed = JSON.parse(repairRaw) as Record<string, Record<string, unknown>>;
+            const repairParsed = extractJsonObjectFromModelText<Record<string, Record<string, unknown>>>(
+              repairRes.text || '{}',
+              {}
+            );
             for (const lang of repairLangs) {
               const trObj = repairParsed?.[lang];
               if (!trObj || typeof trObj !== 'object') continue;
@@ -2503,18 +2553,23 @@ Return valid JSON only with the exact same structure.`;
           }
         }
       }
-      if (fallbackJobs.length > 0 && Date.now() >= gtxCooldownUntil) {
-        await runBoundedPool(fallbackJobs, isPublishPriority ? 3 : 1, async (job) => {
-          if (!isPublishPriority && (liveTranslateInFlight > 0 || Date.now() < gtxCooldownUntil)) return;
-          const tr = await translateTextViaGtx(job.text, job.lang, 'en');
-          if (isValidTranslationEntry(job.lang, job.text, tr)) {
-            cache[translationCacheKey(job.lang, job.text)] = tr.trim();
-            savedKeys += 1;
-          }
-          if (!isPublishPriority) {
-            await new Promise((r) => setTimeout(r, 200));
-          }
-        });
+      if (fallbackJobs.length > 0 && Date.now() >= gtxCooldownUntil && Date.now() < deadlineAt - 1000) {
+        await runBoundedPool(
+          fallbackJobs,
+          isPublishPriority ? 4 : 1,
+          async (job) => {
+            if (!isPublishPriority && (liveTranslateInFlight > 0 || Date.now() < gtxCooldownUntil)) return;
+            const tr = await translateTextViaGtx(job.text, job.lang, 'en');
+            if (isValidTranslationEntry(job.lang, job.text, tr)) {
+              cache[translationCacheKey(job.lang, job.text)] = tr.trim();
+              savedKeys += 1;
+            }
+            if (!isPublishPriority) {
+              await new Promise((r) => setTimeout(r, 200));
+            }
+          },
+          deadlineAt
+        );
       }
 
       if (art.id) {
@@ -2700,17 +2755,14 @@ Return valid JSON only with the exact same structure.`;
     const isVercel = process.env.VERCEL === '1';
     const translationsBundles: Record<string, Record<string, Record<string, unknown>>> = {};
     if (newlyPublished.length > 0) {
-      await Promise.race([
-        Promise.all(
-          newlyPublished.slice(0, 2).map(async (np) => {
-            const trRes = await preTranslateArticleToAllLanguages(np, true).catch(() => null);
-            if (trRes && np.id && Object.keys(trRes.translationsByLang || {}).length > 0) {
-              translationsBundles[String(np.id)] = trRes.translationsByLang;
-            }
-          })
-        ),
-        new Promise((r) => setTimeout(r, isVercel ? 24_000 : 25_000)),
-      ]);
+      await Promise.all(
+        newlyPublished.slice(0, 2).map(async (np) => {
+          const trRes = await preTranslateArticleToAllLanguages(np, true, isVercel ? 22_000 : 25_000).catch(() => null);
+          if (trRes && np.id && Object.keys(trRes.translationsByLang || {}).length > 0) {
+            translationsBundles[String(np.id)] = trRes.translationsByLang;
+          }
+        })
+      );
       for (const np of newlyPublished) {
         if (!isVercel) queueArticlePreTranslation(np, true);
         appendPublishingLog({
@@ -3159,7 +3211,7 @@ Return valid JSON only with the exact same structure.`;
     if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') return null;
     return new GoogleGenAI({
       apiKey,
-      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+      httpOptions: { timeout: 15_000, headers: { 'User-Agent': 'aistudio-build' } },
     });
   }
 
@@ -4077,60 +4129,47 @@ Return valid JSON only with the exact same structure.`;
     const gtxTarget = targetLang === 'zh' ? 'zh-CN' : targetLang;
 
     const translateSegment = async (seg: string): Promise<string> => {
-      for (let attempt = 0; attempt < 2; attempt++) {
-        if (Date.now() < gtxCooldownUntil) return '';
-        const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(
-          sourceLang
-        )}&tl=${encodeURIComponent(gtxTarget)}&dt=t&q=${encodeURIComponent(seg)}`;
-        const res = await fetch(url, {
-          headers: { 'User-Agent': 'Mozilla/5.0 (compatible; ALAMIVO-Translator/1.0)' },
-          signal: AbortSignal.timeout(4500),
-        });
-        if (res.status === 429) {
-          if (attempt === 0) {
-            await new Promise((r) => setTimeout(r, 900));
-            continue;
-          }
-          gtxCooldownUntil = Date.now() + 25_000;
-          return '';
-        }
-        if (!res.ok) return '';
-        const rawBody = await res.text();
-        if (!rawBody || rawBody.trim().startsWith('<')) return '';
-        const data = JSON.parse(rawBody) as unknown;
-        if (!Array.isArray(data) || !Array.isArray(data[0])) return '';
-        return (data[0] as Array<unknown>)
-          .map((chunk) => (Array.isArray(chunk) && typeof chunk[0] === 'string' ? chunk[0] : ''))
-          .join('')
-          .trim();
+      if (Date.now() < gtxCooldownUntil) return '';
+      const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(
+        sourceLang
+      )}&tl=${encodeURIComponent(gtxTarget)}&dt=t&q=${encodeURIComponent(seg)}`;
+      const res = await fetch(url, {
+        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; ALAMIVO-Translator/1.0)' },
+        signal: AbortSignal.timeout(2500),
+      });
+      if (res.status === 429) {
+        gtxCooldownUntil = Date.now() + 60_000;
+        return '';
       }
-      return '';
+      if (!res.ok) return '';
+      const rawBody = await res.text();
+      if (!rawBody || rawBody.trim().startsWith('<')) {
+        gtxCooldownUntil = Date.now() + 60_000;
+        return '';
+      }
+      const data = JSON.parse(rawBody) as unknown;
+      if (!Array.isArray(data) || !Array.isArray(data[0])) return '';
+      return (data[0] as Array<unknown>)
+        .map((chunk) => (Array.isArray(chunk) && typeof chunk[0] === 'string' ? chunk[0] : ''))
+        .join('')
+        .trim();
     };
 
     try {
-      const paragraphs = clean.split(/\n{2,}/);
-      if (paragraphs.length === 1 && clean.length <= 1600) {
-        return await translateSegment(clean);
+      const segments = splitLongTextForTranslation(clean, 1200);
+      if (segments.length === 1 && segments[0].length <= 1200) {
+        return await translateSegment(segments[0]);
       }
-      const translatedParas: string[] = [];
-      for (const p of paragraphs) {
-        const trimmed = p.trim();
+      const sep = clean.includes('</p>') ? '\n' : '\n\n';
+      const translatedSegs: string[] = [];
+      for (const seg of segments) {
+        const trimmed = seg.trim();
         if (!trimmed) continue;
-        if (trimmed.length <= 1600) {
-          const tr = await translateSegment(trimmed);
-          if (!tr) return '';
-          translatedParas.push(tr);
-        } else {
-          const mid = Math.ceil(trimmed.length / 2);
-          const splitAt = trimmed.indexOf('. ', mid);
-          const cut = splitAt > 0 && splitAt < trimmed.length - 20 ? splitAt + 1 : mid;
-          const partA = await translateSegment(trimmed.slice(0, cut).trim());
-          const partB = await translateSegment(trimmed.slice(cut).trim());
-          if (!partA && !partB) return '';
-          translatedParas.push(`${partA || trimmed.slice(0, cut)} ${partB || trimmed.slice(cut)}`.trim());
-        }
+        const tr = await translateSegment(trimmed);
+        if (!tr) return '';
+        translatedSegs.push(tr);
       }
-      return translatedParas.join('\n\n');
+      return translatedSegs.join(sep);
     } catch {
       return '';
     }
@@ -4205,13 +4244,7 @@ Return strict JSON only with the exact same keys.`;
             required: ['title', 'excerpt', 'content'],
           },
         });
-        const parsed = JSON.parse(
-          (res.text || '{}')
-            .trim()
-            .replace(/^```(?:json)?\s*/i, '')
-            .replace(/```$/i, '')
-            .trim()
-        ) as Record<string, string>;
+        const parsed = extractJsonObjectFromModelText<Record<string, string>>(res.text || '{}', {});
         if (parsed.title && parsed.content && !hasLikelyNonEnglish(parsed.title)) {
           const nextTitle = parsed.title.trim();
           const nextExcerpt = (parsed.excerpt || excerpt).trim();
@@ -4359,7 +4392,7 @@ Return strict JSON matching the schema.`;
             },
           });
           recordAiUsage('rewrite_wire', prompt, response.text || '', response.modelUsed);
-          const parsed = JSON.parse(stripJsonFence(response.text || '{}')) as {
+          const parsed = extractJsonObjectFromModelText<{
             title?: string;
             excerpt?: string;
             content?: string;
@@ -4371,7 +4404,7 @@ Return strict JSON matching the schema.`;
             imageCaption?: string;
             geoPlacename?: string;
             geoRegion?: string;
-          };
+          }>(response.text || '{}', {});
           if (
             parsed.title &&
             parsed.content &&
@@ -5176,27 +5209,25 @@ Return strict JSON matching the schema.`;
     );
     const verifiedSourceImageUrl = resolvedSourceImageByArticleId.get(draftImgId) || imageUrl || undefined;
 
-    // Pre-translate into ALL 14 non-English languages immediately on post generation
-    const trResult = await Promise.race([
-      preTranslateArticleToAllLanguages(
-        {
-          id: `preview-${Date.now()}`,
-          title: rewritten.title,
-          excerpt: rewritten.excerpt,
-          content: rewritten.content,
-          imageCaption: rewritten.imageCaption,
-          imageAlt: rewritten.imageAlt,
-          seoTitle: rewritten.seoTitle,
-          seoDescription: rewritten.seoDescription,
-          focusKeyword: rewritten.focusKeyword,
-          authorName: 'ALAMIVO Global Desk',
-          authorDesignation: resolvedCode ? `${resolvedCode} Wire Bureau` : 'Global Wire Bureau',
-          tags: Array.from(new Set([...(rewritten.tags || []), 'ALAMIVO', cat.name, sourceName].filter(Boolean))).slice(0, 9),
-        },
-        true
-      ).catch(() => null),
-      new Promise<null>((r) => setTimeout(() => r(null), 26_000)),
-    ]);
+    const previewArticleForTr: Record<string, unknown> = {
+      id: `preview-${Date.now()}`,
+      title: rewritten.title,
+      excerpt: rewritten.excerpt,
+      content: rewritten.content,
+      imageCaption: rewritten.imageCaption,
+      imageAlt: rewritten.imageAlt,
+      seoTitle: rewritten.seoTitle,
+      seoDescription: rewritten.seoDescription,
+      focusKeyword: rewritten.focusKeyword,
+      authorName: 'ALAMIVO Global Desk',
+      authorDesignation: resolvedCode ? `${resolvedCode} Wire Bureau` : 'Global Wire Bureau',
+      tags: Array.from(new Set([...(rewritten.tags || []), 'ALAMIVO', cat.name, sourceName].filter(Boolean))).slice(0, 9),
+    };
+    const trResult = await preTranslateArticleToAllLanguages(previewArticleForTr, true, 24_000).catch(() => ({
+      savedKeys: 0,
+      rateLimited: false,
+      translationsByLang: buildArticleTranslationBundle(previewArticleForTr),
+    }));
 
     res.json({
       ...rewritten,
@@ -5236,12 +5267,11 @@ Return strict JSON matching the schema.`;
       res.status(400).json({ error: 'Article payload is required' });
       return;
     }
-    const trRes = await Promise.race([
-      preTranslateArticleToAllLanguages(art, true),
-      new Promise<{ savedKeys: number; rateLimited: boolean; translationsByLang: Record<string, Record<string, unknown>> }>((r) =>
-        setTimeout(() => r({ savedKeys: 0, rateLimited: false, translationsByLang: buildArticleTranslationBundle(art) }), 26_000)
-      ),
-    ]);
+    const trRes = await preTranslateArticleToAllLanguages(art, true, 36_000).catch(() => ({
+      savedKeys: 0,
+      rateLimited: false,
+      translationsByLang: buildArticleTranslationBundle(art),
+    }));
     res.json({ ok: true, ...trRes });
   });
 
@@ -5311,10 +5341,11 @@ Return strict JSON matching the schema.`;
     });
     let translationsByLang: Record<string, Record<string, unknown>> = {};
     if (updated.status === 'published') {
-      const trRes = await Promise.race([
-        preTranslateArticleToAllLanguages(updated as unknown as Record<string, unknown>, true).catch(() => null),
-        new Promise<null>((r) => setTimeout(() => r(null), 22_000)),
-      ]);
+      const trRes = await preTranslateArticleToAllLanguages(
+        updated as unknown as Record<string, unknown>,
+        true,
+        22_000
+      ).catch(() => null);
       translationsByLang = trRes?.translationsByLang || buildArticleTranslationBundle(updated as unknown as Record<string, unknown>);
       if (process.env.VERCEL !== '1') {
         queueArticlePreTranslation(updated as unknown as Record<string, unknown>, true);
@@ -5507,12 +5538,7 @@ ${JSON.stringify(payload)}`;
                 thinkingLevel: ThinkingLevel.LOW,
               });
               recordAiUsage('translate_live', prompt, response.text || '', response.modelUsed);
-              const rawJson = (response.text || '{}')
-                .trim()
-                .replace(/^```(?:json)?\s*/i, '')
-                .replace(/```$/i, '')
-                .trim();
-              const parsed = JSON.parse(rawJson) as Record<string, string>;
+              const parsed = extractJsonObjectFromModelText<Record<string, string>>(response.text || '{}', {});
               const remaining: Array<{ key: string; cacheId: string; text: string }> = [];
               for (const m of chunk) {
                 const translated = parsed[m.key];
@@ -6252,13 +6278,7 @@ Return strict JSON matching the schema.`;
           },
         });
         recordAiUsage('optimize_seo', prompt, aiRes.text || '', aiRes.modelUsed);
-        const parsed = JSON.parse(
-          (aiRes.text || '{}')
-            .trim()
-            .replace(/^```(?:json)?\s*/i, '')
-            .replace(/```$/i, '')
-            .trim()
-        ) as {
+        const parsed = extractJsonObjectFromModelText<{
           seoTitle?: string;
           seoDescription?: string;
           focusKeyword?: string;
@@ -6267,7 +6287,7 @@ Return strict JSON matching the schema.`;
           imageCaption?: string;
           geoPlacename?: string;
           geoRegion?: string;
-        };
+        }>(aiRes.text || '{}', {});
         if (parsed.seoTitle && parsed.focusKeyword) {
           const fallback = buildAutoSeoForArticle(
             {
@@ -7188,7 +7208,8 @@ ${itemsXml}
 
   // Vite Dev Middleware or Static Production Serve with SSR Meta & Schema.org Injection
   if (process.env.NODE_ENV !== 'production' && process.env.VERCEL !== '1') {
-    const { createServer: createViteServer } = await import('vite');
+    const vitePkg = 'vite';
+    const { createServer: createViteServer } = await import(/* @vite-ignore */ vitePkg);
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
