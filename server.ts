@@ -76,19 +76,15 @@ import {
 } from './src/data/highCpmPortals.ts';
 import type { Article, Category, LanguageCode, PortalSettings } from './src/types.ts';
 import {
-  buildAbsoluteLocalizedUrl,
   buildArticleSlug,
   buildAutoSeoForArticle,
-  buildLocalizedOrigin,
   buildLocalizedPath,
   buildSeoImageSlug,
   clipSeoTitleForLang,
   deriveGeoFromArticle,
-  extractHostLanguageInfo,
   getEligibleLangCodesForArticle,
   isArticlePubliclyVisible,
   stripLangPrefix,
-  supportsSubdomainRouting,
 } from './src/utils/seo.ts';
 import { CATEGORY_TRANSLATIONS, LANGUAGE_MAP, TOP_LANGUAGES } from './src/data/translations.ts';
 import {
@@ -691,6 +687,26 @@ async function runFirestoreHydration(): Promise<void> {
     }).catch(() => null),
   ]);
 
+  const translationsDocs: Array<{ name?: string; fields?: Record<string, FirestoreRestValue> }> = [];
+  if (translationsRes && translationsRes.ok) {
+    let pageJson = (await translationsRes.json()) as {
+      documents?: Array<{ name?: string; fields?: Record<string, FirestoreRestValue> }>;
+      nextPageToken?: string;
+    };
+    if (Array.isArray(pageJson.documents)) translationsDocs.push(...pageJson.documents);
+    let pageToken = pageJson.nextPageToken;
+    for (let pageIdx = 0; pageIdx < 4 && pageToken; pageIdx++) {
+      const nextRes = await fetch(
+        `${baseUrl}/article_translations?pageSize=400&pageToken=${encodeURIComponent(pageToken)}&key=${encodeURIComponent(cfg.apiKey)}`,
+        { signal: AbortSignal.timeout(4000) }
+      ).catch(() => null);
+      if (!nextRes || !nextRes.ok) break;
+      pageJson = (await nextRes.json()) as typeof pageJson;
+      if (Array.isArray(pageJson.documents)) translationsDocs.push(...pageJson.documents);
+      pageToken = pageJson.nextPageToken;
+    }
+  }
+
   let changed = false;
   const ws = readJson<WorkspaceData>(WORKSPACE_FILE, DEFAULT_WORKSPACE);
   const deleted = new Set(ws.deletedArticleIds || []);
@@ -737,19 +753,14 @@ async function runFirestoreHydration(): Promise<void> {
     }
   }
 
-  if (translationsRes && translationsRes.ok) {
-    const trData = (await translationsRes.json()) as {
-      documents?: Array<{ name?: string; fields?: Record<string, FirestoreRestValue> }>;
-    };
-    for (const trDoc of trData.documents || []) {
-      if (!trDoc?.name || !trDoc.fields) continue;
-      const docId = trDoc.name.split('/').pop() || '';
-      const decoded = decodeFirestoreFields(trDoc.fields);
-      const artId = String(decoded.articleId || docId || '');
-      const langs = decoded.langs as Record<string, Record<string, unknown>> | undefined;
-      if (artId && langs && typeof langs === 'object') {
-        firestoreArticleTranslationsMap.set(artId, langs);
-      }
+  for (const trDoc of translationsDocs) {
+    if (!trDoc?.name || !trDoc.fields) continue;
+    const docId = trDoc.name.split('/').pop() || '';
+    const decoded = decodeFirestoreFields(trDoc.fields);
+    const artId = String(decoded.articleId || docId || '');
+    const langs = decoded.langs as Record<string, Record<string, unknown>> | undefined;
+    if (artId && langs && typeof langs === 'object') {
+      firestoreArticleTranslationsMap.set(artId, langs);
     }
   }
 
@@ -837,17 +848,12 @@ function escapeHtmlAttr(str: string): string {
 }
 
 function getOrigin(req: Request): string {
-  const protoHeader = (req.headers['x-forwarded-proto'] as string) || '';
-  const proto = protoHeader.split(',')[0]?.trim() || req.protocol || 'https';
-  const fwdHost = ((req.headers['x-forwarded-host'] as string) || '').split(',')[0]?.trim();
-  const directHost = (req.get('host') || '').split(',')[0]?.trim();
-  const host = fwdHost || directHost;
-  if (host) {
-    return `${proto}://${host}`;
-  }
   const envUrl = (process.env.APP_URL || '').trim().replace(/\/+$/, '');
   if (envUrl) return envUrl;
-  return `http://localhost:${PORT}`;
+  const protoHeader = (req.headers['x-forwarded-proto'] as string) || '';
+  const proto = protoHeader.split(',')[0]?.trim() || req.protocol || 'https';
+  const host = req.get('host') || `localhost:${PORT}`;
+  return `${proto}://${host}`;
 }
 
 function toAbsoluteUrl(origin: string, raw?: string): string {
@@ -987,7 +993,6 @@ function buildSsrPrerenderMainHtml(params: {
   siteDescription: string;
   title: string;
   activeHtmlLang: string;
-  useSubdomains: boolean;
   reqPath: string;
   statusCode: number;
   foundArticle?: Article;
@@ -999,7 +1004,6 @@ function buildSsrPrerenderMainHtml(params: {
     siteName,
     siteDescription,
     activeHtmlLang,
-    useSubdomains,
     reqPath,
     statusCode,
     foundArticle,
@@ -1017,7 +1021,7 @@ function buildSsrPrerenderMainHtml(params: {
           ? 'This report has been archived or removed from publication.'
           : 'The requested page or article could not be found on ' + siteName + '.'
       )}</p>
-      <p><a href="${escapeHtmlAttr(buildLocalizedPath('/', activeHtmlLang, useSubdomains))}">${escapeHtmlText(siteName)} Homepage</a></p>
+      <p><a href="${escapeHtmlAttr(buildLocalizedPath('/', activeHtmlLang))}">${escapeHtmlText(siteName)} Homepage</a></p>
     </main>`;
   }
 
@@ -1032,8 +1036,8 @@ function buildSsrPrerenderMainHtml(params: {
     return `<main id="ssr-prerender" lang="${escapeHtmlAttr(activeHtmlLang)}" style="max-width:860px;margin:0 auto;padding:1.5rem;font-family:Georgia,serif;">
       <article itemscope itemtype="https://schema.org/NewsArticle">
         <nav aria-label="Breadcrumb">
-          <a href="${escapeHtmlAttr(buildLocalizedPath('/', activeHtmlLang, useSubdomains))}">${escapeHtmlText(siteName)}</a> /
-          <a href="${escapeHtmlAttr(buildLocalizedPath(`/category/${foundArticle.categoryId}`, activeHtmlLang, useSubdomains))}">${escapeHtmlText(foundArticle.categoryName)}</a>
+          <a href="${escapeHtmlAttr(buildLocalizedPath('/', activeHtmlLang))}">${escapeHtmlText(siteName)}</a> /
+          <a href="${escapeHtmlAttr(buildLocalizedPath(`/category/${foundArticle.categoryId}`, activeHtmlLang))}">${escapeHtmlText(foundArticle.categoryName)}</a>
         </nav>
         <h1>${escapeHtmlText(foundArticle.title)}</h1>
         <p>${escapeHtmlText(foundArticle.excerpt || '')}</p>
@@ -1052,7 +1056,7 @@ function buildSsrPrerenderMainHtml(params: {
     .map(
       (a) =>
         `<li><article><h2><a href="${escapeHtmlAttr(
-          buildLocalizedPath(`/article/${a.slug}`, activeHtmlLang, useSubdomains)
+          buildLocalizedPath(`/article/${a.slug}`, activeHtmlLang)
         )}">${escapeHtmlText(a.title)}</a></h2><p>${escapeHtmlText(a.excerpt || '')}</p></article></li>`
     )
     .join('\n        ');
@@ -1072,14 +1076,10 @@ function buildSsrSeoHeadHtml(
   localizeArticle?: (art: Article, lang: string, brandName: string) => Article
 ): { html: string; statusCode: number; redirectTo?: string } {
   const origin = getOrigin(req);
-  const hostInfo = extractHostLanguageInfo(origin);
-  const useSubdomains = hostInfo.subdomainEnabled;
-  const mainOrigin = buildLocalizedOrigin(origin, 'en');
   const { ws, settings, categories, articles } = getSeoCatalog();
   const rawPath = (req.path || '/').replace(/\/+$/, '') || '/';
   const queryLang = String(req.query?.lang || '').toLowerCase();
   const pageNum = Math.max(1, parseInt(String(req.query?.page || '1'), 10) || 1);
-  const qs = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
 
   if (
     rawPath === '/en' ||
@@ -1088,6 +1088,7 @@ function buildSsrSeoHeadHtml(
     rawPath.startsWith('/id/')
   ) {
     const rest = rawPath.slice(3) || '/';
+    const qs = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
     return {
       html: rawHtml,
       statusCode: 301,
@@ -1131,33 +1132,8 @@ function buildSsrSeoHeadHtml(
     reqPath = stripped.cleanPath;
   }
 
-  // Strictly enforce ONE Admin panel on the main English domain
-  if (useSubdomains && hostInfo.subdomainLang && (reqPath === '/admin' || reqPath.startsWith('/admin/'))) {
-    return {
-      html: rawHtml,
-      statusCode: 302,
-      redirectTo: `${mainOrigin}/admin${qs}`,
-    };
-  }
-
-  // Redirect legacy /bn/... path prefixes cleanly onto <lang>.domain.com/... on custom domains
-  if (useSubdomains && urlLang && !isShortlink) {
-    const targetLang = urlLang === 'en' ? 'en' : urlLang;
-    return {
-      html: rawHtml,
-      statusCode: 301,
-      redirectTo: `${buildAbsoluteLocalizedUrl(origin, reqPath, targetLang)}${qs}`,
-    };
-  }
-
-  const candidateLang = (
-    hostInfo.subdomainLang ||
-    shortlinkEntry?.lang ||
-    saltLang ||
-    (useSubdomains ? 'en' : urlLang || queryLang || 'en')
-  ).toLowerCase();
+  const candidateLang = (shortlinkEntry?.lang || saltLang || urlLang || queryLang || 'en').toLowerCase();
   const activeHtmlLang = (SSR_LANG_CODES as readonly string[]).includes(candidateLang) ? candidateLang : 'en';
-  const editionOrigin = buildLocalizedOrigin(origin, activeHtmlLang);
   const langMeta = LANGUAGE_MAP[activeHtmlLang as LanguageCode] || TOP_LANGUAGES[0];
   const htmlDir = langMeta.dir || 'ltr';
   const ogLocale = (langMeta.locale || 'en-US').replace('-', '_');
@@ -1171,7 +1147,8 @@ function buildSsrSeoHeadHtml(
       ? settings.siteDescription ||
         'ALAMIVO — Independent US, UK, Canada & Australia digital journalism, breaking reports, finance, technology, and broadsheet e-paper.'
       : langMeta.siteDescription || settings.siteDescription || '';
-  const localizedHomeUrl = buildAbsoluteLocalizedUrl(origin, '/', activeHtmlLang);
+  const localizedHomePath = buildLocalizedPath('/', activeHtmlLang);
+  const localizedHomeUrl = `${origin}${localizedHomePath}`;
 
   const sameAs = [
     settings.facebookUrl,
@@ -1190,12 +1167,12 @@ function buildSsrSeoHeadHtml(
 
   const orgSchema = {
     '@type': 'NewsMediaOrganization',
-    '@id': `${mainOrigin}/#organization`,
+    '@id': `${origin}/#organization`,
     name: siteName,
-    url: mainOrigin,
+    url: origin,
     foundingDate: '2018-01-01',
     areaServed: 'Worldwide',
-    logo: { '@type': 'ImageObject', url: `${mainOrigin}/favicon.svg` },
+    logo: { '@type': 'ImageObject', url: `${origin}/favicon.svg` },
     location: [
       {
         '@type': 'Place',
@@ -1223,15 +1200,15 @@ function buildSsrSeoHeadHtml(
         geo: { '@type': 'GeoCoordinates', latitude: 23.7509, longitude: 90.3935 },
       },
     ],
-    publishingPrinciples: buildAbsoluteLocalizedUrl(origin, '/editorial-policy', activeHtmlLang),
-    correctionsPolicy: buildAbsoluteLocalizedUrl(origin, '/corrections-policy', activeHtmlLang),
-    verificationFactCheckingPolicy: buildAbsoluteLocalizedUrl(origin, '/editorial-policy', activeHtmlLang),
-    diversityPolicy: buildAbsoluteLocalizedUrl(origin, '/about', activeHtmlLang),
-    ownershipFundingInfo: buildAbsoluteLocalizedUrl(origin, '/about', activeHtmlLang),
-    actionableFeedbackPolicy: buildAbsoluteLocalizedUrl(origin, '/contact', activeHtmlLang),
-    privacyPolicy: buildAbsoluteLocalizedUrl(origin, '/privacy-policy', activeHtmlLang),
-    masthead: buildAbsoluteLocalizedUrl(origin, '/about', activeHtmlLang),
-    ethicsPolicy: buildAbsoluteLocalizedUrl(origin, '/editorial-policy', activeHtmlLang),
+    publishingPrinciples: `${origin}${buildLocalizedPath('/editorial-policy', activeHtmlLang)}`,
+    correctionsPolicy: `${origin}${buildLocalizedPath('/corrections-policy', activeHtmlLang)}`,
+    verificationFactCheckingPolicy: `${origin}${buildLocalizedPath('/editorial-policy', activeHtmlLang)}`,
+    diversityPolicy: `${origin}${buildLocalizedPath('/about', activeHtmlLang)}`,
+    ownershipFundingInfo: `${origin}${buildLocalizedPath('/about', activeHtmlLang)}`,
+    actionableFeedbackPolicy: `${origin}${buildLocalizedPath('/contact', activeHtmlLang)}`,
+    privacyPolicy: `${origin}${buildLocalizedPath('/privacy-policy', activeHtmlLang)}`,
+    masthead: `${origin}${buildLocalizedPath('/about', activeHtmlLang)}`,
+    ethicsPolicy: `${origin}${buildLocalizedPath('/editorial-policy', activeHtmlLang)}`,
     contactPoint: {
       '@type': 'ContactPoint',
       contactType: 'editorial newsroom',
@@ -1248,12 +1225,12 @@ function buildSsrSeoHeadHtml(
     name: siteName,
     description: baseDesc,
     inLanguage: activeHtmlLang,
-    publisher: { '@id': `${mainOrigin}/#organization` },
+    publisher: { '@id': `${origin}/#organization` },
     potentialAction: {
       '@type': 'SearchAction',
       target: {
         '@type': 'EntryPoint',
-        urlTemplate: `${buildAbsoluteLocalizedUrl(origin, '/search', activeHtmlLang)}?q={search_term_string}`,
+        urlTemplate: `${origin}${buildLocalizedPath('/search', activeHtmlLang)}?q={search_term_string}`,
       },
       'query-input': 'required name=search_term_string',
     },
@@ -1265,7 +1242,7 @@ function buildSsrSeoHeadHtml(
   }`;
   let description = baseDesc;
   let hreflangBaseRoute = reqPath;
-  let canonical = `${buildAbsoluteLocalizedUrl(origin, reqPath, activeHtmlLang)}${pageNum > 1 ? `?page=${pageNum}` : ''}`;
+  let canonical = `${origin}${buildLocalizedPath(reqPath, activeHtmlLang)}${pageNum > 1 ? `?page=${pageNum}` : ''}`;
   let ogType = 'website';
   const eligibleEditionArticles = articles.filter(
     (a) => a.newsScope !== 'regional' || (a.editionLang || 'en') === activeHtmlLang
@@ -1335,13 +1312,13 @@ function buildSsrSeoHeadHtml(
         const found = localizeArticle ? localizeArticle(foundRaw, activeHtmlLang, siteName) : foundRaw;
         foundLocalizedArticle = found;
         hreflangBaseRoute = `/article/${found.slug}`;
-        const defaultCanon = buildAbsoluteLocalizedUrl(origin, hreflangBaseRoute, activeHtmlLang);
+        const defaultCanon = `${origin}${buildLocalizedPath(hreflangBaseRoute, activeHtmlLang)}`;
         const safeOverride =
           found.canonicalOverride && /^https?:\/\//i.test(found.canonicalOverride.trim())
             ? found.canonicalOverride.trim()
             : '';
         canonical = safeOverride || defaultCanon;
-        if (!shortlinkUrl) shortlinkUrl = `${editionOrigin}/a/${found.id}`;
+        if (!shortlinkUrl) shortlinkUrl = `${origin}/a/${found.id}`;
         title = found.seoTitle || clipSeoTitleForLang(found.title, siteName);
         description = found.seoDescription || found.excerpt || baseDesc;
         ogType = 'article';
@@ -1400,14 +1377,14 @@ function buildSsrSeoHeadHtml(
           datePublished: found.publishedAt,
           dateModified: found.updatedAt || found.publishedAt,
           copyrightYear: pubYear,
-          copyrightHolder: { '@id': `${mainOrigin}/#organization` },
+          copyrightHolder: { '@id': `${origin}/#organization` },
           author: {
             '@type': 'Person',
             name: found.authorName || `${siteName} Desk`,
             jobTitle: found.authorDesignation || 'Correspondent',
-            url: buildAbsoluteLocalizedUrl(origin, '/about', activeHtmlLang),
+            url: `${origin}${buildLocalizedPath('/about', activeHtmlLang)}`,
           },
-          publisher: { '@id': `${mainOrigin}/#organization` },
+          publisher: { '@id': `${origin}/#organization` },
           articleSection: found.categoryName,
           keywords,
           isAccessibleForFree: true,
@@ -1426,7 +1403,7 @@ function buildSsrSeoHeadHtml(
               '@type': 'ListItem',
               position: 2,
               name: found.categoryName,
-              item: buildAbsoluteLocalizedUrl(origin, `/category/${found.categoryId}`, activeHtmlLang),
+              item: `${origin}${buildLocalizedPath(`/category/${found.categoryId}`, activeHtmlLang)}`,
             },
             { '@type': 'ListItem', position: 3, name: found.title, item: canonical },
           ],
@@ -1451,7 +1428,7 @@ function buildSsrSeoHeadHtml(
       foundCategoryName = catName;
       const catDesc = catTr?.description || cat.description || `${catName} — ${siteName}`;
       hreflangBaseRoute = `/category/${cat.slug}`;
-      canonical = `${buildAbsoluteLocalizedUrl(origin, hreflangBaseRoute, activeHtmlLang)}${pageNum > 1 ? `?page=${pageNum}` : ''}`;
+      canonical = `${origin}${buildLocalizedPath(hreflangBaseRoute, activeHtmlLang)}${pageNum > 1 ? `?page=${pageNum}` : ''}`;
       title = clipSeoTitleForLang(pageNum > 1 ? `${catName} — Page ${pageNum}` : catName, siteName);
       description = catDesc;
       const catArticles = eligibleEditionArticles
@@ -1477,7 +1454,7 @@ function buildSsrSeoHeadHtml(
           itemListElement: catArticles.map((a, idx) => ({
             '@type': 'ListItem',
             position: idx + 1,
-            url: buildAbsoluteLocalizedUrl(origin, `/article/${a.slug}`, activeHtmlLang),
+            url: `${origin}${buildLocalizedPath(`/article/${a.slug}`, activeHtmlLang)}`,
             name: a.title,
           })),
         },
@@ -1513,7 +1490,7 @@ function buildSsrSeoHeadHtml(
         itemListElement: topArticles.map((a, idx) => ({
           '@type': 'ListItem',
           position: idx + 1,
-          url: buildAbsoluteLocalizedUrl(origin, `/article/${a.slug}`, activeHtmlLang),
+          url: `${origin}${buildLocalizedPath(`/article/${a.slug}`, activeHtmlLang)}`,
           name: a.title,
         })),
       },
@@ -1529,13 +1506,13 @@ function buildSsrSeoHeadHtml(
     reqPath !== '/admin' && reqPath !== '/search' && eligibleHreflangCodes.length > 0 && statusCode === 200
       ? [
           ...eligibleHreflangCodes.map((code) => {
-            const href = buildAbsoluteLocalizedUrl(origin, hreflangBaseRoute, code);
+            const href = `${origin}${buildLocalizedPath(hreflangBaseRoute, code)}`;
             return `<link rel="alternate" hreflang="${code}" href="${escapeHtmlAttr(href)}" data-alamivo-hreflang="true" />`;
           }),
           ...(eligibleHreflangCodes.includes('en') || eligibleHreflangCodes.length > 1
             ? [
                 `<link rel="alternate" hreflang="x-default" href="${escapeHtmlAttr(
-                  buildAbsoluteLocalizedUrl(origin, hreflangBaseRoute, eligibleHreflangCodes.includes('en') ? 'en' : eligibleHreflangCodes[0])
+                  `${origin}${buildLocalizedPath(hreflangBaseRoute, eligibleHreflangCodes.includes('en') ? 'en' : eligibleHreflangCodes[0])}`
                 )}" data-alamivo-hreflang="true" />`,
               ]
             : []),
@@ -1575,11 +1552,11 @@ function buildSsrSeoHeadHtml(
       ? [
           pageNum > 1
             ? `<link rel="prev" href="${escapeHtmlAttr(
-                `${buildAbsoluteLocalizedUrl(origin, reqPath, activeHtmlLang)}${pageNum - 1 > 1 ? `?page=${pageNum - 1}` : ''}`
+                `${origin}${buildLocalizedPath(reqPath, activeHtmlLang)}${pageNum - 1 > 1 ? `?page=${pageNum - 1}` : ''}`
               )}" />`
             : '',
           `<link rel="next" href="${escapeHtmlAttr(
-            `${buildAbsoluteLocalizedUrl(origin, reqPath, activeHtmlLang)}?page=${pageNum + 1}`
+            `${origin}${buildLocalizedPath(reqPath, activeHtmlLang)}?page=${pageNum + 1}`
           )}" />`,
         ]
           .filter(Boolean)
@@ -1593,10 +1570,10 @@ function buildSsrSeoHeadHtml(
     `<link rel="hub" href="https://pubsubhubbub.appspot.com/" />`,
     `<link rel="alternate" type="application/rss+xml" title="${escapeHtmlAttr(
       `${siteName} (${activeHtmlLang.toUpperCase()}) RSS`
-    )}" href="${escapeHtmlAttr(`${editionOrigin}/rss-${activeHtmlLang}.xml`)}" />`,
+    )}" href="${escapeHtmlAttr(`${origin}/rss-${activeHtmlLang}.xml`)}" />`,
     reqPath !== '/admin' && reqPath !== '/search'
       ? `<link rel="alternate" type="application/json+oembed" href="${escapeHtmlAttr(
-          `${editionOrigin}/api/oembed?url=${encodeURIComponent(canonical)}&lang=${activeHtmlLang}`
+          `${origin}/api/oembed?url=${encodeURIComponent(canonical)}&lang=${activeHtmlLang}`
         )}" title="${escapeHtmlAttr(title)}" />`
       : '',
     hreflangTags,
@@ -1667,7 +1644,6 @@ function buildSsrSeoHeadHtml(
     siteDescription: baseDesc,
     title,
     activeHtmlLang,
-    useSubdomains,
     reqPath,
     statusCode,
     foundArticle: foundLocalizedArticle,
@@ -1720,19 +1696,7 @@ export async function createApp(): Promise<express.Express> {
   app.use(express.json({ limit: '50mb' }));
   app.use('/uploads', express.static(UPLOAD_DIR));
 
-  const resolvedAutoPhotoCache = new Map<string, string>();
-  const assignedResolvedUrlSet = new Set<string>();
-
-  function computeSeedHash(input: string): number {
-    let h = 2166136261;
-    for (let i = 0; i < input.length; i += 1) {
-      h ^= input.charCodeAt(i);
-      h = Math.imul(h, 16777619) >>> 0;
-    }
-    return h >>> 0;
-  }
-
-  // Ephemeral /tmp image recovery on serverless platforms: recover missing /uploads/auto/:filename from Firestore/Wikimedia/Wikipedia/Real photography instead of falling through to SPA HTML
+  // Ephemeral /tmp image recovery on serverless platforms: recover missing /uploads/auto/:filename from Firestore/Wikimedia/Real photography instead of falling through to SPA HTML
   app.get('/uploads/auto/:filename', async (req: Request, res: Response) => {
     try {
       const safeFile = path.basename(String(req.params.filename || '').replace(/[^a-zA-Z0-9._-]/g, ''));
@@ -1742,13 +1706,13 @@ export async function createApp(): Promise<express.Express> {
       }
       const cachedDiskPath = path.join(AUTO_UPLOAD_DIR, safeFile);
       if (fs.existsSync(cachedDiskPath)) {
-        res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400');
+        res.setHeader('Cache-Control', 'public, max-age=86400');
         res.sendFile(cachedDiskPath);
         return;
       }
       const repoUploadPath = path.join(REPO_DATA_DIR, 'uploads', 'auto', safeFile);
       if (DATA_DIR !== REPO_DATA_DIR && fs.existsSync(repoUploadPath)) {
-        res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400');
+        res.setHeader('Cache-Control', 'public, max-age=86400');
         res.sendFile(repoUploadPath);
         return;
       }
@@ -1762,7 +1726,6 @@ export async function createApp(): Promise<express.Express> {
       const recCat = String(matchedRec?.categoryId || 'international');
       const recSourceImg = typeof matchedRec?.sourceImageUrl === 'string' ? matchedRec.sourceImageUrl.trim() : '';
       const recSourceUrl = typeof matchedRec?.sourceUrl === 'string' ? matchedRec.sourceUrl.trim() : '';
-      const seedHash = computeSeedHash(`${safeFile}:${matchedRec?.id || ''}:${recTitle}`);
 
       const tryStreamRemote = async (remoteUrl: string): Promise<boolean> => {
         if (!remoteUrl || !isSafePublicHttpUrl(remoteUrl) || isSuspiciousGenericImageUrl(remoteUrl)) return false;
@@ -1770,7 +1733,7 @@ export async function createApp(): Promise<express.Express> {
           const imgRes = await fetch(remoteUrl, {
             headers: { 'User-Agent': 'Mozilla/5.0 (compatible; ALAMIVO-MediaFetcher/2.0)' },
             redirect: 'follow',
-            signal: AbortSignal.timeout(3800),
+            signal: AbortSignal.timeout(4500),
           });
           if (imgRes.url && !isSafePublicHttpUrl(imgRes.url)) return false;
           const ct = (imgRes.headers.get('content-type') || '').toLowerCase();
@@ -1783,10 +1746,8 @@ export async function createApp(): Promise<express.Express> {
           } catch {
             // ignore /tmp write failure
           }
-          resolvedAutoPhotoCache.set(safeFile, remoteUrl);
-          assignedResolvedUrlSet.add(canonicalizeUrl(remoteUrl));
           res.setHeader('Content-Type', ct);
-          res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400');
+          res.setHeader('Cache-Control', 'public, max-age=86400');
           res.send(buf);
           return true;
         } catch {
@@ -1794,47 +1755,22 @@ export async function createApp(): Promise<express.Express> {
         }
       };
 
-      const cachedRemote = resolvedAutoPhotoCache.get(safeFile);
-      if (cachedRemote) {
-        if (await tryStreamRemote(cachedRemote)) return;
-        if (cachedRemote.startsWith('https://upload.wikimedia.org/')) {
-          res.setHeader('Cache-Control', 'public, max-age=86400');
-          res.redirect(302, cachedRemote);
-          return;
-        }
-      }
-
-      if (recSourceImg && !assignedResolvedUrlSet.has(canonicalizeUrl(recSourceImg))) {
-        if (await tryStreamRemote(recSourceImg)) return;
-      }
+      if (recSourceImg && (await tryStreamRemote(recSourceImg))) return;
       if (recSourceUrl && isSafePublicHttpUrl(recSourceUrl)) {
-        const pageRes = await fetchTextSafe(recSourceUrl, 3000);
+        const pageRes = await fetchTextSafe(recSourceUrl, 3200);
         if (pageRes.ok) {
           for (const cand of extractArticleImageCandidates(pageRes.text, recSourceUrl).slice(0, 4)) {
-            if (!assignedResolvedUrlSet.has(canonicalizeUrl(cand)) && (await tryStreamRemote(cand))) return;
+            if (await tryStreamRemote(cand)) return;
           }
         }
       }
-      const wikiUrl =
-        (await fetchUniqueWikipediaPhotoUrl(recTitle, recCat, seedHash, assignedResolvedUrlSet)) ||
-        (await fetchUniqueWikimediaUrlOnly(recTitle, recCat, seedHash, assignedResolvedUrlSet));
-      if (wikiUrl) {
-        resolvedAutoPhotoCache.set(safeFile, wikiUrl);
-        assignedResolvedUrlSet.add(canonicalizeUrl(wikiUrl));
-        if (await tryStreamRemote(wikiUrl)) return;
-        if (wikiUrl.startsWith('https://upload.wikimedia.org/')) {
-          res.setHeader('Cache-Control', 'public, max-age=86400');
-          res.redirect(302, wikiUrl);
-          return;
-        }
-      }
+      const seedHash = safeFile.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+      const wikiUrl = await fetchUniqueWikimediaUrlOnly(recTitle, recCat, seedHash);
+      if (wikiUrl && (await tryStreamRemote(wikiUrl))) return;
 
-      const fallbackPhoto = pickServerRealPhoto(recCat, seedHash, assignedResolvedUrlSet);
-      assignedResolvedUrlSet.add(fallbackPhoto);
-      res.setHeader('Cache-Control', 'public, max-age=3600');
-      res.redirect(302, fallbackPhoto);
+      res.redirect(302, pickServerRealPhoto(recCat, seedHash));
     } catch {
-      res.redirect(302, pickServerRealPhoto('international', Date.now()));
+      res.redirect(302, pickServerRealPhoto('international', 0));
     }
   });
 
@@ -1847,15 +1783,12 @@ export async function createApp(): Promise<express.Express> {
       const id = String(req.query.id || '').trim();
       const cat = String(req.query.cat || 'international').trim();
       const title = String(req.query.title || '').trim();
-      const dedupMode = String(req.query.dedup || '') === '1';
       await ensureFirestoreHydrated(1600);
       const matchedRec = id ? getAllMergedArticleRecords().find((r) => String(r.id || '') === id) : undefined;
       const effTitle = String(matchedRec?.title || title || cat);
       const effCat = String(matchedRec?.categoryId || cat || 'international');
       const recSourceImg = typeof matchedRec?.sourceImageUrl === 'string' ? matchedRec.sourceImageUrl.trim() : '';
       const recSourceUrl = typeof matchedRec?.sourceUrl === 'string' ? matchedRec.sourceUrl.trim() : '';
-      const cacheKey = `${id || effTitle}:${dedupMode ? 'dedup' : 'main'}`;
-      const seedHash = computeSeedHash(`${id}:${effTitle}:${effCat}:${dedupMode ? 'dedup' : ''}`);
 
       const tryStream = async (remoteUrl: string): Promise<boolean> => {
         if (!remoteUrl || !isSafePublicHttpUrl(remoteUrl) || isSuspiciousGenericImageUrl(remoteUrl)) return false;
@@ -1863,17 +1796,15 @@ export async function createApp(): Promise<express.Express> {
           const imgRes = await fetch(remoteUrl, {
             headers: { 'User-Agent': 'Mozilla/5.0 (compatible; ALAMIVO-MediaFetcher/2.0)' },
             redirect: 'follow',
-            signal: AbortSignal.timeout(3800),
+            signal: AbortSignal.timeout(4000),
           });
           if (imgRes.url && !isSafePublicHttpUrl(imgRes.url)) return false;
           const ct = (imgRes.headers.get('content-type') || '').toLowerCase();
           if (!imgRes.ok || !ct.startsWith('image/') || ct.includes('svg')) return false;
           const buf = Buffer.from(await imgRes.arrayBuffer());
           if (buf.length < 5120 || buf.length > 8_000_000) return false;
-          resolvedAutoPhotoCache.set(cacheKey, remoteUrl);
-          assignedResolvedUrlSet.add(canonicalizeUrl(remoteUrl));
           res.setHeader('Content-Type', ct);
-          res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400');
+          res.setHeader('Cache-Control', 'public, max-age=86400');
           res.send(buf);
           return true;
         } catch {
@@ -1881,52 +1812,21 @@ export async function createApp(): Promise<express.Express> {
         }
       };
 
-      const cachedRemote = resolvedAutoPhotoCache.get(cacheKey);
-      if (cachedRemote) {
-        if (cachedRemote.startsWith('/src/assets/')) {
-          res.setHeader('Cache-Control', 'public, max-age=3600');
-          res.redirect(302, cachedRemote);
-          return;
-        }
-        if (await tryStream(cachedRemote)) return;
-        if (cachedRemote.startsWith('https://upload.wikimedia.org/')) {
-          res.setHeader('Cache-Control', 'public, max-age=86400');
-          res.redirect(302, cachedRemote);
-          return;
-        }
-      }
-
-      if (!dedupMode && recSourceImg && !assignedResolvedUrlSet.has(canonicalizeUrl(recSourceImg))) {
-        if (await tryStream(recSourceImg)) return;
-      }
-      if (!dedupMode && recSourceUrl && isSafePublicHttpUrl(recSourceUrl)) {
+      if (recSourceImg && (await tryStream(recSourceImg))) return;
+      if (recSourceUrl && isSafePublicHttpUrl(recSourceUrl)) {
         const htmlRes = await fetchTextSafe(recSourceUrl, 3000);
         if (htmlRes.ok) {
           for (const cand of extractArticleImageCandidates(htmlRes.text, recSourceUrl).slice(0, 3)) {
-            if (!assignedResolvedUrlSet.has(canonicalizeUrl(cand)) && (await tryStream(cand))) return;
+            if (await tryStream(cand)) return;
           }
         }
       }
-      const wikiUrl =
-        (await fetchUniqueWikipediaPhotoUrl(effTitle, effCat, seedHash, assignedResolvedUrlSet)) ||
-        (await fetchUniqueWikimediaUrlOnly(effTitle, effCat, seedHash, assignedResolvedUrlSet));
-      if (wikiUrl) {
-        resolvedAutoPhotoCache.set(cacheKey, wikiUrl);
-        assignedResolvedUrlSet.add(canonicalizeUrl(wikiUrl));
-        if (await tryStream(wikiUrl)) return;
-        if (wikiUrl.startsWith('https://upload.wikimedia.org/')) {
-          res.setHeader('Cache-Control', 'public, max-age=86400');
-          res.redirect(302, wikiUrl);
-          return;
-        }
-      }
-      const fallbackPhoto = pickServerRealPhoto(effCat, seedHash, assignedResolvedUrlSet);
-      assignedResolvedUrlSet.add(fallbackPhoto);
-      resolvedAutoPhotoCache.set(cacheKey, fallbackPhoto);
-      res.setHeader('Cache-Control', 'public, max-age=3600');
-      res.redirect(302, fallbackPhoto);
+      const seedHash = (id || effTitle).split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+      const wikiUrl = await fetchUniqueWikimediaUrlOnly(effTitle, effCat, seedHash);
+      if (wikiUrl && (await tryStream(wikiUrl))) return;
+      res.redirect(302, pickServerRealPhoto(effCat, seedHash));
     } catch {
-      res.redirect(302, pickServerRealPhoto('international', computeSeedHash(String(req.query.id || Date.now()))));
+      res.redirect(302, pickServerRealPhoto('international', 0));
     }
   });
 
@@ -1951,8 +1851,8 @@ export async function createApp(): Promise<express.Express> {
   };
   const NON_LATIN_LANGS = new Set(['bn', 'hi', 'ar', 'zh', 'ru', 'ja', 'ur', 'ko']);
   const GEMINI_FAST_MODEL = 'gemini-3.5-flash-lite';
-  const GEMINI_FALLBACK_MODEL = 'gemini-3.1-flash-lite-preview';
-  const GEMINI_CANDIDATE_MODELS = [GEMINI_FAST_MODEL, GEMINI_FALLBACK_MODEL, 'gemini-4-hydrogen'];
+  const GEMINI_FALLBACK_MODEL = 'gemini-3-flash-preview';
+  const GEMINI_CANDIDATE_MODELS = [GEMINI_FAST_MODEL, GEMINI_FALLBACK_MODEL, 'gemini-3.8-flash'];
   const modelCooldownUntil = new Map<string, number>();
   let geminiQuotaCooldownUntil = 0;
   let preTranslateYieldUntil = 0;
@@ -1966,7 +1866,13 @@ export async function createApp(): Promise<express.Express> {
         const parsed = JSON.parse(candidate);
         return parsed && typeof parsed === 'object' ? (parsed as T) : null;
       } catch {
-        return null;
+        try {
+          const repaired = candidate.replace(/,\s*([}\]])/g, '$1');
+          const parsed = JSON.parse(repaired);
+          return parsed && typeof parsed === 'object' ? (parsed as T) : null;
+        } catch {
+          return null;
+        }
       }
     };
     const direct = tryParse(trimmed);
@@ -1985,6 +1891,24 @@ export async function createApp(): Promise<express.Express> {
     return fallback;
   }
 
+  function isTransientGeminiError(err: unknown): boolean {
+    const msg = String((err as { message?: string })?.message || err || '');
+    return (
+      msg.includes('503') ||
+      msg.includes('UNAVAILABLE') ||
+      msg.includes('high demand') ||
+      msg.includes('429') ||
+      msg.includes('RESOURCE_EXHAUSTED') ||
+      msg.includes('quota') ||
+      msg.includes('NOT_FOUND') ||
+      msg.includes('404') ||
+      msg.includes('Gemini timeout') ||
+      msg.includes('fetch failed') ||
+      msg.includes('ECONNRESET') ||
+      msg.includes('ETIMEDOUT')
+    );
+  }
+
   async function generateTextWithFallback(
     ai: GoogleGenAI,
     params: {
@@ -1992,8 +1916,10 @@ export async function createApp(): Promise<express.Express> {
       responseMimeType?: string;
       responseSchema?: Record<string, unknown>;
       thinkingLevel?: ThinkingLevel;
+      timeoutMs?: number;
     }
   ): Promise<{ text: string; modelUsed: string }> {
+    const perModelTimeout = params.timeoutMs || 26_000;
     const now = Date.now();
     const candidates = [...GEMINI_CANDIDATE_MODELS].sort((a, b) => {
       const aCool = (modelCooldownUntil.get(a) || 0) > now ? 1 : 0;
@@ -2001,73 +1927,84 @@ export async function createApp(): Promise<express.Express> {
       return aCool - bCool;
     });
 
-    let lastErr: unknown;
-    for (const model of candidates) {
-      const coolUntil = modelCooldownUntil.get(model) || 0;
-      if (coolUntil > Date.now() && candidates.some((m) => (modelCooldownUntil.get(m) || 0) <= Date.now())) {
-        continue;
-      }
-      const invokeModel = async (withThinking: boolean) => {
-        const requestedLevel = params.thinkingLevel || ThinkingLevel.LOW;
-        const safeLevel =
-          model === 'gemini-4-hydrogen' && requestedLevel === ThinkingLevel.MINIMAL
-            ? ThinkingLevel.LOW
-            : requestedLevel;
-        let timeoutId: ReturnType<typeof setTimeout> | undefined;
-        const reqPromise = ai.models.generateContent({
-          model,
-          contents: params.contents,
-          config: {
-            ...(params.responseMimeType ? { responseMimeType: params.responseMimeType } : {}),
-            ...(params.responseSchema ? { responseSchema: params.responseSchema as never } : {}),
-            ...(withThinking ? { thinkingConfig: { thinkingLevel: safeLevel } } : {}),
-          },
-        });
-        const timeoutPromise = new Promise<never>((_resolve, reject) => {
-          timeoutId = setTimeout(() => reject(new Error(`Gemini timeout (${model})`)), 20_000);
-        });
-        try {
-          return await Promise.race([reqPromise, timeoutPromise]);
-        } finally {
-          if (timeoutId) clearTimeout(timeoutId);
-        }
-      };
-      try {
-        const response = await invokeModel(true);
-        return { text: response.text || '', modelUsed: model };
-      } catch (err) {
-        const msg = String((err as { message?: string })?.message || err || '');
-        if ((msg.includes('thinking') || msg.includes('INVALID_ARGUMENT')) && msg.includes('400')) {
-          try {
-            const response = await invokeModel(false);
-            return { text: response.text || '', modelUsed: model };
-          } catch (retryErr) {
-            lastErr = retryErr;
-          }
-        } else {
-          lastErr = err;
-        }
-        const errMsg = String((lastErr as { message?: string })?.message || lastErr || '');
-        if (
-          errMsg.includes('429') ||
-          errMsg.includes('RESOURCE_EXHAUSTED') ||
-          errMsg.includes('quota') ||
-          errMsg.includes('NOT_FOUND') ||
-          errMsg.includes('404') ||
-          errMsg.includes('Gemini timeout')
-        ) {
-          const isDailyOrMissing =
-            errMsg.includes('NOT_FOUND') ||
-            errMsg.includes('404') ||
-            errMsg.includes('PerDay') ||
-            errMsg.includes('FreeTier');
-          modelCooldownUntil.set(model, Date.now() + (isDailyOrMissing ? 30 * 60_000 : 45_000));
+    const tryCandidatePass = async (): Promise<{ text: string; modelUsed: string } | null> => {
+      let lastErr: unknown = null;
+      for (const model of candidates) {
+        const coolUntil = modelCooldownUntil.get(model) || 0;
+        if (coolUntil > Date.now() && candidates.some((m) => (modelCooldownUntil.get(m) || 0) <= Date.now())) {
           continue;
         }
-        throw lastErr;
+        const invokeModel = async (withThinking: boolean) => {
+          const requestedLevel = params.thinkingLevel || ThinkingLevel.MINIMAL;
+          const safeLevel =
+            model !== 'gemini-3.5-flash-lite' && requestedLevel === ThinkingLevel.MINIMAL
+              ? ThinkingLevel.LOW
+              : requestedLevel;
+          let timeoutId: ReturnType<typeof setTimeout> | undefined;
+          const reqPromise = ai.models.generateContent({
+            model,
+            contents: params.contents,
+            config: {
+              ...(params.responseMimeType ? { responseMimeType: params.responseMimeType } : {}),
+              ...(params.responseSchema ? { responseSchema: params.responseSchema as never } : {}),
+              ...(withThinking ? { thinkingConfig: { thinkingLevel: safeLevel } } : {}),
+            },
+          });
+          const timeoutPromise = new Promise<never>((_resolve, reject) => {
+            timeoutId = setTimeout(() => reject(new Error(`Gemini timeout (${model})`)), perModelTimeout);
+          });
+          try {
+            return await Promise.race([reqPromise, timeoutPromise]);
+          } finally {
+            if (timeoutId) clearTimeout(timeoutId);
+          }
+        };
+        try {
+          const response = await invokeModel(true);
+          return { text: response.text || '', modelUsed: model };
+        } catch (err) {
+          const msg = String((err as { message?: string })?.message || err || '');
+          if ((msg.includes('thinking') || msg.includes('INVALID_ARGUMENT')) && msg.includes('400')) {
+            try {
+              const response = await invokeModel(false);
+              return { text: response.text || '', modelUsed: model };
+            } catch (retryErr) {
+              lastErr = retryErr;
+            }
+          } else {
+            lastErr = err;
+          }
+          const errMsg = String((lastErr as { message?: string })?.message || lastErr || '');
+          if (isTransientGeminiError(lastErr)) {
+            const isMissing = errMsg.includes('NOT_FOUND') || errMsg.includes('404') || errMsg.includes('PerDay');
+            const isDemandSpike = errMsg.includes('503') || errMsg.includes('UNAVAILABLE') || errMsg.includes('high demand');
+            modelCooldownUntil.set(model, Date.now() + (isMissing ? 30 * 60_000 : isDemandSpike ? 8_000 : 18_000));
+            if (isDemandSpike) {
+              await new Promise((r) => setTimeout(r, 350));
+            }
+            continue;
+          }
+          throw lastErr;
+        }
       }
+      if (lastErr) throw lastErr;
+      return null;
+    };
+
+    try {
+      const first = await tryCandidatePass();
+      if (first) return first;
+    } catch (err) {
+      if (isTransientGeminiError(err)) {
+        await new Promise((r) => setTimeout(r, 1100));
+        // Retry fast model once more after short backoff (handles 503 demand spikes cleanly)
+        modelCooldownUntil.delete(GEMINI_FAST_MODEL);
+        const second = await tryCandidatePass();
+        if (second) return second;
+      }
+      throw err;
     }
-    throw lastErr instanceof Error ? lastErr : new Error('All Gemini models temporarily exhausted');
+    throw new Error('All Gemini models temporarily exhausted');
   }
 
   interface AiUsageStore {
@@ -2190,7 +2127,7 @@ export async function createApp(): Promise<express.Express> {
 
   function hasScriptCorruption(targetLang: string, plainText: string): boolean {
     if (!plainText) return false;
-    // Detect glued ASCII letters trapped inside non-Latin words (e.g. "উদ্বandোধনী")
+    // Detect glued lowercase ASCII letters trapped inside non-Latin words (e.g. "উদ্বandোধনী")
     if (
       /[\u0400-\u04FF\u0600-\u06FF\u0900-\u0DFF][a-z]{2,}[\u0400-\u04FF\u0600-\u06FF\u0900-\u0DFF]/.test(
         plainText
@@ -2198,8 +2135,7 @@ export async function createApp(): Promise<express.Express> {
     ) {
       return true;
     }
-    // Reject untranslated lowercase English words fused directly to Indic/Arabic/Cyrillic words (e.g. "Mentorsরা"),
-    // while allowing valid CJK/Korean + uppercase acronym/brand pairings (e.g. "LEEDプラチナ", "AIが", "T20ランキング", "GDP增长")
+    // Reject untranslated lowercase English words fused directly to Indic/Arabic/Cyrillic words (e.g. "Mentorsরা")
     if (
       ['bn', 'hi', 'ar', 'ur', 'ru'].includes(targetLang) &&
       /[a-z]{3,}[\u0400-\u04FF\u0600-\u06FF\u0900-\u0DFF]/.test(plainText)
@@ -2207,25 +2143,14 @@ export async function createApp(): Promise<express.Express> {
       return true;
     }
     if (NON_LATIN_LANGS.has(targetLang)) {
-      if (/\b[a-z]{3,}\s+[a-z]{3,}\s+[a-z]{3,}\s+[a-z]{3,}\b/.test(plainText)) {
-        return true;
-      }
-      // Detect English glue words leaking directly between non-Latin words
-      if (
-        /[^\x00-\x7F]+\s+(?:and|the|of|with|from|into|that|this|was|were|are|have|has|been|will|for|but)\s+[^\x00-\x7F]+/i.test(
-          plainText
-        )
-      ) {
-        return true;
-      }
       const scriptRe = SCRIPT_CHAR_REGEX[targetLang];
       const scriptGlobal = SCRIPT_GLOBAL_REGEX[targetLang];
       const isCjk = targetLang === 'ja' || targetLang === 'zh' || targetLang === 'ko';
-      if (scriptRe && scriptGlobal && plainText.length >= (isCjk ? 45 : 25)) {
+      if (scriptRe && scriptGlobal && plainText.length >= (isCjk ? 55 : 40)) {
         const targetChars = (plainText.match(scriptGlobal) || []).length;
         const latinChars = (plainText.match(/[a-zA-Z]/g) || []).length;
-        // If text has substantial content, target native script must clearly dominate over Latin
-        if (targetChars === 0 || (latinChars > (isCjk ? 36 : 24) && latinChars > targetChars * (isCjk ? 1.15 : 0.7))) {
+        // Require real native script presence; allow brand names/URLs inside long translated articles
+        if (targetChars === 0 || (latinChars > 50 && targetChars < latinChars * (isCjk ? 0.15 : 0.25))) {
           return true;
         }
       }
@@ -2243,8 +2168,15 @@ export async function createApp(): Promise<express.Express> {
     const plainSrc = stripHtmlForCheck(src);
     if (!plainTr) return false;
 
+    const looksLikeEnglishProse =
+      plainSrc.length >= 28 ||
+      (plainSrc.split(/\s+/).length >= 4 &&
+        /\b(?:the|and|for|with|from|into|that|this|was|were|are|have|has|been|will|after|amid|over|under|against|between|says|said|faces|approves|warns)\b/i.test(
+          plainSrc
+        ));
+
     if (
-      plainSrc.length > 10 &&
+      looksLikeEnglishProse &&
       /[a-zA-Z]{4,}/.test(plainSrc) &&
       !/^(?:ALAMIVO(?:\s+News)?|Reuters|AP|AFP|BBC|CNN|AI|GDP|USA|COVID-19)$/i.test(plainSrc) &&
       plainTr.toLowerCase() === plainSrc.toLowerCase()
@@ -2254,7 +2186,11 @@ export async function createApp(): Promise<express.Express> {
     if (hasScriptCorruption(targetLang, plainTr)) {
       return false;
     }
-    if (NON_LATIN_LANGS.has(targetLang) && /[a-zA-Z]{3,}/.test(plainSrc)) {
+    if (
+      NON_LATIN_LANGS.has(targetLang) &&
+      /[a-zA-Z]{3,}/.test(plainSrc) &&
+      !/^(?:ALAMIVO(?:\s+News)?|Reuters|AP|AFP|BBC|CNN|AI|GDP|USA|UK|UN|EU|COVID-19)$/i.test(plainSrc)
+    ) {
       const scriptRe = SCRIPT_CHAR_REGEX[targetLang];
       if (scriptRe) {
         if (!scriptRe.test(plainTr)) return false;
@@ -2265,7 +2201,7 @@ export async function createApp(): Promise<express.Express> {
     return true;
   }
 
-  function splitLongTextForTranslation(text: string, maxLen = 3200): string[] {
+  function splitLongTextForTranslation(text: string, maxLen = 2600): string[] {
     const clean = String(text || '').trim();
     if (!clean) return [];
     if (clean.length <= maxLen) return [clean];
@@ -2396,6 +2332,7 @@ export async function createApp(): Promise<express.Express> {
           entry[fKey] = cachedVal.trim();
         } else if (isValidTranslationEntry(lang, srcText, baseLang[fKey])) {
           entry[fKey] = String(baseLang[fKey]).trim();
+          cache[translationCacheKey(lang, srcText)] = String(baseLang[fKey]).trim();
         }
       }
       if (tags.length > 0) {
@@ -2426,21 +2363,10 @@ export async function createApp(): Promise<express.Express> {
   async function preTranslateArticleToAllLanguages(
     art: Record<string, unknown>,
     isPublishPriority = false,
-    deadlineMs?: number,
-    onlyTargetLangs?: string[]
-  ): Promise<{
-    savedKeys: number;
-    rateLimited: boolean;
-    translationsByLang: Record<string, Record<string, unknown>>;
-    completedLangs: string[];
-    missingLangs: string[];
-  }> {
-    const effectiveBudgetMs = deadlineMs ?? (process.env.VERCEL === '1' ? 38_000 : 50_000);
+    deadlineMs?: number
+  ): Promise<{ savedKeys: number; rateLimited: boolean; translationsByLang: Record<string, Record<string, unknown>> }> {
+    const effectiveBudgetMs = deadlineMs ?? (process.env.VERCEL === '1' ? 24_000 : 75_000);
     const deadlineAt = Date.now() + effectiveBudgetMs;
-    const requestedLangs =
-      Array.isArray(onlyTargetLangs) && onlyTargetLangs.length > 0
-        ? ALL_TARGET_LANGS.filter((l) => onlyTargetLangs.includes(l))
-        : [...ALL_TARGET_LANGS];
     const title = String(art.title || '').trim();
     const excerpt = String(art.excerpt || '').trim();
     const content = String(art.content || '').trim().slice(0, 24000);
@@ -2456,16 +2382,17 @@ export async function createApp(): Promise<express.Express> {
       : [];
 
     if (!title && !excerpt && !content) {
-      return { savedKeys: 0, rateLimited: false, translationsByLang: {}, completedLangs: [], missingLangs: [] };
+      return { savedKeys: 0, rateLimited: false, translationsByLang: {} };
     }
 
     if (isPublishPriority) {
       liveTranslateInFlight += 1;
-      preTranslateYieldUntil = Date.now() + 25_000;
+      preTranslateYieldUntil = Date.now() + 20_000;
     }
 
     try {
       const cache = getTranslationsCache();
+      const existingBundle = art.id ? firestoreArticleTranslationsMap.get(String(art.id)) : undefined;
       const fields: Array<{ field: string; text: string }> = [
         { field: 'title', text: title.slice(0, 6000) },
         { field: 'excerpt', text: excerpt.slice(0, 6000) },
@@ -2479,7 +2406,20 @@ export async function createApp(): Promise<express.Express> {
         ...(focusKeyword ? [{ field: 'focusKeyword', text: focusKeyword.slice(0, 120) }] : []),
       ];
 
-      const missingLangs = requestedLangs.filter((lang) => {
+      // Seed local cache from existing Firestore bundle if available
+      for (const lang of ALL_TARGET_LANGS) {
+        const bLang = existingBundle?.[lang];
+        if (!bLang) continue;
+        for (const f of fields) {
+          if (!f.text) continue;
+          const ck = translationCacheKey(lang, f.text);
+          if (!isValidTranslationEntry(lang, f.text, cache[ck]) && isValidTranslationEntry(lang, f.text, bLang[f.field])) {
+            cache[ck] = String(bLang[f.field]).trim();
+          }
+        }
+      }
+
+      const missingLangs = ALL_TARGET_LANGS.filter((lang) => {
         for (const f of fields) {
           if (!f.text) continue;
           const ck = translationCacheKey(lang, f.text);
@@ -2497,13 +2437,7 @@ export async function createApp(): Promise<express.Express> {
         if (art.id && !String(art.id).startsWith('preview-') && !String(art.id).startsWith('draft-')) {
           firestoreArticleTranslationsMap.set(String(art.id), bundle);
         }
-        return {
-          savedKeys: 0,
-          rateLimited: false,
-          translationsByLang: bundle,
-          completedLangs: [...requestedLangs],
-          missingLangs: [],
-        };
+        return { savedKeys: 0, rateLimited: false, translationsByLang: bundle };
       }
 
       const ai = Date.now() >= geminiQuotaCooldownUntil ? getGeminiClient() : null;
@@ -2511,21 +2445,8 @@ export async function createApp(): Promise<express.Express> {
       let rateLimited = false;
 
       if (ai) {
-        const includeContentInline = content.length <= 8000;
-        const sourceObj: Record<string, unknown> = {
-          title,
-          excerpt,
-          ...(includeContentInline ? { content } : {}),
-        };
-        if (imageCaption) sourceObj.imageCaption = imageCaption;
-        if (authorDesignation) sourceObj.authorDesignation = authorDesignation;
-        if (authorName) sourceObj.authorName = authorName;
-        if (seoTitle) sourceObj.seoTitle = seoTitle;
-        if (seoDescription) sourceObj.seoDescription = seoDescription;
-        if (imageAlt) sourceObj.imageAlt = imageAlt;
-        if (focusKeyword) sourceObj.focusKeyword = focusKeyword;
-        if (tags.length > 0) sourceObj.tags = tags;
-
+        // Keep payload bounded per Gemini call so JSON output never exceeds limits or hits 20s timeout
+        const includeContentInline = content.length <= 2800;
         const scriptBuckets: Array<Array<(typeof ALL_TARGET_LANGS)[number]>> = [
           ['bn', 'hi'],
           ['ur', 'ar'],
@@ -2540,26 +2461,41 @@ export async function createApp(): Promise<express.Express> {
           .map((b) => b.filter((l) => missingSet.has(l)))
           .filter((g) => g.length > 0);
 
-        const repairMap: Record<string, Record<string, unknown>> = {};
-
         const processGroup = async (
           group: Array<(typeof ALL_TARGET_LANGS)[number]>,
           allowRetry: boolean
         ): Promise<void> => {
+          // Only ask Gemini for fields that are missing in at least one language of this group
+          const groupPayload: Record<string, unknown> = {};
+          for (const f of fields) {
+            if (!f.text || (f.field === 'content' && !includeContentInline)) continue;
+            if (group.some((l) => !isValidTranslationEntry(l, f.text, cache[translationCacheKey(l, f.text)]))) {
+              groupPayload[f.field] = f.text;
+            }
+          }
+          if (
+            tags.length > 0 &&
+            group.some((l) => tags.some((tg) => !isValidTranslationEntry(l, tg, cache[translationCacheKey(l, tg)])))
+          ) {
+            groupPayload.tags = tags;
+          }
+          if (Object.keys(groupPayload).length === 0) return;
+
           try {
-            const prompt = `Translate EVERY field of the English news JSON below idiomatically and accurately into each of these target languages: ${group
+            const prompt = `Translate EVERY field of the English news JSON below idiomatically and accurately into each target language: ${group
               .map((l) => `${l} (${LANG_NAMES[l]})`)
               .join(', ')}.
 CRITICAL SCRIPT & ORTHOGRAPHY RULES:
-1. Write 100% pure native script for every target language using standard natural spelling (NEVER insert stray hyphens like "पह-ल" or mix/fuse English letters/words inside native words like "উদ্বandোধনী" or "Mentorsরা").
-2. NEVER leave English sentences untranslated. Translate common nouns, titles, and descriptors completely; preserve HTML tags (e.g. <p>, </p>), factual accuracy, numbers, and paragraph breaks \\n\\n.
-Return ONE valid JSON object whose top-level keys are the exact language codes (${group.join(', ')}), and each value is an object with the exact same keys as the input JSON (and "tags" as an array of translated strings).
+1. Write natural native script for every target language (NEVER insert stray hyphens like "पह-ल" or fuse English letters inside native words like "উদ্বandোধনী" or "Mentorsরা").
+2. Translate ALL sentences completely; preserve HTML tags (e.g. <p>, </p>), numbers, and paragraph breaks \\n\\n. Keep brand/person names natural (transliterate names into native script for non-Latin languages like bn, hi, ar, ur, ru, zh, ja, ko).
+Return ONE valid JSON object keyed by (${group.join(', ')}), each mapping to the exact same keys as Input JSON.
 Input JSON:
-${JSON.stringify(sourceObj)}`;
+${JSON.stringify(groupPayload)}`;
             const response = await generateTextWithFallback(ai, {
               contents: prompt,
               responseMimeType: 'application/json',
-              thinkingLevel: ThinkingLevel.LOW,
+              thinkingLevel: ThinkingLevel.MINIMAL,
+              timeoutMs: 28_000,
             });
             recordAiUsage('translate_batch', prompt, response.text || '', response.modelUsed);
             const parsed = extractJsonObjectFromModelText<Record<string, Record<string, unknown>>>(
@@ -2569,106 +2505,158 @@ ${JSON.stringify(sourceObj)}`;
 
             for (const lang of group) {
               const trObj = parsed?.[lang];
-              const retryFields: Record<string, unknown> = {};
+              if (!trObj || typeof trObj !== 'object') continue;
               for (const f of fields) {
-                if (!f.text || (f.field === 'content' && !includeContentInline)) continue;
+                if (!f.text || !groupPayload[f.field]) continue;
                 const ck = translationCacheKey(lang, f.text);
-                const trVal = trObj && typeof trObj === 'object' ? trObj[f.field] : undefined;
+                const trVal = trObj[f.field];
                 if (isValidTranslationEntry(lang, f.text, trVal)) {
                   cache[ck] = String(trVal).trim();
                   savedKeys += 1;
-                } else if (!isValidTranslationEntry(lang, f.text, cache[ck])) {
-                  retryFields[f.field] = f.text;
                 }
               }
-              if (tags.length > 0) {
-                const missingTags: string[] = [];
+              if (Array.isArray(groupPayload.tags) && Array.isArray(trObj.tags)) {
                 tags.forEach((srcTag, idx) => {
-                  const trTag = trObj && Array.isArray(trObj.tags) ? (trObj.tags as unknown[])[idx] : undefined;
+                  const trTag = (trObj.tags as unknown[])[idx];
                   const ck = translationCacheKey(lang, srcTag);
                   if (isValidTranslationEntry(lang, srcTag, trTag)) {
                     cache[ck] = String(trTag).trim();
                     savedKeys += 1;
-                  } else if (!isValidTranslationEntry(lang, srcTag, cache[ck])) {
-                    missingTags.push(srcTag);
                   }
                 });
-                if (missingTags.length > 0) {
-                  retryFields.tags = missingTags;
-                }
-              }
-              if (Object.keys(retryFields).length > 0) {
-                repairMap[lang] = retryFields;
               }
             }
           } catch (err) {
             if (isGeminiRateLimitError(err)) {
-              if (allowRetry && isPublishPriority) {
-                await new Promise((r) => setTimeout(r, 3500));
+              if (allowRetry) {
+                await new Promise((r) => setTimeout(r, isPublishPriority ? 2000 : 3500));
                 await processGroup(group, false);
                 return;
               }
               rateLimited = true;
-              preTranslateYieldUntil = Date.now() + 20_000;
+              preTranslateYieldUntil = Date.now() + 12_000;
             }
           }
         };
 
-        await runBoundedPool(langGroups, 5, (group) => processGroup(group, true), deadlineAt);
+        await runBoundedPool(langGroups, 2, (group) => processGroup(group, true), deadlineAt);
 
-        // Combined repair pass for any fields rejected after Gemini group translation
-        const repairLangs = Object.keys(repairMap);
-        if (!rateLimited && repairLangs.length > 0 && Date.now() < deadlineAt - 2000) {
-          try {
-            const repairPrompt = `Fix and translate EVERY missing or rejected field below into 100% pure native script for each language key (${repairLangs
-              .map((l) => `${l}: ${LANG_NAMES[l]}`)
-              .join(', ')}).
-CRITICAL RULES: NEVER fuse or mix English letters/words inside native words (NO "উদ্বandোধনী", NO "Mentorsরা"), NEVER leave English sentences untranslated, and keep exact keys + HTML tags.
-Input JSON keyed by language code:
-${JSON.stringify(repairMap)}
-Return valid JSON only with the exact same structure.`;
-            const repairRes = await generateTextWithFallback(ai, {
-              contents: repairPrompt,
-              responseMimeType: 'application/json',
-              thinkingLevel: ThinkingLevel.LOW,
-            });
-            recordAiUsage('translate_repair', repairPrompt, repairRes.text || '', repairRes.modelUsed);
-            const repairParsed = extractJsonObjectFromModelText<Record<string, Record<string, unknown>>>(
-              repairRes.text || '{}',
-              {}
-            );
-            for (const lang of repairLangs) {
-              const trObj = repairParsed?.[lang];
-              if (!trObj || typeof trObj !== 'object') continue;
-              const reqObj = repairMap[lang];
-              for (const f of fields) {
-                if (!reqObj[f.field]) continue;
-                const trVal = trObj[f.field];
-                if (isValidTranslationEntry(lang, f.text, trVal)) {
-                  cache[translationCacheKey(lang, f.text)] = String(trVal).trim();
+        // Translate long content (>2800 chars) cleanly via paragraph chunks per language so ZERO articles skip body translation
+        if (!includeContentInline && content && Date.now() < deadlineAt - 2000) {
+          const contentParts = splitLongTextForTranslation(content, 2400);
+          const sep = content.includes('</p>') ? '\n' : '\n\n';
+          const langsNeedingContent = missingLangs.filter(
+            (l) => !isValidTranslationEntry(l, content, cache[translationCacheKey(l, content)])
+          );
+          await runBoundedPool(
+            langsNeedingContent,
+            2,
+            async (lang) => {
+              const outParts: string[] = [];
+              for (const part of contentParts) {
+                if (Date.now() >= deadlineAt - 1000) break;
+                const pCk = translationCacheKey(lang, part);
+                if (isValidTranslationEntry(lang, part, cache[pCk])) {
+                  outParts.push(cache[pCk]);
+                  continue;
+                }
+                try {
+                  const cPrompt = `Translate this English news body passage accurately and completely into pure natural ${LANG_NAMES[lang]}. Preserve HTML tags (<p>, </p>), numbers, and paragraph breaks. Return JSON {"text":"..."}.\n${JSON.stringify({ text: part })}`;
+                  const cRes = await generateTextWithFallback(ai, {
+                    contents: cPrompt,
+                    responseMimeType: 'application/json',
+                    thinkingLevel: ThinkingLevel.MINIMAL,
+                    timeoutMs: 24_000,
+                  });
+                  recordAiUsage('translate_batch', cPrompt, cRes.text || '', cRes.modelUsed);
+                  const cParsed = extractJsonObjectFromModelText<{ text?: string }>(cRes.text || '{}', {});
+                  if (isValidTranslationEntry(lang, part, cParsed.text)) {
+                    const trClean = String(cParsed.text).trim();
+                    cache[pCk] = trClean;
+                    outParts.push(trClean);
+                    savedKeys += 1;
+                  } else {
+                    break;
+                  }
+                } catch {
+                  break;
+                }
+              }
+              if (outParts.length === contentParts.length) {
+                const fullJoined = outParts.join(sep);
+                if (isValidTranslationEntry(lang, content, fullJoined)) {
+                  cache[translationCacheKey(lang, content)] = fullJoined;
                   savedKeys += 1;
                 }
               }
-              if (Array.isArray(reqObj.tags) && Array.isArray(trObj.tags)) {
-                (reqObj.tags as string[]).forEach((srcTag, idx) => {
-                  const trTag = (trObj.tags as unknown[])[idx];
-                  if (isValidTranslationEntry(lang, srcTag, trTag)) {
-                    cache[translationCacheKey(lang, srcTag)] = String(trTag).trim();
+            },
+            deadlineAt
+          );
+        }
+
+        // Single-language Gemini repair sweep for any language still missing title, excerpt, content, or metadata
+        const repairLangs = missingLangs.filter((lang) =>
+          fields.some((f) => f.text && !isValidTranslationEntry(lang, f.text, cache[translationCacheKey(lang, f.text)])) ||
+          tags.some((tg) => !isValidTranslationEntry(lang, tg, cache[translationCacheKey(lang, tg)]))
+        );
+        if (repairLangs.length > 0 && Date.now() < deadlineAt - 1500) {
+          await runBoundedPool(
+            repairLangs,
+            2,
+            async (lang) => {
+              const singleReq: Record<string, unknown> = {};
+              for (const f of fields) {
+                if (!f.text) continue;
+                if (f.field === 'content' && f.text.length > 2800) continue;
+                if (!isValidTranslationEntry(lang, f.text, cache[translationCacheKey(lang, f.text)])) {
+                  singleReq[f.field] = f.text;
+                }
+              }
+              const missTags = tags.filter(
+                (tg) => !isValidTranslationEntry(lang, tg, cache[translationCacheKey(lang, tg)])
+              );
+              if (missTags.length > 0) singleReq.tags = missTags;
+              if (Object.keys(singleReq).length === 0) return;
+
+              try {
+                const singlePrompt = `Translate every field in this JSON completely into natural ${LANG_NAMES[lang]} (${lang}). Transliterate/localize personal names in non-Latin scripts; keep exact JSON keys and array order.\n${JSON.stringify(singleReq)}`;
+                const sRes = await generateTextWithFallback(ai, {
+                  contents: singlePrompt,
+                  responseMimeType: 'application/json',
+                  thinkingLevel: ThinkingLevel.MINIMAL,
+                  timeoutMs: 22_000,
+                });
+                recordAiUsage('translate_repair', singlePrompt, sRes.text || '', sRes.modelUsed);
+                const sParsed = extractJsonObjectFromModelText<Record<string, unknown>>(sRes.text || '{}', {});
+                for (const f of fields) {
+                  if (!singleReq[f.field]) continue;
+                  const trVal = sParsed[f.field];
+                  if (isValidTranslationEntry(lang, f.text, trVal)) {
+                    cache[translationCacheKey(lang, f.text)] = String(trVal).trim();
                     savedKeys += 1;
                   }
-                });
+                }
+                if (missTags.length > 0 && Array.isArray(sParsed.tags)) {
+                  missTags.forEach((tg, idx) => {
+                    const trTag = (sParsed.tags as unknown[])[idx];
+                    if (isValidTranslationEntry(lang, tg, trTag)) {
+                      cache[translationCacheKey(lang, tg)] = String(trTag).trim();
+                      savedKeys += 1;
+                    }
+                  });
+                }
+              } catch (err) {
+                if (isGeminiRateLimitError(err)) {
+                  rateLimited = true;
+                }
               }
-            }
-          } catch (err) {
-            if (isGeminiRateLimitError(err)) {
-              rateLimited = true;
-              preTranslateYieldUntil = Date.now() + 20_000;
-            }
-          }
+            },
+            deadlineAt
+          );
         }
       }
 
-      // Gentle GTX fallback sweep for ANY remaining missing fields/tags or very long bodies across missing languages
+      // Multi-provider MT fallback sweep (GTX + MyMemory) for ANY remaining missing fields/tags
       const fallbackJobs: Array<{ lang: string; text: string }> = [];
       for (const lang of missingLangs) {
         for (const f of fields) {
@@ -2685,32 +2673,30 @@ Return valid JSON only with the exact same structure.`;
           }
         }
       }
-      if (fallbackJobs.length > 0 && Date.now() >= gtxCooldownUntil && Date.now() < deadlineAt - 1000) {
+      if (fallbackJobs.length > 0 && Date.now() < deadlineAt - 1000) {
         await runBoundedPool(
           fallbackJobs,
-          isPublishPriority ? 4 : 1,
+          isPublishPriority ? 3 : 2,
           async (job) => {
-            if (!isPublishPriority && (liveTranslateInFlight > 0 || Date.now() < gtxCooldownUntil)) return;
-            const tr = await translateTextViaGtx(job.text, job.lang, 'en');
+            if (!isPublishPriority && liveTranslateInFlight > 0) return;
+            const tr = await translateTextWithMtFallback(job.text, job.lang, 'en');
             if (isValidTranslationEntry(job.lang, job.text, tr)) {
               cache[translationCacheKey(job.lang, job.text)] = tr.trim();
               savedKeys += 1;
-            }
-            if (!isPublishPriority) {
-              await new Promise((r) => setTimeout(r, 200));
             }
           },
           deadlineAt
         );
       }
 
+      const coreFields = fields.filter((f) => f.field === 'title' || f.field === 'excerpt' || f.field === 'content');
       if (art.id) {
         for (const lang of missingLangs) {
-          const stillMissing = fields.some(
+          const stillMissingCore = coreFields.some(
             (f) => f.text && !isValidTranslationEntry(lang, f.text, cache[translationCacheKey(lang, f.text)])
           );
-          if (stillMissing) {
-            recordTranslationFailure(String(art.id), title, lang, 'Incomplete translation after fallback sweep');
+          if (stillMissingCore) {
+            recordTranslationFailure(String(art.id), title, lang, 'Incomplete core translation after fallback sweep');
           } else {
             clearTranslationFailure(String(art.id), lang);
           }
@@ -2724,21 +2710,11 @@ Return valid JSON only with the exact same structure.`;
       if (art.id && !String(art.id).startsWith('preview-') && !String(art.id).startsWith('draft-')) {
         firestoreArticleTranslationsMap.set(String(art.id), bundle);
       }
-      const remainingMissing = requestedLangs.filter(
-        (lang) => !bundle[lang] || typeof bundle[lang]?.title !== 'string'
-      );
-      const completedLangs = requestedLangs.filter((l) => !remainingMissing.includes(l));
-      return {
-        savedKeys,
-        rateLimited,
-        translationsByLang: bundle,
-        completedLangs,
-        missingLangs: remainingMissing,
-      };
+      return { savedKeys, rateLimited, translationsByLang: bundle };
     } finally {
       if (isPublishPriority) {
         liveTranslateInFlight = Math.max(0, liveTranslateInFlight - 1);
-        preTranslateYieldUntil = Date.now() + 10_000;
+        preTranslateYieldUntil = Date.now() + 8_000;
       }
     }
   }
@@ -2753,7 +2729,7 @@ Return valid JSON only with the exact same structure.`;
         const id = String(next.article.id || '');
         if (!next.highPriority) {
           while (liveTranslateInFlight > 0 || Date.now() < preTranslateYieldUntil) {
-            await new Promise((r) => setTimeout(r, 2000));
+            await new Promise((r) => setTimeout(r, 1500));
           }
         }
         if (id) preTranslatePendingIds.delete(id);
@@ -2761,10 +2737,9 @@ Return valid JSON only with the exact same structure.`;
         if (res.rateLimited && id) {
           preTranslatePendingIds.add(id);
           preTranslateQueue.push(next);
-          await new Promise((r) => setTimeout(r, 18_000));
+          await new Promise((r) => setTimeout(r, 10_000));
         } else if (!next.highPriority && res.savedKeys > 0 && preTranslateQueue.length > 0) {
-          // Gentle 12s RPM pacing for bulk startup warmup so rewrite/publish and live users stay fast and 429-free
-          await new Promise((r) => setTimeout(r, 12_000));
+          await new Promise((r) => setTimeout(r, 2_500));
         }
       }
     } finally {
@@ -3340,30 +3315,12 @@ Return valid JSON only with the exact same structure.`;
 
   const SERVER_PHOTO_LIST = Object.values(SERVER_REAL_PHOTOS);
 
-  function pickServerRealPhoto(
-    categoryRaw: string,
-    seedIndex = 0,
-    excludePaths?: Set<string>
-  ): string {
+  function pickServerRealPhoto(categoryRaw: string, seedIndex = 0): string {
     const key = categoryRaw.trim().toLowerCase();
-    let catMatch = '';
     for (const [k, url] of Object.entries(SERVER_REAL_PHOTOS)) {
-      if (key.includes(k)) {
-        catMatch = url;
-        break;
-      }
+      if (key.includes(k)) return url;
     }
-    const ordered = Array.from(
-      new Set([...(catMatch ? [catMatch] : []), ...SERVER_PHOTO_LIST])
-    );
-    const startIdx = Math.abs(seedIndex) % ordered.length;
-    if (excludePaths && excludePaths.size > 0) {
-      for (let i = 0; i < ordered.length; i += 1) {
-        const cand = ordered[(startIdx + i) % ordered.length];
-        if (!excludePaths.has(cand)) return cand;
-      }
-    }
-    return ordered[startIdx] || SERVER_REAL_PHOTOS.bangladesh;
+    return SERVER_PHOTO_LIST[Math.abs(seedIndex) % SERVER_PHOTO_LIST.length] || SERVER_REAL_PHOTOS.bangladesh;
   }
 
   function getGeminiClient(): GoogleGenAI | null {
@@ -3579,9 +3536,7 @@ Return valid JSON only with the exact same structure.`;
     if (clean.startsWith('/uploads/')) {
       absPath = path.join(DATA_DIR, clean.slice(1));
     } else if (clean.startsWith('/src/assets/')) {
-      const devPath = path.join(process.cwd(), clean.slice(1));
-      const distAssetPath = path.join(process.cwd(), 'dist', clean.slice(1));
-      absPath = fs.existsSync(devPath) ? devPath : distAssetPath;
+      absPath = path.join(process.cwd(), clean.slice(1));
     }
     if (!absPath || !fs.existsSync(absPath)) return null;
     try {
@@ -4093,78 +4048,12 @@ Return valid JSON only with the exact same structure.`;
   }
 
   const wikimediaSearchPoolCache = new Map<string, string[]>();
-  const wikipediaSearchPoolCache = new Map<string, string[]>();
   const inFlightImageUrlDownloads = new Set<string>();
-
-  async function fetchUniqueWikipediaPhotoUrl(
-    titleHint: string,
-    categoryId: string,
-    seedIndex = 0,
-    usedUrls?: Set<string>
-  ): Promise<string | null> {
-    const keywords = normalizeHeadline(titleHint)
-      .split(' ')
-      .filter((w) => w.length >= 4 && !HEADLINE_STOPWORDS.has(w))
-      .slice(0, 4)
-      .join(' ');
-    const catQueries = CATEGORY_WIKIMEDIA_QUERIES[categoryId.toLowerCase()] || [
-      'international diplomacy summit',
-      'world metropolis',
-    ];
-    const queries = [
-      ...(keywords ? [keywords] : []),
-      ...catQueries,
-    ].filter((q, idx, arr) => Boolean(q) && arr.indexOf(q) === idx);
-
-    for (let qi = 0; qi < queries.length; qi++) {
-      const q = queries[qi];
-      let poolUrls = wikipediaSearchPoolCache.get(q);
-      if (!poolUrls) {
-        poolUrls = [];
-        try {
-          const offset = qi === 0 ? 0 : (Math.abs(seedIndex) % 3) * 8;
-          const apiUrl = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(
-            q
-          )}&gsrlimit=12&gsroffset=${offset}&prop=pageimages&piprop=thumbnail&pithumbsize=900&format=json`;
-          const res = await fetch(apiUrl, {
-            headers: { 'User-Agent': 'ALAMIVO-EditorialDesk/2.0 (news@alamivo.com)' },
-            signal: AbortSignal.timeout(3500),
-          });
-          if (res.ok) {
-            const data = (await res.json()) as {
-              query?: {
-                pages?: Record<string, { thumbnail?: { source?: string; width?: number } }>;
-              };
-            };
-            for (const page of Object.values(data?.query?.pages || {})) {
-              const src = page?.thumbnail?.source || '';
-              if (!src || isSuspiciousGenericImageUrl(src) || (page?.thumbnail?.width || 0) < 400) continue;
-              poolUrls.push(src);
-            }
-            if (poolUrls.length > 0) wikipediaSearchPoolCache.set(q, poolUrls);
-          }
-        } catch {
-          // try next query
-        }
-      }
-      if (poolUrls.length > 0) {
-        const start = Math.abs(seedIndex) % poolUrls.length;
-        for (let i = 0; i < poolUrls.length; i += 1) {
-          const cand = poolUrls[(start + i) % poolUrls.length];
-          if (!usedUrls || !usedUrls.has(canonicalizeUrl(cand))) {
-            return cand;
-          }
-        }
-      }
-    }
-    return null;
-  }
 
   async function fetchUniqueWikimediaUrlOnly(
     titleHint: string,
     categoryId: string,
-    seedIndex = 0,
-    usedUrls?: Set<string>
+    seedIndex = 0
   ): Promise<string | null> {
     const keywords = normalizeHeadline(titleHint)
       .split(' ')
@@ -4190,7 +4079,7 @@ Return valid JSON only with the exact same structure.`;
           const offset = qi === 0 ? 0 : (Math.abs(seedIndex) % 4) * 10;
           const apiUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(
             q
-          )}&gsrlimit=25&gsroffset=${offset}&prop=imageinfo&iiprop=url|mime|size&iiurlwidth=800&format=json`;
+          )}&gsrlimit=20&gsroffset=${offset}&prop=imageinfo&iiprop=url|mime|size&iiurlwidth=800&format=json`;
           const res = await fetch(apiUrl, {
             headers: { 'User-Agent': 'ALAMIVO-EditorialDesk/2.0 (news@alamivo.com)' },
             signal: AbortSignal.timeout(4000),
@@ -4205,7 +4094,7 @@ Return valid JSON only with the exact same structure.`;
               if (!mime.startsWith('image/jpeg') && !mime.startsWith('image/png')) continue;
               if ((info?.width || 0) < 600) continue;
               const imgUrl = info?.thumburl || info?.url;
-              if (imgUrl && !isSuspiciousGenericImageUrl(imgUrl)) poolUrls.push(imgUrl);
+              if (imgUrl) poolUrls.push(imgUrl);
             }
             if (poolUrls.length > 0) wikimediaSearchPoolCache.set(q, poolUrls);
           }
@@ -4214,13 +4103,7 @@ Return valid JSON only with the exact same structure.`;
         }
       }
       if (poolUrls.length > 0) {
-        const start = Math.abs(seedIndex) % poolUrls.length;
-        for (let i = 0; i < poolUrls.length; i += 1) {
-          const cand = poolUrls[(start + i) % poolUrls.length];
-          if (!usedUrls || !usedUrls.has(canonicalizeUrl(cand))) {
-            return cand;
-          }
-        }
+        return poolUrls[Math.abs(seedIndex) % poolUrls.length] || poolUrls[0];
       }
     }
     return null;
@@ -4331,17 +4214,6 @@ Return valid JSON only with the exact same structure.`;
       if (saved) return saved;
     }
 
-    const wpPhotoUrl = await fetchUniqueWikipediaPhotoUrl(
-      titleHint || categoryId,
-      categoryId,
-      seedIndex,
-      tracker.usedSourceUrls
-    );
-    if (wpPhotoUrl) {
-      const savedWp = await tryDownloadUniqueImage(wpPhotoUrl, articleId, tracker, titleHint);
-      if (savedWp) return savedWp;
-    }
-
     const wikiPhoto = await fetchUniqueWikimediaPhoto(
       titleHint || categoryId,
       categoryId,
@@ -4351,25 +4223,80 @@ Return valid JSON only with the exact same structure.`;
     );
     if (wikiPhoto) return wikiPhoto;
 
-    // Rotate starting from seedIndex so multiple posts without remote images spread across ALL stock photos instead of index 0
-    const startStock = Math.abs(seedIndex) % SERVER_PHOTO_LIST.length;
-    for (let i = 0; i < SERVER_PHOTO_LIST.length; i += 1) {
-      const p = SERVER_PHOTO_LIST[(startStock + i) % SERVER_PHOTO_LIST.length];
+    // Only pick a static stock photo if NOT already used on another article
+    const unusedStock = SERVER_PHOTO_LIST.find((p) => {
       const h = computeLocalImageHash(p);
-      if (!tracker.usedPaths.has(p) && (!h || !tracker.usedHashes.has(h))) {
-        return p;
-      }
-    }
+      return !tracker.usedPaths.has(p) && (!h || !tracker.usedHashes.has(h));
+    });
+    if (unusedStock) return unusedStock;
 
-    return pickServerRealPhoto(categoryId, seedIndex, tracker.usedPaths);
+    return pickServerRealPhoto(categoryId, seedIndex);
   }
 
   function isGeminiRateLimitError(err: unknown): boolean {
     const msg = String((err as { message?: string })?.message || err || '');
-    return msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED') || msg.includes('quota');
+    return (
+      msg.includes('429') ||
+      msg.includes('RESOURCE_EXHAUSTED') ||
+      msg.includes('quota') ||
+      msg.includes('503') ||
+      msg.includes('UNAVAILABLE') ||
+      msg.includes('high demand')
+    );
   }
 
   let gtxCooldownUntil = 0;
+  let myMemoryCooldownUntil = 0;
+
+  async function translateTextViaMyMemory(text: string, targetLang: string, sourceLang = 'en'): Promise<string> {
+    const clean = String(text || '').trim();
+    if (!clean || Date.now() < myMemoryCooldownUntil) return '';
+    const mmTarget = targetLang === 'zh' ? 'zh-CN' : targetLang;
+    const mmSource = sourceLang === 'auto' ? 'en' : sourceLang;
+
+    const translateSeg = async (seg: string): Promise<string> => {
+      if (Date.now() < myMemoryCooldownUntil) return '';
+      const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(seg)}&langpair=${encodeURIComponent(
+        `${mmSource}|${mmTarget}`
+      )}`;
+      const res = await fetch(url, {
+        headers: { 'User-Agent': 'ALAMIVO-Newsroom/1.0' },
+        signal: AbortSignal.timeout(5500),
+      });
+      if (res.status === 429) {
+        myMemoryCooldownUntil = Date.now() + 60_000;
+        return '';
+      }
+      if (!res.ok) return '';
+      const data = (await res.json()) as {
+        responseStatus?: number;
+        responseData?: { translatedText?: string };
+      };
+      if (data?.responseStatus === 429) {
+        myMemoryCooldownUntil = Date.now() + 60_000;
+        return '';
+      }
+      const tr = String(data?.responseData?.translatedText || '').trim();
+      if (!tr || /^MYMEMORY WARNING/i.test(tr)) return '';
+      return tr;
+    };
+
+    try {
+      const segments = splitLongTextForTranslation(clean, 450);
+      const sep = clean.includes('</p>') ? '\n' : '\n\n';
+      const out: string[] = [];
+      for (const seg of segments) {
+        const trimmed = seg.trim();
+        if (!trimmed) continue;
+        const tr = await translateSeg(trimmed);
+        out.push(tr || trimmed);
+      }
+      const combined = out.join(sep).trim();
+      return combined === clean ? '' : combined;
+    } catch {
+      return '';
+    }
+  }
 
   async function translateTextViaGtx(text: string, targetLang: string, sourceLang = 'auto'): Promise<string> {
     const clean = String(text || '').trim();
@@ -4382,17 +4309,17 @@ Return valid JSON only with the exact same structure.`;
         sourceLang
       )}&tl=${encodeURIComponent(gtxTarget)}&dt=t&q=${encodeURIComponent(seg)}`;
       const res = await fetch(url, {
-        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; ALAMIVO-Translator/1.0)' },
-        signal: AbortSignal.timeout(2500),
+        headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36' },
+        signal: AbortSignal.timeout(4500),
       });
       if (res.status === 429) {
-        gtxCooldownUntil = Date.now() + 60_000;
+        gtxCooldownUntil = Date.now() + 90_000;
         return '';
       }
       if (!res.ok) return '';
       const rawBody = await res.text();
       if (!rawBody || rawBody.trim().startsWith('<')) {
-        gtxCooldownUntil = Date.now() + 60_000;
+        gtxCooldownUntil = Date.now() + 90_000;
         return '';
       }
       const data = JSON.parse(rawBody) as unknown;
@@ -4410,17 +4337,30 @@ Return valid JSON only with the exact same structure.`;
       }
       const sep = clean.includes('</p>') ? '\n' : '\n\n';
       const translatedSegs: string[] = [];
+      let hadSuccess = false;
       for (const seg of segments) {
         const trimmed = seg.trim();
         if (!trimmed) continue;
         const tr = await translateSegment(trimmed);
-        if (!tr) return '';
-        translatedSegs.push(tr);
+        if (tr) {
+          hadSuccess = true;
+          translatedSegs.push(tr);
+        } else {
+          translatedSegs.push(trimmed);
+        }
       }
-      return translatedSegs.join(sep);
+      return hadSuccess ? translatedSegs.join(sep) : '';
     } catch {
       return '';
     }
+  }
+
+  async function translateTextWithMtFallback(text: string, targetLang: string, sourceLang = 'en'): Promise<string> {
+    const gtxTr = await translateTextViaGtx(text, targetLang, sourceLang);
+    if (isValidTranslationEntry(targetLang, text, gtxTr)) return gtxTr;
+    const mmTr = await translateTextViaMyMemory(text, targetLang, sourceLang);
+    if (isValidTranslationEntry(targetLang, text, mmTr)) return mmTr;
+    return gtxTr || mmTr || '';
   }
 
   function hasLikelyNonEnglish(txt: string): boolean {
@@ -4964,25 +4904,11 @@ Return strict JSON matching the schema.`;
           };
 
           const enriched = buildAutoSeoForArticle(rawArt, 'ALAMIVO');
-          if (directAutoPublish) {
-            // Translate into ALL 15 languages completely BEFORE publishing & advancing to the next post
-            const trRes = await preTranslateArticleToAllLanguages(
-              enriched as unknown as Record<string, unknown>,
-              true,
-              48_000
-            ).catch(() => null);
-            if (trRes && trRes.missingLangs.length > 0) {
-              await preTranslateArticleToAllLanguages(
-                enriched as unknown as Record<string, unknown>,
-                true,
-                32_000,
-                trRes.missingLangs
-              ).catch(() => undefined);
-            }
-          }
+          await preTranslateArticleToAllLanguages(enriched as unknown as Record<string, unknown>, directAutoPublish).catch(() => undefined);
           const ws = readJson<WorkspaceData>(WORKSPACE_FILE, DEFAULT_WORKSPACE);
           ws.articles[enriched.id] = enriched as unknown as Record<string, unknown>;
           writeJson(WORKSPACE_FILE, ws);
+          queueArticlePreTranslation(enriched as unknown as Record<string, unknown>, directAutoPublish);
           appendAudit(
             directAutoPublish ? 'AUTO_PUBLISH' : 'AUTO_QUEUE_PENDING_REVIEW',
             enriched.title,
@@ -5458,16 +5384,6 @@ Return strict JSON matching the schema.`;
       ? HIGH_CPM_COUNTRY_GROUPS.find((g) => g.countryCode === resolvedCode)
       : undefined;
 
-    await ensureFirestoreHydrated(2000);
-    const excludeImages = Array.isArray(req.body?.excludeImages)
-      ? (req.body.excludeImages as unknown[]).map((x) => String(x || '').trim()).filter(Boolean)
-      : [];
-    const tracker = getUsedImageTracker();
-    for (const ex of excludeImages) {
-      tracker.usedPaths.add(ex);
-      if (ex.startsWith('http')) tracker.usedSourceUrls.add(canonicalizeUrl(ex));
-    }
-
     const rewritten = await rewriteWireStoryWithAI({ title, summary, category, sourceName });
     const cat = matchCategoryId(category);
     const draftImgId = `draft-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
@@ -5476,10 +5392,8 @@ Return strict JSON matching the schema.`;
       sourceUrl || undefined,
       cat.id,
       draftImgId,
-      Math.floor(Math.random() * 997),
-      rewritten.title || title,
-      undefined,
-      tracker
+      0,
+      rewritten.title || title
     );
     const verifiedSourceImageUrl = resolvedSourceImageByArticleId.get(draftImgId) || imageUrl || undefined;
 
@@ -5501,8 +5415,6 @@ Return strict JSON matching the schema.`;
       savedKeys: 0,
       rateLimited: false,
       translationsByLang: buildArticleTranslationBundle(previewArticleForTr),
-      completedLangs: [],
-      missingLangs: [...ALL_TARGET_LANGS],
     }));
 
     res.json({
@@ -5515,35 +5427,24 @@ Return strict JSON matching the schema.`;
       sourceCountry: matchedGroup?.countryName || matchedPortal?.countryName || undefined,
       sourceCountryCode: resolvedCode || undefined,
       translationsByLang: trResult?.translationsByLang || {},
-      missingLangs: trResult?.missingLangs || [],
     });
   });
 
   app.post('/api/news/generate-image', requireAdminOrStaff, async (req: Request, res: Response) => {
-    await ensureFirestoreHydrated(2000);
     const cat = String(req.body?.category || 'International');
     const sourceUrl = String(req.body?.sourceUrl || '');
     const imageUrl = String(req.body?.imageUrl || '');
     const titleHint = String(req.body?.title || '');
     const excludeId = typeof req.body?.articleId === 'string' ? req.body.articleId : undefined;
-    const excludeImages = Array.isArray(req.body?.excludeImages)
-      ? (req.body.excludeImages as unknown[]).map((x) => String(x || '').trim()).filter(Boolean)
-      : [];
-    const tracker = getUsedImageTracker(excludeId);
-    for (const ex of excludeImages) {
-      tracker.usedPaths.add(ex);
-      if (ex.startsWith('http')) tracker.usedSourceUrls.add(canonicalizeUrl(ex));
-    }
     const coverId = `cover-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
     const url = await resolveAutoArticleImage(
       imageUrl || undefined,
       sourceUrl || undefined,
       matchCategoryId(cat).id,
       coverId,
-      Math.floor(Math.random() * 997),
+      Math.floor(Math.random() * 100),
       titleHint,
-      excludeId,
-      tracker
+      excludeId
     );
     res.json({ url, sourceImageUrl: resolvedSourceImageByArticleId.get(coverId) || imageUrl || undefined });
   });
@@ -5554,15 +5455,10 @@ Return strict JSON matching the schema.`;
       res.status(400).json({ error: 'Article payload is required' });
       return;
     }
-    const requestedLangs = Array.isArray(req.body?.targetLangs)
-      ? (req.body.targetLangs as unknown[]).map((x) => String(x || '').trim().toLowerCase()).filter(Boolean)
-      : undefined;
-    const trRes = await preTranslateArticleToAllLanguages(art, true, 42_000, requestedLangs).catch(() => ({
+    const trRes = await preTranslateArticleToAllLanguages(art, true, 36_000).catch(() => ({
       savedKeys: 0,
       rateLimited: false,
       translationsByLang: buildArticleTranslationBundle(art),
-      completedLangs: [],
-      missingLangs: [...ALL_TARGET_LANGS],
     }));
     res.json({ ok: true, ...trRes });
   });
@@ -5708,12 +5604,18 @@ Return strict JSON matching the schema.`;
 
   app.post('/api/news/retry-translation', requireAdminOrStaff, async (req: Request, res: Response) => {
     const articleId = String(req.body?.articleId || '').trim();
+    if (articleId === 'all') {
+      warmExistingArticlesOnStartup();
+      res.json({ ok: true, queued: preTranslateQueue.length });
+      return;
+    }
     const rec = getAllMergedArticleRecords().find((r) => String(r.id) === articleId);
     if (!rec) {
       res.status(404).json({ error: 'Article not found' });
       return;
     }
-    const result = await preTranslateArticleToAllLanguages(rec, true);
+    for (const l of ALL_TARGET_LANGS) clearTranslationFailure(articleId, l);
+    const result = await preTranslateArticleToAllLanguages(rec, true, 55_000);
     res.json({ ok: true, ...result });
   });
 
@@ -5723,6 +5625,91 @@ Return strict JSON matching the schema.`;
       queueArticlePreTranslation(art, true);
     }
     res.json({ ok: true, queued: preTranslateQueue.length });
+  });
+
+  // Bulk Cached Translation Bundles Endpoint (gives instant client hydration for all cached articles in 1 request)
+  app.get('/api/translations/bundles', async (req: Request, res: Response) => {
+    await ensureFirestoreHydrated(1800);
+    const lang = String(req.query.lang || '').trim().toLowerCase();
+    const targetLangs = lang && LANG_NAMES[lang] ? [lang] : [...ALL_TARGET_LANGS];
+    const cache = getTranslationsCache();
+    const allRecs = getAllMergedArticleRecords().filter((r) =>
+      isArticlePubliclyVisible(r as unknown as Article)
+    );
+    const bundles: Record<string, Record<string, Record<string, unknown>>> = {};
+
+    for (const art of allRecs) {
+      const artId = String(art.id || '');
+      if (!artId) continue;
+      const existingBundle = firestoreArticleTranslationsMap.get(artId);
+      const artTitle = String(art.title || '').trim();
+      const artExcerpt = String(art.excerpt || '').trim();
+      const artContent = String(art.content || '').trim();
+      const artCaption = String(art.imageCaption || '').trim();
+      const artDesig = String(art.authorDesignation || '').trim();
+      const artAuthor = String(art.authorName || '').trim();
+      const artSeoTitle = String(art.seoTitle || '').trim();
+      const artSeoDesc = String(art.seoDescription || '').trim();
+      const artImageAlt = String(art.imageAlt || '').trim();
+      const artFocusKw = String(art.focusKeyword || '').trim();
+      const tags = Array.isArray(art.tags)
+        ? art.tags.map((x) => String(x || '').trim()).filter(Boolean).slice(0, 8)
+        : [];
+
+      const fieldPairs: Array<[string, string]> = [
+        ['title', artTitle],
+        ['excerpt', artExcerpt],
+        ['content', artContent],
+        ['imageCaption', artCaption],
+        ['authorDesignation', artDesig],
+        ['authorName', artAuthor],
+        ['seoTitle', artSeoTitle],
+        ['seoDescription', artSeoDesc],
+        ['imageAlt', artImageAlt],
+        ['focusKeyword', artFocusKw],
+      ];
+
+      const langOut: Record<string, Record<string, unknown>> = {};
+      for (const l of targetLangs) {
+        const baseLang = existingBundle?.[l] || {};
+        const entry: Record<string, unknown> = {};
+        for (const [fKey, srcText] of fieldPairs) {
+          if (!srcText) continue;
+          const cachedVal = cache[translationCacheKey(l, srcText)];
+          if (isValidTranslationEntry(l, srcText, cachedVal)) {
+            entry[fKey] = cachedVal.trim();
+          } else if (isValidTranslationEntry(l, srcText, baseLang[fKey])) {
+            entry[fKey] = String(baseLang[fKey]).trim();
+          }
+        }
+        if (tags.length > 0) {
+          const tagsMap: Record<string, string> = {};
+          const prevTagMap =
+            baseLang.tagsMap && typeof baseLang.tagsMap === 'object'
+              ? (baseLang.tagsMap as Record<string, string>)
+              : {};
+          for (const tg of tags) {
+            const cTag = cache[translationCacheKey(l, tg)];
+            if (isValidTranslationEntry(l, tg, cTag)) {
+              tagsMap[tg] = cTag.trim();
+            } else if (isValidTranslationEntry(l, tg, prevTagMap[tg])) {
+              tagsMap[tg] = String(prevTagMap[tg]).trim();
+            }
+          }
+          if (Object.keys(tagsMap).length > 0) {
+            entry.tagsMap = tagsMap;
+          }
+        }
+        if (Object.keys(entry).length > 0) {
+          langOut[l] = entry;
+        }
+      }
+      if (Object.keys(langOut).length > 0) {
+        bundles[artId] = langOut;
+      }
+    }
+
+    res.json({ bundles });
   });
 
   // Multilingual Batch Translation Endpoint (for custom/newly-published news + complete untruncated coverage)
@@ -5761,7 +5748,6 @@ Return strict JSON matching the schema.`;
         result[item.key] = cached;
         continue;
       }
-      // Split long articles cleanly across paragraph breaks so zero sentences or words are ever truncated
       if (cleanText.length > 2100) {
         const parts = splitLongTextForTranslation(cleanText, 2000);
         const sep = cleanText.includes('</p>') ? '\n' : '\n\n';
@@ -5786,13 +5772,12 @@ Return strict JSON matching the schema.`;
     const ai = Date.now() >= geminiQuotaCooldownUntil ? getGeminiClient() : null;
     if (missing.length > 0) {
       liveTranslateInFlight += 1;
-      preTranslateYieldUntil = Date.now() + 12_000;
+      preTranslateYieldUntil = Date.now() + 10_000;
       let cacheDirty = false;
-      const gtxFallbackItems: Array<{ key: string; cacheId: string; text: string }> = [];
+      const mtFallbackItems: Array<{ key: string; cacheId: string; text: string }> = [];
 
       try {
         if (ai) {
-          // Group missing items into bounded JSON chunks so full bodies and short headlines never truncate
           const chunks: Array<Array<{ key: string; cacheId: string; text: string }>> = [];
           let currentChunk: Array<{ key: string; cacheId: string; text: string }> = [];
           let currentChars = 0;
@@ -5800,8 +5785,8 @@ Return strict JSON matching the schema.`;
           for (const m of missing) {
             const isLongBody = m.text.length > 1000;
             if (
-              currentChunk.length >= (isLongBody ? 1 : 10) ||
-              (currentChunk.length > 0 && currentChars + m.text.length > 2400)
+              currentChunk.length >= (isLongBody ? 1 : 12) ||
+              (currentChunk.length > 0 && currentChars + m.text.length > 2600)
             ) {
               chunks.push(currentChunk);
               currentChunk = [];
@@ -5818,16 +5803,17 @@ Return strict JSON matching the schema.`;
           ): Promise<void> => {
             try {
               const payload = Object.fromEntries(chunk.map((m) => [m.key, m.text]));
-              const prompt = `Translate EVERY value in this JSON object accurately and idiomatically into 100% pure ${LANG_NAMES[targetLang]} for an authoritative international broadsheet newspaper.
+              const prompt = `Translate EVERY value in this JSON object accurately and idiomatically into natural ${LANG_NAMES[targetLang]} (${targetLang}) for an international newspaper.
 CRITICAL RULES:
-- NEVER mix or fuse lowercase English glue words/letters inside native ${LANG_NAMES[targetLang]} words (e.g. NEVER write corrupted hybrids like "উদ্বandোধনী" or "Mentorsরা").
-- NEVER leave English sentences untranslated. Translate all prose, headlines, captions, and titles completely; preserve exact JSON keys, HTML tags if present, numbers, and paragraph breaks \\n\\n.
+- Never mix/fuse lowercase English letters inside native words (no "উদ্বandোধনী" or "Mentorsরা").
+- Translate all prose, headlines, captions, and titles completely; preserve exact JSON keys, HTML tags, numbers, and paragraph breaks \\n\\n.
 Return valid JSON only with the exact same keys.
 ${JSON.stringify(payload)}`;
               const response = await generateTextWithFallback(ai, {
                 contents: prompt,
                 responseMimeType: 'application/json',
-                thinkingLevel: ThinkingLevel.LOW,
+                thinkingLevel: ThinkingLevel.MINIMAL,
+                timeoutMs: 24_000,
               });
               recordAiUsage('translate_live', prompt, response.text || '', response.modelUsed);
               const parsed = extractJsonObjectFromModelText<Record<string, string>>(response.text || '{}', {});
@@ -5852,12 +5838,11 @@ ${JSON.stringify(payload)}`;
                   await translateChunk(remaining, retryCount + 1);
                 }
               } else if (remaining.length > 0) {
-                gtxFallbackItems.push(...remaining);
+                mtFallbackItems.push(...remaining);
               }
             } catch (err) {
               if (isGeminiRateLimitError(err)) {
-                geminiQuotaCooldownUntil = Date.now() + 12_000;
-                gtxFallbackItems.push(...chunk);
+                mtFallbackItems.push(...chunk);
                 return;
               }
               if (chunk.length > 1) {
@@ -5865,19 +5850,19 @@ ${JSON.stringify(payload)}`;
                 await translateChunk(chunk.slice(0, mid), retryCount);
                 await translateChunk(chunk.slice(mid), retryCount);
               } else {
-                gtxFallbackItems.push(...chunk);
+                mtFallbackItems.push(...chunk);
               }
             }
           };
 
           await runBoundedPool(chunks, 3, (c) => translateChunk(c, 0));
         } else {
-          gtxFallbackItems.push(...missing);
+          mtFallbackItems.push(...missing);
         }
 
-        if (gtxFallbackItems.length > 0) {
-          await runBoundedPool(gtxFallbackItems, 2, async (m) => {
-            const tr = await translateTextViaGtx(m.text, targetLang, 'en');
+        if (mtFallbackItems.length > 0) {
+          await runBoundedPool(mtFallbackItems, 3, async (m) => {
+            const tr = await translateTextWithMtFallback(m.text, targetLang, 'en');
             if (isValidTranslationEntry(targetLang, m.text, tr)) {
               const trClean = tr.trim();
               result[m.key] = trClean;
@@ -5898,6 +5883,22 @@ ${JSON.stringify(payload)}`;
               cache[info.fullCacheId] = joined;
               cacheDirty = true;
             }
+          }
+        }
+
+        // Also update in-memory SSR bundle map for any art:<id>:<field> keys translated live
+        for (const [k, v] of Object.entries(result)) {
+          const m = k.match(/^art:([^:]+):([a-zA-Z]+)$/);
+          if (m && v) {
+            const [, artId, fieldName] = m;
+            const prevBundle = firestoreArticleTranslationsMap.get(artId) || {};
+            firestoreArticleTranslationsMap.set(artId, {
+              ...prevBundle,
+              [targetLang]: {
+                ...(prevBundle[targetLang] || {}),
+                [fieldName]: v,
+              },
+            });
           }
         }
 
@@ -6451,7 +6452,7 @@ ${JSON.stringify(payload)}`;
     const cleanOrigin = origin.replace(/\/+$/, '');
     const targetLangs = articleObj ? getEligibleLangCodesForArticle(articleObj) : [...SSR_LANG_CODES];
     const localizedArticleUrls = targetLangs.map(
-      (lang) => buildAbsoluteLocalizedUrl(cleanOrigin, `/article/${slug}`, lang)
+      (lang) => `${cleanOrigin}${buildLocalizedPath(`/article/${slug}`, lang)}`
     );
     const urlList = [
       ...localizedArticleUrls,
@@ -6719,17 +6720,17 @@ Return strict JSON matching the schema.`;
     const found = rawFound ? localizeArticleForSsr(rawFound, activeLang, siteBrand) : undefined;
     const targetTitle = found ? found.seoTitle || found.title : siteBrand;
     const targetUrl = found
-      ? buildAbsoluteLocalizedUrl(origin, `/article/${found.slug}`, activeLang)
-      : buildAbsoluteLocalizedUrl(origin, '/', activeLang);
+      ? `${origin}${buildLocalizedPath(`/article/${found.slug}`, activeLang)}`
+      : `${origin}${buildLocalizedPath('/', activeLang)}`;
     const thumb = toAbsoluteUrl(origin, found?.featuredImage);
     res.json({
       version: '1.0',
       type: 'rich',
       provider_name: siteBrand,
-      provider_url: buildAbsoluteLocalizedUrl(origin, '/', activeLang),
+      provider_url: `${origin}${buildLocalizedPath('/', activeLang)}`,
       title: targetTitle,
       author_name: found?.authorName || `${siteBrand} Desk`,
-      author_url: buildAbsoluteLocalizedUrl(origin, '/about', activeLang),
+      author_url: `${origin}${buildLocalizedPath('/about', activeLang)}`,
       thumbnail_url: thumb,
       thumbnail_width: 1200,
       thumbnail_height: 675,
@@ -6762,13 +6763,12 @@ Return strict JSON matching the schema.`;
 
     const urlList: string[] = [];
     for (const lang of SSR_LANG_CODES) {
-      const langOrigin = buildLocalizedOrigin(origin, lang);
-      urlList.push(buildAbsoluteLocalizedUrl(origin, '/', lang));
-      urlList.push(`${langOrigin}/sitemaps/sitemap-${lang}.xml`);
-      urlList.push(`${langOrigin}/news-sitemaps/news-${lang}.xml`);
+      urlList.push(`${origin}${buildLocalizedPath('/', lang)}`);
+      urlList.push(`${origin}/sitemaps/sitemap-${lang}.xml`);
+      urlList.push(`${origin}/news-sitemaps/news-${lang}.xml`);
       for (const art of topArticles) {
         if (art.newsScope === 'regional' && (art.editionLang || 'en') !== lang) continue;
-        urlList.push(buildAbsoluteLocalizedUrl(origin, `/article/${art.slug}`, lang));
+        urlList.push(`${origin}${buildLocalizedPath(`/article/${art.slug}`, lang)}`);
       }
     }
 
@@ -7068,14 +7068,14 @@ Return strict JSON matching the schema.`;
 
   const buildHreflangXml = (origin: string, cleanRoutePath: string, allowedLangs: string[] = [...SSR_LANG_CODES]): string => {
     const links = allowedLangs.map((code) => {
-      const href = buildAbsoluteLocalizedUrl(origin, cleanRoutePath, code);
+      const href = `${origin}${buildLocalizedPath(cleanRoutePath, code)}`;
       return `    <xhtml:link rel="alternate" hreflang="${code}" href="${escapeXml(href)}" />`;
     });
     if (allowedLangs.includes('en') || allowedLangs.length > 1) {
       const defLang = allowedLangs.includes('en') ? 'en' : allowedLangs[0];
       links.push(
         `    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(
-          buildAbsoluteLocalizedUrl(origin, cleanRoutePath, defLang)
+          `${origin}${buildLocalizedPath(cleanRoutePath, defLang)}`
         )}" />`
       );
     }
@@ -7092,29 +7092,28 @@ Return strict JSON matching the schema.`;
     const sitemaps: string[] = [];
 
     for (const l of SSR_LANG_CODES) {
-      const langOrigin = buildLocalizedOrigin(origin, l);
       const eligibleCount =
         13 +
         categories.length +
         articles.filter((a) => a.newsScope !== 'regional' || (a.editionLang || 'en') === l).length;
       const pages = Math.max(1, Math.ceil(eligibleCount / MAX_URLS_PER_SITEMAP));
       if (pages === 1) {
-        sitemaps.push(`${langOrigin}/sitemaps/sitemap-${l}.xml`);
+        sitemaps.push(`/sitemaps/sitemap-${l}.xml`);
       } else {
         for (let p = 1; p <= pages; p += 1) {
-          sitemaps.push(`${langOrigin}/sitemaps/sitemap-${l}-${p}.xml`);
+          sitemaps.push(`/sitemaps/sitemap-${l}-${p}.xml`);
         }
       }
-      sitemaps.push(`${langOrigin}/news-sitemaps/news-${l}.xml`);
+      sitemaps.push(`/news-sitemaps/news-${l}.xml`);
     }
-    sitemaps.push(`${origin}/image-sitemap.xml`, `${origin}/video-sitemap.xml`);
+    sitemaps.push('/image-sitemap.xml', '/video-sitemap.xml');
 
     res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${sitemaps
   .map(
-    (locUrl) => `  <sitemap>
-    <loc>${escapeXml(locUrl)}</loc>
+    (p) => `  <sitemap>
+    <loc>${escapeXml(`${origin}${p}`)}</loc>
     <lastmod>${nowIso}</lastmod>
   </sitemap>`
   )
@@ -7132,7 +7131,7 @@ ${sitemaps
         const geo = deriveGeoFromArticle(a);
         const targetLang = a.newsScope === 'regional' ? (a.editionLang || 'en') : 'en';
         return `  <url>
-    <loc>${escapeXml(buildAbsoluteLocalizedUrl(origin, `/article/${a.slug}`, targetLang))}</loc>
+    <loc>${escapeXml(`${origin}${buildLocalizedPath(`/article/${a.slug}`, targetLang)}`)}</loc>
     <image:image>
       <image:loc>${escapeXml(imgUrl)}</image:loc>
       <image:title>${escapeXml(a.imageTitle || a.title)}</image:title>
@@ -7161,7 +7160,7 @@ ${itemsXml}
         const pubIso = new Date(a.publishedAt || Date.now()).toISOString();
         const targetLang = a.newsScope === 'regional' ? (a.editionLang || 'en') : 'en';
         return `  <url>
-    <loc>${escapeXml(buildAbsoluteLocalizedUrl(origin, `/article/${a.slug}`, targetLang))}</loc>
+    <loc>${escapeXml(`${origin}${buildLocalizedPath(`/article/${a.slug}`, targetLang)}`)}</loc>
     <video:video>
       <video:thumbnail_loc>${escapeXml(thumbUrl)}</video:thumbnail_loc>
       <video:title>${escapeXml(a.seoTitle || a.title)}</video:title>
@@ -7208,7 +7207,7 @@ ${itemsXml}
     const entries: string[] = [];
 
     for (const u of staticRoutes) {
-      const loc = buildAbsoluteLocalizedUrl(origin, u.path, lang);
+      const loc = `${origin}${buildLocalizedPath(u.path, lang)}`;
       entries.push(`  <url>
     <loc>${escapeXml(loc)}</loc>
 ${buildHreflangXml(origin, u.path)}
@@ -7220,7 +7219,7 @@ ${buildHreflangXml(origin, u.path)}
 
     for (const c of categories) {
       const cleanRoute = `/category/${c.slug}`;
-      const loc = buildAbsoluteLocalizedUrl(origin, cleanRoute, lang);
+      const loc = `${origin}${buildLocalizedPath(cleanRoute, lang)}`;
       entries.push(`  <url>
     <loc>${escapeXml(loc)}</loc>
 ${buildHreflangXml(origin, cleanRoute)}
@@ -7237,7 +7236,7 @@ ${buildHreflangXml(origin, cleanRoute)}
     for (const rawArt of eligibleArticles) {
       const a = localizeArticleForSsr(rawArt, lang, pubName);
       const cleanRoute = `/article/${a.slug}`;
-      const loc = buildAbsoluteLocalizedUrl(origin, cleanRoute, lang);
+      const loc = `${origin}${buildLocalizedPath(cleanRoute, lang)}`;
       const imgUrl = toAbsoluteUrl(origin, a.featuredImage);
       const geo = deriveGeoFromArticle(a);
       const lastMod = a.updatedAt || a.publishedAt
@@ -7271,9 +7270,7 @@ ${pagedEntries.join('\n')}
   }
 
   app.get('/sitemap.xml', (req: Request, res: Response) => {
-    const origin = getOrigin(req);
-    const lang = extractHostLanguageInfo(origin).subdomainLang || 'en';
-    res.type('application/xml').send(renderLocalizedUrlsetXml(origin, lang, 1));
+    res.type('application/xml').send(renderLocalizedUrlsetXml(getOrigin(req), 'en', 1));
   });
 
   app.get(/^\/(?:sitemaps\/)?sitemap-(en|zh|hi|es|fr|ar|bn|pt|ru|ja|ur|it|de|tr|ko)(?:-(\d+))?\.xml$/, (req: Request, res: Response) => {
@@ -7309,7 +7306,7 @@ ${pagedEntries.join('\n')}
           .join(', ');
         const imgUrl = toAbsoluteUrl(origin, a.featuredImage);
         const geo = deriveGeoFromArticle(a);
-        const loc = buildAbsoluteLocalizedUrl(origin, `/article/${a.slug}`, lang);
+        const loc = `${origin}${buildLocalizedPath(`/article/${a.slug}`, lang)}`;
         return `  <url>
     <loc>${escapeXml(loc)}</loc>
     <news:news>
@@ -7340,9 +7337,7 @@ ${itemsXml}
   }
 
   app.get('/news-sitemap.xml', (req: Request, res: Response) => {
-    const origin = getOrigin(req);
-    const lang = extractHostLanguageInfo(origin).subdomainLang || 'en';
-    res.type('application/xml').send(renderLocalizedNewsSitemapXml(origin, lang));
+    res.type('application/xml').send(renderLocalizedNewsSitemapXml(getOrigin(req), 'en'));
   });
 
   app.get(/^\/(?:news-sitemaps\/news|news-sitemap)-(en|zh|hi|es|fr|ar|bn|pt|ru|ja|ur|it|de|tr|ko)\.xml$/, (req: Request, res: Response) => {
@@ -7356,9 +7351,8 @@ ${itemsXml}
     const langMeta = LANGUAGE_MAP[lang as LanguageCode] || TOP_LANGUAGES[0];
     const pubName = lang === 'en' ? settings.siteName || 'ALAMIVO' : langMeta.brandName || 'ALAMIVO';
     const tagline = lang === 'en' ? settings.siteTagline || 'Explore Beyond the Unknown' : langMeta.tagline;
-    const editionOrigin = buildLocalizedOrigin(origin, lang);
-    const feedSelf = lang === 'en' ? `${editionOrigin}/atom.xml` : `${editionOrigin}/atom-${lang}.xml`;
-    const homeHref = buildAbsoluteLocalizedUrl(origin, '/', lang);
+    const feedSelf = lang === 'en' ? `${origin}/atom.xml` : `${origin}/atom-${lang}.xml`;
+    const homeHref = `${origin}${buildLocalizedPath('/', lang)}`;
     const editionArticles = articles.filter(
       (a) => a.newsScope !== 'regional' || (a.editionLang || 'en') === lang
     );
@@ -7366,7 +7360,7 @@ ${itemsXml}
       .slice(0, 30)
       .map((rawArt) => {
         const a = localizeArticleForSsr(rawArt, lang, pubName);
-        const link = buildAbsoluteLocalizedUrl(origin, `/article/${a.slug}`, lang);
+        const link = `${origin}${buildLocalizedPath(`/article/${a.slug}`, lang)}`;
         const updatedIso = new Date(a.updatedAt || a.publishedAt || Date.now()).toISOString();
         return `  <entry>
     <title>${escapeXml(a.title)}</title>
@@ -7393,9 +7387,7 @@ ${entriesXml}
   }
 
   app.get('/atom.xml', (req: Request, res: Response) => {
-    const origin = getOrigin(req);
-    const lang = extractHostLanguageInfo(origin).subdomainLang || 'en';
-    res.type('application/atom+xml').send(renderLocalizedAtomXml(origin, lang));
+    res.type('application/atom+xml').send(renderLocalizedAtomXml(getOrigin(req), 'en'));
   });
 
   app.get(/^\/atom-(en|zh|hi|es|fr|ar|bn|pt|ru|ja|ur|it|de|tr|ko)\.xml$/, (req: Request, res: Response) => {
@@ -7412,9 +7404,8 @@ ${entriesXml}
       lang === 'en'
         ? settings.siteDescription || 'Independent global digital journalism and broadsheet e-paper.'
         : langMeta.siteDescription;
-    const editionOrigin = buildLocalizedOrigin(origin, lang);
-    const feedSelf = lang === 'en' ? `${editionOrigin}/rss.xml` : `${editionOrigin}/rss-${lang}.xml`;
-    const homeHref = buildAbsoluteLocalizedUrl(origin, '/', lang);
+    const feedSelf = lang === 'en' ? `${origin}/rss.xml` : `${origin}/rss-${lang}.xml`;
+    const homeHref = `${origin}${buildLocalizedPath('/', lang)}`;
     const editionArticles = articles.filter(
       (a) => a.newsScope !== 'regional' || (a.editionLang || 'en') === lang
     );
@@ -7422,7 +7413,7 @@ ${entriesXml}
       .slice(0, 30)
       .map((rawArt) => {
         const a = localizeArticleForSsr(rawArt, lang, pubName);
-        const link = buildAbsoluteLocalizedUrl(origin, `/article/${a.slug}`, lang);
+        const link = `${origin}${buildLocalizedPath(`/article/${a.slug}`, lang)}`;
         const pubDate = new Date(a.publishedAt || Date.now()).toUTCString();
         const imgUrl = toAbsoluteUrl(origin, a.featuredImage);
         return `    <item>
@@ -7456,9 +7447,7 @@ ${itemsXml}
   }
 
   app.get('/rss.xml', (req: Request, res: Response) => {
-    const origin = getOrigin(req);
-    const lang = extractHostLanguageInfo(origin).subdomainLang || 'en';
-    res.type('application/rss+xml').send(renderLocalizedRssXml(origin, lang));
+    res.type('application/rss+xml').send(renderLocalizedRssXml(getOrigin(req), 'en'));
   });
 
   app.get(/^\/rss-(en|zh|hi|es|fr|ar|bn|pt|ru|ja|ur|it|de|tr|ko)\.xml$/, (req: Request, res: Response) => {
@@ -7704,17 +7693,22 @@ ${itemsXml}
     const allRecords = getAllMergedArticleRecords();
     const wsIds = new Set(Object.keys(readJson<WorkspaceData>(WORKSPACE_FILE, DEFAULT_WORKSPACE).articles || {}));
     const cache = getTranslationsCache();
-    const recentWorkspace = allRecords
-      .filter((r) => {
-        if (!wsIds.has(String(r.id || '')) || !isArticlePubliclyVisible(r as unknown as Article)) {
-          return false;
-        }
-        const tText = String(r.title || '').trim();
-        if (!tText) return false;
-        return ALL_TARGET_LANGS.some((lang) => !isValidTranslationEntry(lang, tText, cache[translationCacheKey(lang, tText)]));
-      })
-      .slice(0, 10);
-    for (const rec of recentWorkspace) {
+    const missingArticles = allRecords.filter((r) => {
+      if (!wsIds.has(String(r.id || '')) || !isArticlePubliclyVisible(r as unknown as Article)) {
+        return false;
+      }
+      const tText = String(r.title || '').trim();
+      const eText = String(r.excerpt || '').trim();
+      const cText = String(r.content || '').trim().slice(0, 24000);
+      if (!tText && !eText && !cText) return false;
+      return ALL_TARGET_LANGS.some(
+        (lang) =>
+          (tText && !isValidTranslationEntry(lang, tText, cache[translationCacheKey(lang, tText)])) ||
+          (eText && !isValidTranslationEntry(lang, eText, cache[translationCacheKey(lang, eText)])) ||
+          (cText && !isValidTranslationEntry(lang, cText, cache[translationCacheKey(lang, cText)]))
+      );
+    });
+    for (const rec of missingArticles) {
       queueArticlePreTranslation(rec, false);
     }
   }
@@ -7724,7 +7718,7 @@ ${itemsXml}
       await ensureFirestoreHydrated(3500);
       await normalizeWorkspaceArticlesToEnglish();
       await promoteDueScheduledArticles();
-      setTimeout(() => warmExistingArticlesOnStartup(), 8000);
+      setTimeout(() => warmExistingArticlesOnStartup(), 4000);
       void deduplicateWorkspaceArticlesAndImages();
     }, 800);
   }

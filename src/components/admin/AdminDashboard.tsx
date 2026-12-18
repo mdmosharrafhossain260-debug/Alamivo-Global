@@ -44,10 +44,9 @@ import { TOP_LANGUAGES } from '../../data/translations';
 import type { AdminTabId, Article, LanguageCode, RouteName } from '../../types';
 import { getAuthHeaders } from '../../utils/authHeaders';
 import {
-  ALL_SITE_LANG_CODES,
-  buildAbsoluteLocalizedUrl,
   buildArticleSlug,
   buildAutoSeoForArticle,
+  buildLocalizedPath,
   computeOnPageSeoAudit,
   getEligibleLangCodesForArticle,
 } from '../../utils/seo';
@@ -717,9 +716,6 @@ export function AdminDashboard({
     async (targets: WireItem[], forceDirectPublish = false) => {
       if (targets.length === 0) return;
       const directAutoPublish = forceDirectPublish || settings.aiAutoPublishEnabled !== false;
-      const batchUsedImages = new Set<string>(
-        allArticles.map((a) => (a.featuredImage || '').trim()).filter(Boolean)
-      );
       setAutoStatus((prev) => ({
         ...prev,
         processing: true,
@@ -737,7 +733,7 @@ export function AdminDashboard({
         const item = targets[i];
         setAutoStatus((prev) => ({
           ...prev,
-          currentTitle: `[1/2 Rewriting] ${item.title}`,
+          currentTitle: item.title,
           queueRemaining: targets.length - i,
         }));
         try {
@@ -753,7 +749,6 @@ export function AdminDashboard({
               countryCode: item.countryCode,
               imageUrl: item.imageUrl,
               category: item.category,
-              excludeImages: Array.from(batchUsedImages).slice(0, 120),
             }),
           });
           if (!res.ok) {
@@ -764,9 +759,6 @@ export function AdminDashboard({
             continue;
           }
           const d = await res.json();
-          if (typeof d.featuredImage === 'string' && d.featuredImage.trim()) {
-            batchUsedImages.add(d.featuredImage.trim());
-          }
           const matchedCat =
             categories.find(
               (c) =>
@@ -823,55 +815,7 @@ export function AdminDashboard({
             sourceCountry: d.sourceCountry,
             sourceCountryCode: d.sourceCountryCode,
           };
-
-          // Ensure all 14 non-English languages (+ English = 15 sites) are complete BEFORE saving/advancing
-          const bundle: Record<string, Record<string, unknown>> = {
-            ...(d.translationsByLang && typeof d.translationsByLang === 'object'
-              ? d.translationsByLang
-              : {}),
-          };
-          const targetLangs = ALL_SITE_LANG_CODES.filter((l) => l !== 'en');
-          let missingLangs = targetLangs.filter(
-            (l) => !bundle[l] || typeof bundle[l]?.title !== 'string'
-          );
-          if (missingLangs.length > 0) {
-            setAutoStatus((prev) => ({
-              ...prev,
-              currentTitle: `[2/2 Translating 15/15 sites] ${artTitle}`,
-            }));
-            for (let pass = 0; pass < 2 && missingLangs.length > 0; pass += 1) {
-              try {
-                const trRes = await fetch('/api/news/translate-bundle', {
-                  method: 'POST',
-                  headers,
-                  body: JSON.stringify({ article: newArt, targetLangs: missingLangs }),
-                });
-                if (trRes.ok) {
-                  const trData = (await trRes.json()) as {
-                    translationsByLang?: Record<string, Record<string, unknown>>;
-                  };
-                  if (trData?.translationsByLang) {
-                    for (const [langCode, entry] of Object.entries(trData.translationsByLang)) {
-                      if (entry && typeof entry === 'object') {
-                        bundle[langCode] = entry;
-                      }
-                    }
-                  }
-                }
-              } catch {
-                // continue loop cleanly
-              }
-              missingLangs = targetLangs.filter(
-                (l) => !bundle[l] || typeof bundle[l]?.title !== 'string'
-              );
-            }
-          }
-
-          setAutoStatus((prev) => ({
-            ...prev,
-            currentTitle: `[Publishing to 15 sites] ${artTitle}`,
-          }));
-          const saveResult = await saveArticle(newArt, bundle);
+          const saveResult = await saveArticle(newArt, d.translationsByLang);
           if (!saveResult.ok) {
             if (saveResult.reason === 'duplicate') {
               skipped += 1;
@@ -925,7 +869,7 @@ export function AdminDashboard({
       if (completed > 0) {
         showToast(
           directAutoPublish
-            ? `Published ${completed} post(s) simultaneously across all 15 language editions${skipped > 0 ? ` (${skipped} duplicates skipped)` : ''}`
+            ? `Published ${completed} new post(s) live to website${skipped > 0 ? ` (${skipped} duplicates skipped)` : ''}`
             : `Saved ${completed} rewritten post(s) to Approval Queue`
         );
       } else if (failed > 0) {
@@ -934,7 +878,7 @@ export function AdminDashboard({
         showToast(`Skipped ${skipped} already-published duplicate story(ies)`);
       }
     },
-    [allArticles, categories, saveArticle, settings.aiAutoPublishEnabled, showToast]
+    [categories, saveArticle, settings.aiAutoPublishEnabled, showToast]
   );
 
   const runServerlessBatchRef = useRef(runServerlessBatchPublish);
@@ -1212,7 +1156,6 @@ export function AdminDashboard({
           countryCode: item.countryCode,
           imageUrl: item.imageUrl,
           category: item.category,
-          excludeImages: allArticles.slice(0, 60).map((a) => a.featuredImage).filter(Boolean),
         }),
       });
       if (res.ok) {
@@ -1261,11 +1204,7 @@ export function AdminDashboard({
       const res = await fetch('/api/news/generate-image', {
         method: 'POST',
         headers,
-        body: JSON.stringify({
-          title: title.trim(),
-          category: cat,
-          excludeImages: allArticles.slice(0, 60).map((a) => a.featuredImage).filter(Boolean),
-        }),
+        body: JSON.stringify({ title: title.trim(), category: cat }),
       });
       if (res.ok) {
         const d = await res.json();
@@ -2531,17 +2470,11 @@ export function AdminDashboard({
                     };
                     const eligibleLangs = getEligibleLangCodesForArticle(previewArticle);
                     const primaryLang = eligibleLangs[0] || 'en';
-                    const originNow =
-                      typeof window !== 'undefined' ? window.location.origin : 'https://alamivo.com';
-                    const canonicalPath = buildAbsoluteLocalizedUrl(
-                      originNow,
-                      `/article/${previewSlug}`,
-                      primaryLang
-                    );
+                    const canonicalPath = buildLocalizedPath(`/article/${previewSlug}`, primaryLang);
                     const cleanCustom = canonicalOverride.trim();
                     const canonicalPreview = /^https?:\/\//i.test(cleanCustom)
                       ? cleanCustom
-                      : canonicalPath;
+                      : `${typeof window !== 'undefined' ? window.location.origin : ''}${canonicalPath}`;
                     return (
                       <div className="pt-2 border-t border-stone-200 dark:border-stone-800 space-y-1.5 text-[11px]">
                         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2558,7 +2491,7 @@ export function AdminDashboard({
                               key={code}
                               className="px-1.5 py-0.5 rounded bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 font-mono text-[10px]"
                             >
-                              hreflang={code} → {buildAbsoluteLocalizedUrl(originNow, `/article/${previewSlug}`, code)}
+                              hreflang={code} → {buildLocalizedPath(`/article/${previewSlug}`, code)}
                             </span>
                           ))}
                         </div>

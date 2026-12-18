@@ -61,17 +61,13 @@ const ALL_REAL_PHOTOS = [
 
 export function getRealArticleImage(id: string, category: string): string {
   const key = (category || '').trim().toLowerCase();
-  const catPool =
+  const pool =
     REAL_PHOTO_POOLS[key] ||
     Object.entries(REAL_PHOTO_POOLS).find(([k]) => key.includes(k))?.[1] ||
-    [];
-  const combinedPool = Array.from(new Set([...catPool, ...ALL_REAL_PHOTOS]));
-  const pool = combinedPool.length > 0 ? combinedPool : ALL_REAL_PHOTOS;
-  let hash = 2166136261;
-  const seed = `${id || ''}:${key}`;
-  for (let i = 0; i < seed.length; i += 1) {
-    hash ^= seed.charCodeAt(i);
-    hash = Math.imul(hash, 16777619) >>> 0;
+    ALL_REAL_PHOTOS;
+  let hash = 0;
+  for (let i = 0; i < id.length; i += 1) {
+    hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
   }
   return pool[hash % pool.length] || HERO_HORIZON_IMAGE;
 }
