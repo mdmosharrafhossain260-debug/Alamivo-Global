@@ -67,7 +67,92 @@ export function stripLangPrefix(pathname: string): { urlLang: string | null; cle
   return { urlLang: null, cleanPath: norm === '/' ? '/' : norm };
 }
 
-export function buildLocalizedPath(routePath: string, lang = 'en'): string {
+const SINGLE_HOST_ONLY_SUFFIXES = [
+  '.vercel.app',
+  '.run.app',
+  '.aistudio.google.com',
+  '.web.app',
+  '.firebaseapp.com',
+  '.ngrok-free.app',
+  '.trycloudflare.com',
+];
+
+export function supportsSubdomainRouting(rawHost: string): boolean {
+  const hostname = String(rawHost || '')
+    .split(',')[0]
+    .trim()
+    .replace(/^https?:\/\//i, '')
+    .split('/')[0]
+    .replace(/:\d+$/, '')
+    .toLowerCase();
+  if (!hostname) return false;
+  if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]') return false;
+  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(hostname)) return false;
+  if (SINGLE_HOST_ONLY_SUFFIXES.some((s) => hostname.endsWith(s))) return false;
+  return hostname.includes('.');
+}
+
+export function extractHostLanguageInfo(rawHost: string): {
+  hostname: string;
+  apexHostname: string;
+  subdomainLang: string | null;
+  subdomainEnabled: boolean;
+} {
+  const hostname = String(rawHost || '')
+    .split(',')[0]
+    .trim()
+    .replace(/^https?:\/\//i, '')
+    .split('/')[0]
+    .replace(/:\d+$/, '')
+    .toLowerCase();
+  if (!supportsSubdomainRouting(hostname)) {
+    return {
+      hostname,
+      apexHostname: hostname.replace(/^www\./i, ''),
+      subdomainLang: null,
+      subdomainEnabled: false,
+    };
+  }
+  const parts = hostname.split('.').filter(Boolean);
+  if (parts.length >= 3 && SITE_LANG_SET.has(parts[0])) {
+    const first = parts[0];
+    const rest = parts.slice(1).join('.').replace(/^www\./i, '');
+    return {
+      hostname,
+      apexHostname: rest,
+      subdomainLang: first === 'en' ? null : first,
+      subdomainEnabled: true,
+    };
+  }
+  return {
+    hostname,
+    apexHostname: hostname.replace(/^www\./i, ''),
+    subdomainLang: null,
+    subdomainEnabled: true,
+  };
+}
+
+export function buildLocalizedOrigin(originOrUrl: string, lang = 'en'): string {
+  const cleanOrigin = String(originOrUrl || 'https://alamivo.com').trim().replace(/\/+$/, '');
+  const normLang = String(lang || 'en').toLowerCase();
+  try {
+    const parsed = new URL(cleanOrigin.startsWith('http') ? cleanOrigin : `https://${cleanOrigin}`);
+    const info = extractHostLanguageInfo(parsed.hostname);
+    if (!info.subdomainEnabled) {
+      return `${parsed.protocol}//${parsed.host}`;
+    }
+    const portSuffix = parsed.port ? `:${parsed.port}` : '';
+    const targetHost =
+      !normLang || normLang === 'en' || !SITE_LANG_SET.has(normLang)
+        ? info.apexHostname
+        : `${normLang}.${info.apexHostname}`;
+    return `${parsed.protocol}//${targetHost}${portSuffix}`;
+  } catch {
+    return cleanOrigin;
+  }
+}
+
+export function buildLocalizedPath(routePath: string, lang = 'en', useSubdomains = false): string {
   const { cleanPath } = stripLangPrefix(routePath || '/');
   const normLang = String(lang || 'en').toLowerCase();
   if (
@@ -80,10 +165,30 @@ export function buildLocalizedPath(routePath: string, lang = 'en'): string {
   ) {
     return cleanPath;
   }
+  if (useSubdomains) {
+    return cleanPath;
+  }
   if (!normLang || normLang === 'en' || !SITE_LANG_SET.has(normLang)) {
     return cleanPath;
   }
   return cleanPath === '/' ? `/${normLang}` : `/${normLang}${cleanPath}`;
+}
+
+export function buildAbsoluteLocalizedUrl(originOrUrl: string, routePath: string, lang = 'en'): string {
+  const { cleanPath } = stripLangPrefix(routePath || '/');
+  const normLang = String(lang || 'en').toLowerCase();
+  const isAdminRoute = cleanPath === '/admin' || cleanPath.startsWith('/admin/');
+  const effLang = isAdminRoute ? 'en' : normLang;
+  try {
+    const parsed = new URL(originOrUrl.startsWith('http') ? originOrUrl : `https://${originOrUrl}`);
+    const subdomainOn = supportsSubdomainRouting(parsed.hostname);
+    const targetOrigin = buildLocalizedOrigin(parsed.origin, effLang);
+    const targetPath = buildLocalizedPath(cleanPath, effLang, subdomainOn);
+    return `${targetOrigin}${targetPath}`;
+  } catch {
+    const base = String(originOrUrl || '').replace(/\/+$/, '');
+    return `${base}${buildLocalizedPath(cleanPath, effLang, false)}`;
+  }
 }
 
 export function clipSeoTitleForLang(headline: string, brandName = 'ALAMIVO'): string {

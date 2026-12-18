@@ -76,15 +76,19 @@ import {
 } from './src/data/highCpmPortals.ts';
 import type { Article, Category, LanguageCode, PortalSettings } from './src/types.ts';
 import {
+  buildAbsoluteLocalizedUrl,
   buildArticleSlug,
   buildAutoSeoForArticle,
+  buildLocalizedOrigin,
   buildLocalizedPath,
   buildSeoImageSlug,
   clipSeoTitleForLang,
   deriveGeoFromArticle,
+  extractHostLanguageInfo,
   getEligibleLangCodesForArticle,
   isArticlePubliclyVisible,
   stripLangPrefix,
+  supportsSubdomainRouting,
 } from './src/utils/seo.ts';
 import { CATEGORY_TRANSLATIONS, LANGUAGE_MAP, TOP_LANGUAGES } from './src/data/translations.ts';
 import {
@@ -833,12 +837,17 @@ function escapeHtmlAttr(str: string): string {
 }
 
 function getOrigin(req: Request): string {
-  const envUrl = (process.env.APP_URL || '').trim().replace(/\/+$/, '');
-  if (envUrl) return envUrl;
   const protoHeader = (req.headers['x-forwarded-proto'] as string) || '';
   const proto = protoHeader.split(',')[0]?.trim() || req.protocol || 'https';
-  const host = req.get('host') || `localhost:${PORT}`;
-  return `${proto}://${host}`;
+  const fwdHost = ((req.headers['x-forwarded-host'] as string) || '').split(',')[0]?.trim();
+  const directHost = (req.get('host') || '').split(',')[0]?.trim();
+  const host = fwdHost || directHost;
+  if (host) {
+    return `${proto}://${host}`;
+  }
+  const envUrl = (process.env.APP_URL || '').trim().replace(/\/+$/, '');
+  if (envUrl) return envUrl;
+  return `http://localhost:${PORT}`;
 }
 
 function toAbsoluteUrl(origin: string, raw?: string): string {
@@ -978,6 +987,7 @@ function buildSsrPrerenderMainHtml(params: {
   siteDescription: string;
   title: string;
   activeHtmlLang: string;
+  useSubdomains: boolean;
   reqPath: string;
   statusCode: number;
   foundArticle?: Article;
@@ -989,6 +999,7 @@ function buildSsrPrerenderMainHtml(params: {
     siteName,
     siteDescription,
     activeHtmlLang,
+    useSubdomains,
     reqPath,
     statusCode,
     foundArticle,
@@ -1006,7 +1017,7 @@ function buildSsrPrerenderMainHtml(params: {
           ? 'This report has been archived or removed from publication.'
           : 'The requested page or article could not be found on ' + siteName + '.'
       )}</p>
-      <p><a href="${escapeHtmlAttr(buildLocalizedPath('/', activeHtmlLang))}">${escapeHtmlText(siteName)} Homepage</a></p>
+      <p><a href="${escapeHtmlAttr(buildLocalizedPath('/', activeHtmlLang, useSubdomains))}">${escapeHtmlText(siteName)} Homepage</a></p>
     </main>`;
   }
 
@@ -1021,8 +1032,8 @@ function buildSsrPrerenderMainHtml(params: {
     return `<main id="ssr-prerender" lang="${escapeHtmlAttr(activeHtmlLang)}" style="max-width:860px;margin:0 auto;padding:1.5rem;font-family:Georgia,serif;">
       <article itemscope itemtype="https://schema.org/NewsArticle">
         <nav aria-label="Breadcrumb">
-          <a href="${escapeHtmlAttr(buildLocalizedPath('/', activeHtmlLang))}">${escapeHtmlText(siteName)}</a> /
-          <a href="${escapeHtmlAttr(buildLocalizedPath(`/category/${foundArticle.categoryId}`, activeHtmlLang))}">${escapeHtmlText(foundArticle.categoryName)}</a>
+          <a href="${escapeHtmlAttr(buildLocalizedPath('/', activeHtmlLang, useSubdomains))}">${escapeHtmlText(siteName)}</a> /
+          <a href="${escapeHtmlAttr(buildLocalizedPath(`/category/${foundArticle.categoryId}`, activeHtmlLang, useSubdomains))}">${escapeHtmlText(foundArticle.categoryName)}</a>
         </nav>
         <h1>${escapeHtmlText(foundArticle.title)}</h1>
         <p>${escapeHtmlText(foundArticle.excerpt || '')}</p>
@@ -1041,7 +1052,7 @@ function buildSsrPrerenderMainHtml(params: {
     .map(
       (a) =>
         `<li><article><h2><a href="${escapeHtmlAttr(
-          buildLocalizedPath(`/article/${a.slug}`, activeHtmlLang)
+          buildLocalizedPath(`/article/${a.slug}`, activeHtmlLang, useSubdomains)
         )}">${escapeHtmlText(a.title)}</a></h2><p>${escapeHtmlText(a.excerpt || '')}</p></article></li>`
     )
     .join('\n        ');
@@ -1061,10 +1072,14 @@ function buildSsrSeoHeadHtml(
   localizeArticle?: (art: Article, lang: string, brandName: string) => Article
 ): { html: string; statusCode: number; redirectTo?: string } {
   const origin = getOrigin(req);
+  const hostInfo = extractHostLanguageInfo(origin);
+  const useSubdomains = hostInfo.subdomainEnabled;
+  const mainOrigin = buildLocalizedOrigin(origin, 'en');
   const { ws, settings, categories, articles } = getSeoCatalog();
   const rawPath = (req.path || '/').replace(/\/+$/, '') || '/';
   const queryLang = String(req.query?.lang || '').toLowerCase();
   const pageNum = Math.max(1, parseInt(String(req.query?.page || '1'), 10) || 1);
+  const qs = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
 
   if (
     rawPath === '/en' ||
@@ -1073,7 +1088,6 @@ function buildSsrSeoHeadHtml(
     rawPath.startsWith('/id/')
   ) {
     const rest = rawPath.slice(3) || '/';
-    const qs = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
     return {
       html: rawHtml,
       statusCode: 301,
@@ -1117,8 +1131,33 @@ function buildSsrSeoHeadHtml(
     reqPath = stripped.cleanPath;
   }
 
-  const candidateLang = (shortlinkEntry?.lang || saltLang || urlLang || queryLang || 'en').toLowerCase();
+  // Strictly enforce ONE Admin panel on the main English domain
+  if (useSubdomains && hostInfo.subdomainLang && (reqPath === '/admin' || reqPath.startsWith('/admin/'))) {
+    return {
+      html: rawHtml,
+      statusCode: 302,
+      redirectTo: `${mainOrigin}/admin${qs}`,
+    };
+  }
+
+  // Redirect legacy /bn/... path prefixes cleanly onto <lang>.domain.com/... on custom domains
+  if (useSubdomains && urlLang && !isShortlink) {
+    const targetLang = urlLang === 'en' ? 'en' : urlLang;
+    return {
+      html: rawHtml,
+      statusCode: 301,
+      redirectTo: `${buildAbsoluteLocalizedUrl(origin, reqPath, targetLang)}${qs}`,
+    };
+  }
+
+  const candidateLang = (
+    hostInfo.subdomainLang ||
+    shortlinkEntry?.lang ||
+    saltLang ||
+    (useSubdomains ? 'en' : urlLang || queryLang || 'en')
+  ).toLowerCase();
   const activeHtmlLang = (SSR_LANG_CODES as readonly string[]).includes(candidateLang) ? candidateLang : 'en';
+  const editionOrigin = buildLocalizedOrigin(origin, activeHtmlLang);
   const langMeta = LANGUAGE_MAP[activeHtmlLang as LanguageCode] || TOP_LANGUAGES[0];
   const htmlDir = langMeta.dir || 'ltr';
   const ogLocale = (langMeta.locale || 'en-US').replace('-', '_');
@@ -1132,8 +1171,7 @@ function buildSsrSeoHeadHtml(
       ? settings.siteDescription ||
         'ALAMIVO — Independent US, UK, Canada & Australia digital journalism, breaking reports, finance, technology, and broadsheet e-paper.'
       : langMeta.siteDescription || settings.siteDescription || '';
-  const localizedHomePath = buildLocalizedPath('/', activeHtmlLang);
-  const localizedHomeUrl = `${origin}${localizedHomePath}`;
+  const localizedHomeUrl = buildAbsoluteLocalizedUrl(origin, '/', activeHtmlLang);
 
   const sameAs = [
     settings.facebookUrl,
@@ -1152,12 +1190,12 @@ function buildSsrSeoHeadHtml(
 
   const orgSchema = {
     '@type': 'NewsMediaOrganization',
-    '@id': `${origin}/#organization`,
+    '@id': `${mainOrigin}/#organization`,
     name: siteName,
-    url: origin,
+    url: mainOrigin,
     foundingDate: '2018-01-01',
     areaServed: 'Worldwide',
-    logo: { '@type': 'ImageObject', url: `${origin}/favicon.svg` },
+    logo: { '@type': 'ImageObject', url: `${mainOrigin}/favicon.svg` },
     location: [
       {
         '@type': 'Place',
@@ -1185,15 +1223,15 @@ function buildSsrSeoHeadHtml(
         geo: { '@type': 'GeoCoordinates', latitude: 23.7509, longitude: 90.3935 },
       },
     ],
-    publishingPrinciples: `${origin}${buildLocalizedPath('/editorial-policy', activeHtmlLang)}`,
-    correctionsPolicy: `${origin}${buildLocalizedPath('/corrections-policy', activeHtmlLang)}`,
-    verificationFactCheckingPolicy: `${origin}${buildLocalizedPath('/editorial-policy', activeHtmlLang)}`,
-    diversityPolicy: `${origin}${buildLocalizedPath('/about', activeHtmlLang)}`,
-    ownershipFundingInfo: `${origin}${buildLocalizedPath('/about', activeHtmlLang)}`,
-    actionableFeedbackPolicy: `${origin}${buildLocalizedPath('/contact', activeHtmlLang)}`,
-    privacyPolicy: `${origin}${buildLocalizedPath('/privacy-policy', activeHtmlLang)}`,
-    masthead: `${origin}${buildLocalizedPath('/about', activeHtmlLang)}`,
-    ethicsPolicy: `${origin}${buildLocalizedPath('/editorial-policy', activeHtmlLang)}`,
+    publishingPrinciples: buildAbsoluteLocalizedUrl(origin, '/editorial-policy', activeHtmlLang),
+    correctionsPolicy: buildAbsoluteLocalizedUrl(origin, '/corrections-policy', activeHtmlLang),
+    verificationFactCheckingPolicy: buildAbsoluteLocalizedUrl(origin, '/editorial-policy', activeHtmlLang),
+    diversityPolicy: buildAbsoluteLocalizedUrl(origin, '/about', activeHtmlLang),
+    ownershipFundingInfo: buildAbsoluteLocalizedUrl(origin, '/about', activeHtmlLang),
+    actionableFeedbackPolicy: buildAbsoluteLocalizedUrl(origin, '/contact', activeHtmlLang),
+    privacyPolicy: buildAbsoluteLocalizedUrl(origin, '/privacy-policy', activeHtmlLang),
+    masthead: buildAbsoluteLocalizedUrl(origin, '/about', activeHtmlLang),
+    ethicsPolicy: buildAbsoluteLocalizedUrl(origin, '/editorial-policy', activeHtmlLang),
     contactPoint: {
       '@type': 'ContactPoint',
       contactType: 'editorial newsroom',
@@ -1210,12 +1248,12 @@ function buildSsrSeoHeadHtml(
     name: siteName,
     description: baseDesc,
     inLanguage: activeHtmlLang,
-    publisher: { '@id': `${origin}/#organization` },
+    publisher: { '@id': `${mainOrigin}/#organization` },
     potentialAction: {
       '@type': 'SearchAction',
       target: {
         '@type': 'EntryPoint',
-        urlTemplate: `${origin}${buildLocalizedPath('/search', activeHtmlLang)}?q={search_term_string}`,
+        urlTemplate: `${buildAbsoluteLocalizedUrl(origin, '/search', activeHtmlLang)}?q={search_term_string}`,
       },
       'query-input': 'required name=search_term_string',
     },
@@ -1227,7 +1265,7 @@ function buildSsrSeoHeadHtml(
   }`;
   let description = baseDesc;
   let hreflangBaseRoute = reqPath;
-  let canonical = `${origin}${buildLocalizedPath(reqPath, activeHtmlLang)}${pageNum > 1 ? `?page=${pageNum}` : ''}`;
+  let canonical = `${buildAbsoluteLocalizedUrl(origin, reqPath, activeHtmlLang)}${pageNum > 1 ? `?page=${pageNum}` : ''}`;
   let ogType = 'website';
   const eligibleEditionArticles = articles.filter(
     (a) => a.newsScope !== 'regional' || (a.editionLang || 'en') === activeHtmlLang
@@ -1297,13 +1335,13 @@ function buildSsrSeoHeadHtml(
         const found = localizeArticle ? localizeArticle(foundRaw, activeHtmlLang, siteName) : foundRaw;
         foundLocalizedArticle = found;
         hreflangBaseRoute = `/article/${found.slug}`;
-        const defaultCanon = `${origin}${buildLocalizedPath(hreflangBaseRoute, activeHtmlLang)}`;
+        const defaultCanon = buildAbsoluteLocalizedUrl(origin, hreflangBaseRoute, activeHtmlLang);
         const safeOverride =
           found.canonicalOverride && /^https?:\/\//i.test(found.canonicalOverride.trim())
             ? found.canonicalOverride.trim()
             : '';
         canonical = safeOverride || defaultCanon;
-        if (!shortlinkUrl) shortlinkUrl = `${origin}/a/${found.id}`;
+        if (!shortlinkUrl) shortlinkUrl = `${editionOrigin}/a/${found.id}`;
         title = found.seoTitle || clipSeoTitleForLang(found.title, siteName);
         description = found.seoDescription || found.excerpt || baseDesc;
         ogType = 'article';
@@ -1362,14 +1400,14 @@ function buildSsrSeoHeadHtml(
           datePublished: found.publishedAt,
           dateModified: found.updatedAt || found.publishedAt,
           copyrightYear: pubYear,
-          copyrightHolder: { '@id': `${origin}/#organization` },
+          copyrightHolder: { '@id': `${mainOrigin}/#organization` },
           author: {
             '@type': 'Person',
             name: found.authorName || `${siteName} Desk`,
             jobTitle: found.authorDesignation || 'Correspondent',
-            url: `${origin}${buildLocalizedPath('/about', activeHtmlLang)}`,
+            url: buildAbsoluteLocalizedUrl(origin, '/about', activeHtmlLang),
           },
-          publisher: { '@id': `${origin}/#organization` },
+          publisher: { '@id': `${mainOrigin}/#organization` },
           articleSection: found.categoryName,
           keywords,
           isAccessibleForFree: true,
@@ -1388,7 +1426,7 @@ function buildSsrSeoHeadHtml(
               '@type': 'ListItem',
               position: 2,
               name: found.categoryName,
-              item: `${origin}${buildLocalizedPath(`/category/${found.categoryId}`, activeHtmlLang)}`,
+              item: buildAbsoluteLocalizedUrl(origin, `/category/${found.categoryId}`, activeHtmlLang),
             },
             { '@type': 'ListItem', position: 3, name: found.title, item: canonical },
           ],
@@ -1413,7 +1451,7 @@ function buildSsrSeoHeadHtml(
       foundCategoryName = catName;
       const catDesc = catTr?.description || cat.description || `${catName} — ${siteName}`;
       hreflangBaseRoute = `/category/${cat.slug}`;
-      canonical = `${origin}${buildLocalizedPath(hreflangBaseRoute, activeHtmlLang)}${pageNum > 1 ? `?page=${pageNum}` : ''}`;
+      canonical = `${buildAbsoluteLocalizedUrl(origin, hreflangBaseRoute, activeHtmlLang)}${pageNum > 1 ? `?page=${pageNum}` : ''}`;
       title = clipSeoTitleForLang(pageNum > 1 ? `${catName} — Page ${pageNum}` : catName, siteName);
       description = catDesc;
       const catArticles = eligibleEditionArticles
@@ -1439,7 +1477,7 @@ function buildSsrSeoHeadHtml(
           itemListElement: catArticles.map((a, idx) => ({
             '@type': 'ListItem',
             position: idx + 1,
-            url: `${origin}${buildLocalizedPath(`/article/${a.slug}`, activeHtmlLang)}`,
+            url: buildAbsoluteLocalizedUrl(origin, `/article/${a.slug}`, activeHtmlLang),
             name: a.title,
           })),
         },
@@ -1475,7 +1513,7 @@ function buildSsrSeoHeadHtml(
         itemListElement: topArticles.map((a, idx) => ({
           '@type': 'ListItem',
           position: idx + 1,
-          url: `${origin}${buildLocalizedPath(`/article/${a.slug}`, activeHtmlLang)}`,
+          url: buildAbsoluteLocalizedUrl(origin, `/article/${a.slug}`, activeHtmlLang),
           name: a.title,
         })),
       },
@@ -1491,13 +1529,13 @@ function buildSsrSeoHeadHtml(
     reqPath !== '/admin' && reqPath !== '/search' && eligibleHreflangCodes.length > 0 && statusCode === 200
       ? [
           ...eligibleHreflangCodes.map((code) => {
-            const href = `${origin}${buildLocalizedPath(hreflangBaseRoute, code)}`;
+            const href = buildAbsoluteLocalizedUrl(origin, hreflangBaseRoute, code);
             return `<link rel="alternate" hreflang="${code}" href="${escapeHtmlAttr(href)}" data-alamivo-hreflang="true" />`;
           }),
           ...(eligibleHreflangCodes.includes('en') || eligibleHreflangCodes.length > 1
             ? [
                 `<link rel="alternate" hreflang="x-default" href="${escapeHtmlAttr(
-                  `${origin}${buildLocalizedPath(hreflangBaseRoute, eligibleHreflangCodes.includes('en') ? 'en' : eligibleHreflangCodes[0])}`
+                  buildAbsoluteLocalizedUrl(origin, hreflangBaseRoute, eligibleHreflangCodes.includes('en') ? 'en' : eligibleHreflangCodes[0])
                 )}" data-alamivo-hreflang="true" />`,
               ]
             : []),
@@ -1537,11 +1575,11 @@ function buildSsrSeoHeadHtml(
       ? [
           pageNum > 1
             ? `<link rel="prev" href="${escapeHtmlAttr(
-                `${origin}${buildLocalizedPath(reqPath, activeHtmlLang)}${pageNum - 1 > 1 ? `?page=${pageNum - 1}` : ''}`
+                `${buildAbsoluteLocalizedUrl(origin, reqPath, activeHtmlLang)}${pageNum - 1 > 1 ? `?page=${pageNum - 1}` : ''}`
               )}" />`
             : '',
           `<link rel="next" href="${escapeHtmlAttr(
-            `${origin}${buildLocalizedPath(reqPath, activeHtmlLang)}?page=${pageNum + 1}`
+            `${buildAbsoluteLocalizedUrl(origin, reqPath, activeHtmlLang)}?page=${pageNum + 1}`
           )}" />`,
         ]
           .filter(Boolean)
@@ -1555,10 +1593,10 @@ function buildSsrSeoHeadHtml(
     `<link rel="hub" href="https://pubsubhubbub.appspot.com/" />`,
     `<link rel="alternate" type="application/rss+xml" title="${escapeHtmlAttr(
       `${siteName} (${activeHtmlLang.toUpperCase()}) RSS`
-    )}" href="${escapeHtmlAttr(`${origin}/rss-${activeHtmlLang}.xml`)}" />`,
+    )}" href="${escapeHtmlAttr(`${editionOrigin}/rss-${activeHtmlLang}.xml`)}" />`,
     reqPath !== '/admin' && reqPath !== '/search'
       ? `<link rel="alternate" type="application/json+oembed" href="${escapeHtmlAttr(
-          `${origin}/api/oembed?url=${encodeURIComponent(canonical)}&lang=${activeHtmlLang}`
+          `${editionOrigin}/api/oembed?url=${encodeURIComponent(canonical)}&lang=${activeHtmlLang}`
         )}" title="${escapeHtmlAttr(title)}" />`
       : '',
     hreflangTags,
@@ -1629,6 +1667,7 @@ function buildSsrSeoHeadHtml(
     siteDescription: baseDesc,
     title,
     activeHtmlLang,
+    useSubdomains,
     reqPath,
     statusCode,
     foundArticle: foundLocalizedArticle,
@@ -1681,7 +1720,19 @@ export async function createApp(): Promise<express.Express> {
   app.use(express.json({ limit: '50mb' }));
   app.use('/uploads', express.static(UPLOAD_DIR));
 
-  // Ephemeral /tmp image recovery on serverless platforms: recover missing /uploads/auto/:filename from Firestore/Wikimedia/Real photography instead of falling through to SPA HTML
+  const resolvedAutoPhotoCache = new Map<string, string>();
+  const assignedResolvedUrlSet = new Set<string>();
+
+  function computeSeedHash(input: string): number {
+    let h = 2166136261;
+    for (let i = 0; i < input.length; i += 1) {
+      h ^= input.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h >>> 0;
+  }
+
+  // Ephemeral /tmp image recovery on serverless platforms: recover missing /uploads/auto/:filename from Firestore/Wikimedia/Wikipedia/Real photography instead of falling through to SPA HTML
   app.get('/uploads/auto/:filename', async (req: Request, res: Response) => {
     try {
       const safeFile = path.basename(String(req.params.filename || '').replace(/[^a-zA-Z0-9._-]/g, ''));
@@ -1691,13 +1742,13 @@ export async function createApp(): Promise<express.Express> {
       }
       const cachedDiskPath = path.join(AUTO_UPLOAD_DIR, safeFile);
       if (fs.existsSync(cachedDiskPath)) {
-        res.setHeader('Cache-Control', 'public, max-age=86400');
+        res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400');
         res.sendFile(cachedDiskPath);
         return;
       }
       const repoUploadPath = path.join(REPO_DATA_DIR, 'uploads', 'auto', safeFile);
       if (DATA_DIR !== REPO_DATA_DIR && fs.existsSync(repoUploadPath)) {
-        res.setHeader('Cache-Control', 'public, max-age=86400');
+        res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400');
         res.sendFile(repoUploadPath);
         return;
       }
@@ -1711,6 +1762,7 @@ export async function createApp(): Promise<express.Express> {
       const recCat = String(matchedRec?.categoryId || 'international');
       const recSourceImg = typeof matchedRec?.sourceImageUrl === 'string' ? matchedRec.sourceImageUrl.trim() : '';
       const recSourceUrl = typeof matchedRec?.sourceUrl === 'string' ? matchedRec.sourceUrl.trim() : '';
+      const seedHash = computeSeedHash(`${safeFile}:${matchedRec?.id || ''}:${recTitle}`);
 
       const tryStreamRemote = async (remoteUrl: string): Promise<boolean> => {
         if (!remoteUrl || !isSafePublicHttpUrl(remoteUrl) || isSuspiciousGenericImageUrl(remoteUrl)) return false;
@@ -1718,7 +1770,7 @@ export async function createApp(): Promise<express.Express> {
           const imgRes = await fetch(remoteUrl, {
             headers: { 'User-Agent': 'Mozilla/5.0 (compatible; ALAMIVO-MediaFetcher/2.0)' },
             redirect: 'follow',
-            signal: AbortSignal.timeout(4500),
+            signal: AbortSignal.timeout(3800),
           });
           if (imgRes.url && !isSafePublicHttpUrl(imgRes.url)) return false;
           const ct = (imgRes.headers.get('content-type') || '').toLowerCase();
@@ -1731,8 +1783,10 @@ export async function createApp(): Promise<express.Express> {
           } catch {
             // ignore /tmp write failure
           }
+          resolvedAutoPhotoCache.set(safeFile, remoteUrl);
+          assignedResolvedUrlSet.add(canonicalizeUrl(remoteUrl));
           res.setHeader('Content-Type', ct);
-          res.setHeader('Cache-Control', 'public, max-age=86400');
+          res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400');
           res.send(buf);
           return true;
         } catch {
@@ -1740,22 +1794,47 @@ export async function createApp(): Promise<express.Express> {
         }
       };
 
-      if (recSourceImg && (await tryStreamRemote(recSourceImg))) return;
+      const cachedRemote = resolvedAutoPhotoCache.get(safeFile);
+      if (cachedRemote) {
+        if (await tryStreamRemote(cachedRemote)) return;
+        if (cachedRemote.startsWith('https://upload.wikimedia.org/')) {
+          res.setHeader('Cache-Control', 'public, max-age=86400');
+          res.redirect(302, cachedRemote);
+          return;
+        }
+      }
+
+      if (recSourceImg && !assignedResolvedUrlSet.has(canonicalizeUrl(recSourceImg))) {
+        if (await tryStreamRemote(recSourceImg)) return;
+      }
       if (recSourceUrl && isSafePublicHttpUrl(recSourceUrl)) {
-        const pageRes = await fetchTextSafe(recSourceUrl, 3200);
+        const pageRes = await fetchTextSafe(recSourceUrl, 3000);
         if (pageRes.ok) {
           for (const cand of extractArticleImageCandidates(pageRes.text, recSourceUrl).slice(0, 4)) {
-            if (await tryStreamRemote(cand)) return;
+            if (!assignedResolvedUrlSet.has(canonicalizeUrl(cand)) && (await tryStreamRemote(cand))) return;
           }
         }
       }
-      const seedHash = safeFile.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
-      const wikiUrl = await fetchUniqueWikimediaUrlOnly(recTitle, recCat, seedHash);
-      if (wikiUrl && (await tryStreamRemote(wikiUrl))) return;
+      const wikiUrl =
+        (await fetchUniqueWikipediaPhotoUrl(recTitle, recCat, seedHash, assignedResolvedUrlSet)) ||
+        (await fetchUniqueWikimediaUrlOnly(recTitle, recCat, seedHash, assignedResolvedUrlSet));
+      if (wikiUrl) {
+        resolvedAutoPhotoCache.set(safeFile, wikiUrl);
+        assignedResolvedUrlSet.add(canonicalizeUrl(wikiUrl));
+        if (await tryStreamRemote(wikiUrl)) return;
+        if (wikiUrl.startsWith('https://upload.wikimedia.org/')) {
+          res.setHeader('Cache-Control', 'public, max-age=86400');
+          res.redirect(302, wikiUrl);
+          return;
+        }
+      }
 
-      res.redirect(302, pickServerRealPhoto(recCat, seedHash));
+      const fallbackPhoto = pickServerRealPhoto(recCat, seedHash, assignedResolvedUrlSet);
+      assignedResolvedUrlSet.add(fallbackPhoto);
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      res.redirect(302, fallbackPhoto);
     } catch {
-      res.redirect(302, pickServerRealPhoto('international', 0));
+      res.redirect(302, pickServerRealPhoto('international', Date.now()));
     }
   });
 
@@ -1768,12 +1847,15 @@ export async function createApp(): Promise<express.Express> {
       const id = String(req.query.id || '').trim();
       const cat = String(req.query.cat || 'international').trim();
       const title = String(req.query.title || '').trim();
+      const dedupMode = String(req.query.dedup || '') === '1';
       await ensureFirestoreHydrated(1600);
       const matchedRec = id ? getAllMergedArticleRecords().find((r) => String(r.id || '') === id) : undefined;
       const effTitle = String(matchedRec?.title || title || cat);
       const effCat = String(matchedRec?.categoryId || cat || 'international');
       const recSourceImg = typeof matchedRec?.sourceImageUrl === 'string' ? matchedRec.sourceImageUrl.trim() : '';
       const recSourceUrl = typeof matchedRec?.sourceUrl === 'string' ? matchedRec.sourceUrl.trim() : '';
+      const cacheKey = `${id || effTitle}:${dedupMode ? 'dedup' : 'main'}`;
+      const seedHash = computeSeedHash(`${id}:${effTitle}:${effCat}:${dedupMode ? 'dedup' : ''}`);
 
       const tryStream = async (remoteUrl: string): Promise<boolean> => {
         if (!remoteUrl || !isSafePublicHttpUrl(remoteUrl) || isSuspiciousGenericImageUrl(remoteUrl)) return false;
@@ -1781,15 +1863,17 @@ export async function createApp(): Promise<express.Express> {
           const imgRes = await fetch(remoteUrl, {
             headers: { 'User-Agent': 'Mozilla/5.0 (compatible; ALAMIVO-MediaFetcher/2.0)' },
             redirect: 'follow',
-            signal: AbortSignal.timeout(4000),
+            signal: AbortSignal.timeout(3800),
           });
           if (imgRes.url && !isSafePublicHttpUrl(imgRes.url)) return false;
           const ct = (imgRes.headers.get('content-type') || '').toLowerCase();
           if (!imgRes.ok || !ct.startsWith('image/') || ct.includes('svg')) return false;
           const buf = Buffer.from(await imgRes.arrayBuffer());
           if (buf.length < 5120 || buf.length > 8_000_000) return false;
+          resolvedAutoPhotoCache.set(cacheKey, remoteUrl);
+          assignedResolvedUrlSet.add(canonicalizeUrl(remoteUrl));
           res.setHeader('Content-Type', ct);
-          res.setHeader('Cache-Control', 'public, max-age=86400');
+          res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400');
           res.send(buf);
           return true;
         } catch {
@@ -1797,21 +1881,52 @@ export async function createApp(): Promise<express.Express> {
         }
       };
 
-      if (recSourceImg && (await tryStream(recSourceImg))) return;
-      if (recSourceUrl && isSafePublicHttpUrl(recSourceUrl)) {
+      const cachedRemote = resolvedAutoPhotoCache.get(cacheKey);
+      if (cachedRemote) {
+        if (cachedRemote.startsWith('/src/assets/')) {
+          res.setHeader('Cache-Control', 'public, max-age=3600');
+          res.redirect(302, cachedRemote);
+          return;
+        }
+        if (await tryStream(cachedRemote)) return;
+        if (cachedRemote.startsWith('https://upload.wikimedia.org/')) {
+          res.setHeader('Cache-Control', 'public, max-age=86400');
+          res.redirect(302, cachedRemote);
+          return;
+        }
+      }
+
+      if (!dedupMode && recSourceImg && !assignedResolvedUrlSet.has(canonicalizeUrl(recSourceImg))) {
+        if (await tryStream(recSourceImg)) return;
+      }
+      if (!dedupMode && recSourceUrl && isSafePublicHttpUrl(recSourceUrl)) {
         const htmlRes = await fetchTextSafe(recSourceUrl, 3000);
         if (htmlRes.ok) {
           for (const cand of extractArticleImageCandidates(htmlRes.text, recSourceUrl).slice(0, 3)) {
-            if (await tryStream(cand)) return;
+            if (!assignedResolvedUrlSet.has(canonicalizeUrl(cand)) && (await tryStream(cand))) return;
           }
         }
       }
-      const seedHash = (id || effTitle).split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
-      const wikiUrl = await fetchUniqueWikimediaUrlOnly(effTitle, effCat, seedHash);
-      if (wikiUrl && (await tryStream(wikiUrl))) return;
-      res.redirect(302, pickServerRealPhoto(effCat, seedHash));
+      const wikiUrl =
+        (await fetchUniqueWikipediaPhotoUrl(effTitle, effCat, seedHash, assignedResolvedUrlSet)) ||
+        (await fetchUniqueWikimediaUrlOnly(effTitle, effCat, seedHash, assignedResolvedUrlSet));
+      if (wikiUrl) {
+        resolvedAutoPhotoCache.set(cacheKey, wikiUrl);
+        assignedResolvedUrlSet.add(canonicalizeUrl(wikiUrl));
+        if (await tryStream(wikiUrl)) return;
+        if (wikiUrl.startsWith('https://upload.wikimedia.org/')) {
+          res.setHeader('Cache-Control', 'public, max-age=86400');
+          res.redirect(302, wikiUrl);
+          return;
+        }
+      }
+      const fallbackPhoto = pickServerRealPhoto(effCat, seedHash, assignedResolvedUrlSet);
+      assignedResolvedUrlSet.add(fallbackPhoto);
+      resolvedAutoPhotoCache.set(cacheKey, fallbackPhoto);
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      res.redirect(302, fallbackPhoto);
     } catch {
-      res.redirect(302, pickServerRealPhoto('international', 0));
+      res.redirect(302, pickServerRealPhoto('international', computeSeedHash(String(req.query.id || Date.now()))));
     }
   });
 
@@ -2311,10 +2426,21 @@ export async function createApp(): Promise<express.Express> {
   async function preTranslateArticleToAllLanguages(
     art: Record<string, unknown>,
     isPublishPriority = false,
-    deadlineMs?: number
-  ): Promise<{ savedKeys: number; rateLimited: boolean; translationsByLang: Record<string, Record<string, unknown>> }> {
-    const effectiveBudgetMs = deadlineMs ?? (process.env.VERCEL === '1' ? 24_000 : 48_000);
+    deadlineMs?: number,
+    onlyTargetLangs?: string[]
+  ): Promise<{
+    savedKeys: number;
+    rateLimited: boolean;
+    translationsByLang: Record<string, Record<string, unknown>>;
+    completedLangs: string[];
+    missingLangs: string[];
+  }> {
+    const effectiveBudgetMs = deadlineMs ?? (process.env.VERCEL === '1' ? 38_000 : 50_000);
     const deadlineAt = Date.now() + effectiveBudgetMs;
+    const requestedLangs =
+      Array.isArray(onlyTargetLangs) && onlyTargetLangs.length > 0
+        ? ALL_TARGET_LANGS.filter((l) => onlyTargetLangs.includes(l))
+        : [...ALL_TARGET_LANGS];
     const title = String(art.title || '').trim();
     const excerpt = String(art.excerpt || '').trim();
     const content = String(art.content || '').trim().slice(0, 24000);
@@ -2330,7 +2456,7 @@ export async function createApp(): Promise<express.Express> {
       : [];
 
     if (!title && !excerpt && !content) {
-      return { savedKeys: 0, rateLimited: false, translationsByLang: {} };
+      return { savedKeys: 0, rateLimited: false, translationsByLang: {}, completedLangs: [], missingLangs: [] };
     }
 
     if (isPublishPriority) {
@@ -2353,7 +2479,7 @@ export async function createApp(): Promise<express.Express> {
         ...(focusKeyword ? [{ field: 'focusKeyword', text: focusKeyword.slice(0, 120) }] : []),
       ];
 
-      const missingLangs = ALL_TARGET_LANGS.filter((lang) => {
+      const missingLangs = requestedLangs.filter((lang) => {
         for (const f of fields) {
           if (!f.text) continue;
           const ck = translationCacheKey(lang, f.text);
@@ -2371,7 +2497,13 @@ export async function createApp(): Promise<express.Express> {
         if (art.id && !String(art.id).startsWith('preview-') && !String(art.id).startsWith('draft-')) {
           firestoreArticleTranslationsMap.set(String(art.id), bundle);
         }
-        return { savedKeys: 0, rateLimited: false, translationsByLang: bundle };
+        return {
+          savedKeys: 0,
+          rateLimited: false,
+          translationsByLang: bundle,
+          completedLangs: [...requestedLangs],
+          missingLangs: [],
+        };
       }
 
       const ai = Date.now() >= geminiQuotaCooldownUntil ? getGeminiClient() : null;
@@ -2482,7 +2614,7 @@ ${JSON.stringify(sourceObj)}`;
           }
         };
 
-        await runBoundedPool(langGroups, 4, (group) => processGroup(group, true), deadlineAt);
+        await runBoundedPool(langGroups, 5, (group) => processGroup(group, true), deadlineAt);
 
         // Combined repair pass for any fields rejected after Gemini group translation
         const repairLangs = Object.keys(repairMap);
@@ -2592,7 +2724,17 @@ Return valid JSON only with the exact same structure.`;
       if (art.id && !String(art.id).startsWith('preview-') && !String(art.id).startsWith('draft-')) {
         firestoreArticleTranslationsMap.set(String(art.id), bundle);
       }
-      return { savedKeys, rateLimited, translationsByLang: bundle };
+      const remainingMissing = requestedLangs.filter(
+        (lang) => !bundle[lang] || typeof bundle[lang]?.title !== 'string'
+      );
+      const completedLangs = requestedLangs.filter((l) => !remainingMissing.includes(l));
+      return {
+        savedKeys,
+        rateLimited,
+        translationsByLang: bundle,
+        completedLangs,
+        missingLangs: remainingMissing,
+      };
     } finally {
       if (isPublishPriority) {
         liveTranslateInFlight = Math.max(0, liveTranslateInFlight - 1);
@@ -3198,12 +3340,30 @@ Return valid JSON only with the exact same structure.`;
 
   const SERVER_PHOTO_LIST = Object.values(SERVER_REAL_PHOTOS);
 
-  function pickServerRealPhoto(categoryRaw: string, seedIndex = 0): string {
+  function pickServerRealPhoto(
+    categoryRaw: string,
+    seedIndex = 0,
+    excludePaths?: Set<string>
+  ): string {
     const key = categoryRaw.trim().toLowerCase();
+    let catMatch = '';
     for (const [k, url] of Object.entries(SERVER_REAL_PHOTOS)) {
-      if (key.includes(k)) return url;
+      if (key.includes(k)) {
+        catMatch = url;
+        break;
+      }
     }
-    return SERVER_PHOTO_LIST[Math.abs(seedIndex) % SERVER_PHOTO_LIST.length] || SERVER_REAL_PHOTOS.bangladesh;
+    const ordered = Array.from(
+      new Set([...(catMatch ? [catMatch] : []), ...SERVER_PHOTO_LIST])
+    );
+    const startIdx = Math.abs(seedIndex) % ordered.length;
+    if (excludePaths && excludePaths.size > 0) {
+      for (let i = 0; i < ordered.length; i += 1) {
+        const cand = ordered[(startIdx + i) % ordered.length];
+        if (!excludePaths.has(cand)) return cand;
+      }
+    }
+    return ordered[startIdx] || SERVER_REAL_PHOTOS.bangladesh;
   }
 
   function getGeminiClient(): GoogleGenAI | null {
@@ -3419,7 +3579,9 @@ Return valid JSON only with the exact same structure.`;
     if (clean.startsWith('/uploads/')) {
       absPath = path.join(DATA_DIR, clean.slice(1));
     } else if (clean.startsWith('/src/assets/')) {
-      absPath = path.join(process.cwd(), clean.slice(1));
+      const devPath = path.join(process.cwd(), clean.slice(1));
+      const distAssetPath = path.join(process.cwd(), 'dist', clean.slice(1));
+      absPath = fs.existsSync(devPath) ? devPath : distAssetPath;
     }
     if (!absPath || !fs.existsSync(absPath)) return null;
     try {
@@ -3931,12 +4093,78 @@ Return valid JSON only with the exact same structure.`;
   }
 
   const wikimediaSearchPoolCache = new Map<string, string[]>();
+  const wikipediaSearchPoolCache = new Map<string, string[]>();
   const inFlightImageUrlDownloads = new Set<string>();
+
+  async function fetchUniqueWikipediaPhotoUrl(
+    titleHint: string,
+    categoryId: string,
+    seedIndex = 0,
+    usedUrls?: Set<string>
+  ): Promise<string | null> {
+    const keywords = normalizeHeadline(titleHint)
+      .split(' ')
+      .filter((w) => w.length >= 4 && !HEADLINE_STOPWORDS.has(w))
+      .slice(0, 4)
+      .join(' ');
+    const catQueries = CATEGORY_WIKIMEDIA_QUERIES[categoryId.toLowerCase()] || [
+      'international diplomacy summit',
+      'world metropolis',
+    ];
+    const queries = [
+      ...(keywords ? [keywords] : []),
+      ...catQueries,
+    ].filter((q, idx, arr) => Boolean(q) && arr.indexOf(q) === idx);
+
+    for (let qi = 0; qi < queries.length; qi++) {
+      const q = queries[qi];
+      let poolUrls = wikipediaSearchPoolCache.get(q);
+      if (!poolUrls) {
+        poolUrls = [];
+        try {
+          const offset = qi === 0 ? 0 : (Math.abs(seedIndex) % 3) * 8;
+          const apiUrl = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(
+            q
+          )}&gsrlimit=12&gsroffset=${offset}&prop=pageimages&piprop=thumbnail&pithumbsize=900&format=json`;
+          const res = await fetch(apiUrl, {
+            headers: { 'User-Agent': 'ALAMIVO-EditorialDesk/2.0 (news@alamivo.com)' },
+            signal: AbortSignal.timeout(3500),
+          });
+          if (res.ok) {
+            const data = (await res.json()) as {
+              query?: {
+                pages?: Record<string, { thumbnail?: { source?: string; width?: number } }>;
+              };
+            };
+            for (const page of Object.values(data?.query?.pages || {})) {
+              const src = page?.thumbnail?.source || '';
+              if (!src || isSuspiciousGenericImageUrl(src) || (page?.thumbnail?.width || 0) < 400) continue;
+              poolUrls.push(src);
+            }
+            if (poolUrls.length > 0) wikipediaSearchPoolCache.set(q, poolUrls);
+          }
+        } catch {
+          // try next query
+        }
+      }
+      if (poolUrls.length > 0) {
+        const start = Math.abs(seedIndex) % poolUrls.length;
+        for (let i = 0; i < poolUrls.length; i += 1) {
+          const cand = poolUrls[(start + i) % poolUrls.length];
+          if (!usedUrls || !usedUrls.has(canonicalizeUrl(cand))) {
+            return cand;
+          }
+        }
+      }
+    }
+    return null;
+  }
 
   async function fetchUniqueWikimediaUrlOnly(
     titleHint: string,
     categoryId: string,
-    seedIndex = 0
+    seedIndex = 0,
+    usedUrls?: Set<string>
   ): Promise<string | null> {
     const keywords = normalizeHeadline(titleHint)
       .split(' ')
@@ -3962,7 +4190,7 @@ Return valid JSON only with the exact same structure.`;
           const offset = qi === 0 ? 0 : (Math.abs(seedIndex) % 4) * 10;
           const apiUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(
             q
-          )}&gsrlimit=20&gsroffset=${offset}&prop=imageinfo&iiprop=url|mime|size&iiurlwidth=800&format=json`;
+          )}&gsrlimit=25&gsroffset=${offset}&prop=imageinfo&iiprop=url|mime|size&iiurlwidth=800&format=json`;
           const res = await fetch(apiUrl, {
             headers: { 'User-Agent': 'ALAMIVO-EditorialDesk/2.0 (news@alamivo.com)' },
             signal: AbortSignal.timeout(4000),
@@ -3977,7 +4205,7 @@ Return valid JSON only with the exact same structure.`;
               if (!mime.startsWith('image/jpeg') && !mime.startsWith('image/png')) continue;
               if ((info?.width || 0) < 600) continue;
               const imgUrl = info?.thumburl || info?.url;
-              if (imgUrl) poolUrls.push(imgUrl);
+              if (imgUrl && !isSuspiciousGenericImageUrl(imgUrl)) poolUrls.push(imgUrl);
             }
             if (poolUrls.length > 0) wikimediaSearchPoolCache.set(q, poolUrls);
           }
@@ -3986,7 +4214,13 @@ Return valid JSON only with the exact same structure.`;
         }
       }
       if (poolUrls.length > 0) {
-        return poolUrls[Math.abs(seedIndex) % poolUrls.length] || poolUrls[0];
+        const start = Math.abs(seedIndex) % poolUrls.length;
+        for (let i = 0; i < poolUrls.length; i += 1) {
+          const cand = poolUrls[(start + i) % poolUrls.length];
+          if (!usedUrls || !usedUrls.has(canonicalizeUrl(cand))) {
+            return cand;
+          }
+        }
       }
     }
     return null;
@@ -4097,6 +4331,17 @@ Return valid JSON only with the exact same structure.`;
       if (saved) return saved;
     }
 
+    const wpPhotoUrl = await fetchUniqueWikipediaPhotoUrl(
+      titleHint || categoryId,
+      categoryId,
+      seedIndex,
+      tracker.usedSourceUrls
+    );
+    if (wpPhotoUrl) {
+      const savedWp = await tryDownloadUniqueImage(wpPhotoUrl, articleId, tracker, titleHint);
+      if (savedWp) return savedWp;
+    }
+
     const wikiPhoto = await fetchUniqueWikimediaPhoto(
       titleHint || categoryId,
       categoryId,
@@ -4106,14 +4351,17 @@ Return valid JSON only with the exact same structure.`;
     );
     if (wikiPhoto) return wikiPhoto;
 
-    // Only pick a static stock photo if NOT already used on another article
-    const unusedStock = SERVER_PHOTO_LIST.find((p) => {
+    // Rotate starting from seedIndex so multiple posts without remote images spread across ALL stock photos instead of index 0
+    const startStock = Math.abs(seedIndex) % SERVER_PHOTO_LIST.length;
+    for (let i = 0; i < SERVER_PHOTO_LIST.length; i += 1) {
+      const p = SERVER_PHOTO_LIST[(startStock + i) % SERVER_PHOTO_LIST.length];
       const h = computeLocalImageHash(p);
-      return !tracker.usedPaths.has(p) && (!h || !tracker.usedHashes.has(h));
-    });
-    if (unusedStock) return unusedStock;
+      if (!tracker.usedPaths.has(p) && (!h || !tracker.usedHashes.has(h))) {
+        return p;
+      }
+    }
 
-    return pickServerRealPhoto(categoryId, seedIndex);
+    return pickServerRealPhoto(categoryId, seedIndex, tracker.usedPaths);
   }
 
   function isGeminiRateLimitError(err: unknown): boolean {
@@ -4716,11 +4964,25 @@ Return strict JSON matching the schema.`;
           };
 
           const enriched = buildAutoSeoForArticle(rawArt, 'ALAMIVO');
-          await preTranslateArticleToAllLanguages(enriched as unknown as Record<string, unknown>, directAutoPublish).catch(() => undefined);
+          if (directAutoPublish) {
+            // Translate into ALL 15 languages completely BEFORE publishing & advancing to the next post
+            const trRes = await preTranslateArticleToAllLanguages(
+              enriched as unknown as Record<string, unknown>,
+              true,
+              48_000
+            ).catch(() => null);
+            if (trRes && trRes.missingLangs.length > 0) {
+              await preTranslateArticleToAllLanguages(
+                enriched as unknown as Record<string, unknown>,
+                true,
+                32_000,
+                trRes.missingLangs
+              ).catch(() => undefined);
+            }
+          }
           const ws = readJson<WorkspaceData>(WORKSPACE_FILE, DEFAULT_WORKSPACE);
           ws.articles[enriched.id] = enriched as unknown as Record<string, unknown>;
           writeJson(WORKSPACE_FILE, ws);
-          queueArticlePreTranslation(enriched as unknown as Record<string, unknown>, directAutoPublish);
           appendAudit(
             directAutoPublish ? 'AUTO_PUBLISH' : 'AUTO_QUEUE_PENDING_REVIEW',
             enriched.title,
@@ -5196,6 +5458,16 @@ Return strict JSON matching the schema.`;
       ? HIGH_CPM_COUNTRY_GROUPS.find((g) => g.countryCode === resolvedCode)
       : undefined;
 
+    await ensureFirestoreHydrated(2000);
+    const excludeImages = Array.isArray(req.body?.excludeImages)
+      ? (req.body.excludeImages as unknown[]).map((x) => String(x || '').trim()).filter(Boolean)
+      : [];
+    const tracker = getUsedImageTracker();
+    for (const ex of excludeImages) {
+      tracker.usedPaths.add(ex);
+      if (ex.startsWith('http')) tracker.usedSourceUrls.add(canonicalizeUrl(ex));
+    }
+
     const rewritten = await rewriteWireStoryWithAI({ title, summary, category, sourceName });
     const cat = matchCategoryId(category);
     const draftImgId = `draft-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
@@ -5204,8 +5476,10 @@ Return strict JSON matching the schema.`;
       sourceUrl || undefined,
       cat.id,
       draftImgId,
-      0,
-      rewritten.title || title
+      Math.floor(Math.random() * 997),
+      rewritten.title || title,
+      undefined,
+      tracker
     );
     const verifiedSourceImageUrl = resolvedSourceImageByArticleId.get(draftImgId) || imageUrl || undefined;
 
@@ -5227,6 +5501,8 @@ Return strict JSON matching the schema.`;
       savedKeys: 0,
       rateLimited: false,
       translationsByLang: buildArticleTranslationBundle(previewArticleForTr),
+      completedLangs: [],
+      missingLangs: [...ALL_TARGET_LANGS],
     }));
 
     res.json({
@@ -5239,24 +5515,35 @@ Return strict JSON matching the schema.`;
       sourceCountry: matchedGroup?.countryName || matchedPortal?.countryName || undefined,
       sourceCountryCode: resolvedCode || undefined,
       translationsByLang: trResult?.translationsByLang || {},
+      missingLangs: trResult?.missingLangs || [],
     });
   });
 
   app.post('/api/news/generate-image', requireAdminOrStaff, async (req: Request, res: Response) => {
+    await ensureFirestoreHydrated(2000);
     const cat = String(req.body?.category || 'International');
     const sourceUrl = String(req.body?.sourceUrl || '');
     const imageUrl = String(req.body?.imageUrl || '');
     const titleHint = String(req.body?.title || '');
     const excludeId = typeof req.body?.articleId === 'string' ? req.body.articleId : undefined;
+    const excludeImages = Array.isArray(req.body?.excludeImages)
+      ? (req.body.excludeImages as unknown[]).map((x) => String(x || '').trim()).filter(Boolean)
+      : [];
+    const tracker = getUsedImageTracker(excludeId);
+    for (const ex of excludeImages) {
+      tracker.usedPaths.add(ex);
+      if (ex.startsWith('http')) tracker.usedSourceUrls.add(canonicalizeUrl(ex));
+    }
     const coverId = `cover-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
     const url = await resolveAutoArticleImage(
       imageUrl || undefined,
       sourceUrl || undefined,
       matchCategoryId(cat).id,
       coverId,
-      Math.floor(Math.random() * 100),
+      Math.floor(Math.random() * 997),
       titleHint,
-      excludeId
+      excludeId,
+      tracker
     );
     res.json({ url, sourceImageUrl: resolvedSourceImageByArticleId.get(coverId) || imageUrl || undefined });
   });
@@ -5267,10 +5554,15 @@ Return strict JSON matching the schema.`;
       res.status(400).json({ error: 'Article payload is required' });
       return;
     }
-    const trRes = await preTranslateArticleToAllLanguages(art, true, 36_000).catch(() => ({
+    const requestedLangs = Array.isArray(req.body?.targetLangs)
+      ? (req.body.targetLangs as unknown[]).map((x) => String(x || '').trim().toLowerCase()).filter(Boolean)
+      : undefined;
+    const trRes = await preTranslateArticleToAllLanguages(art, true, 42_000, requestedLangs).catch(() => ({
       savedKeys: 0,
       rateLimited: false,
       translationsByLang: buildArticleTranslationBundle(art),
+      completedLangs: [],
+      missingLangs: [...ALL_TARGET_LANGS],
     }));
     res.json({ ok: true, ...trRes });
   });
@@ -6159,7 +6451,7 @@ ${JSON.stringify(payload)}`;
     const cleanOrigin = origin.replace(/\/+$/, '');
     const targetLangs = articleObj ? getEligibleLangCodesForArticle(articleObj) : [...SSR_LANG_CODES];
     const localizedArticleUrls = targetLangs.map(
-      (lang) => `${cleanOrigin}${buildLocalizedPath(`/article/${slug}`, lang)}`
+      (lang) => buildAbsoluteLocalizedUrl(cleanOrigin, `/article/${slug}`, lang)
     );
     const urlList = [
       ...localizedArticleUrls,
@@ -6427,17 +6719,17 @@ Return strict JSON matching the schema.`;
     const found = rawFound ? localizeArticleForSsr(rawFound, activeLang, siteBrand) : undefined;
     const targetTitle = found ? found.seoTitle || found.title : siteBrand;
     const targetUrl = found
-      ? `${origin}${buildLocalizedPath(`/article/${found.slug}`, activeLang)}`
-      : `${origin}${buildLocalizedPath('/', activeLang)}`;
+      ? buildAbsoluteLocalizedUrl(origin, `/article/${found.slug}`, activeLang)
+      : buildAbsoluteLocalizedUrl(origin, '/', activeLang);
     const thumb = toAbsoluteUrl(origin, found?.featuredImage);
     res.json({
       version: '1.0',
       type: 'rich',
       provider_name: siteBrand,
-      provider_url: `${origin}${buildLocalizedPath('/', activeLang)}`,
+      provider_url: buildAbsoluteLocalizedUrl(origin, '/', activeLang),
       title: targetTitle,
       author_name: found?.authorName || `${siteBrand} Desk`,
-      author_url: `${origin}${buildLocalizedPath('/about', activeLang)}`,
+      author_url: buildAbsoluteLocalizedUrl(origin, '/about', activeLang),
       thumbnail_url: thumb,
       thumbnail_width: 1200,
       thumbnail_height: 675,
@@ -6470,12 +6762,13 @@ Return strict JSON matching the schema.`;
 
     const urlList: string[] = [];
     for (const lang of SSR_LANG_CODES) {
-      urlList.push(`${origin}${buildLocalizedPath('/', lang)}`);
-      urlList.push(`${origin}/sitemaps/sitemap-${lang}.xml`);
-      urlList.push(`${origin}/news-sitemaps/news-${lang}.xml`);
+      const langOrigin = buildLocalizedOrigin(origin, lang);
+      urlList.push(buildAbsoluteLocalizedUrl(origin, '/', lang));
+      urlList.push(`${langOrigin}/sitemaps/sitemap-${lang}.xml`);
+      urlList.push(`${langOrigin}/news-sitemaps/news-${lang}.xml`);
       for (const art of topArticles) {
         if (art.newsScope === 'regional' && (art.editionLang || 'en') !== lang) continue;
-        urlList.push(`${origin}${buildLocalizedPath(`/article/${art.slug}`, lang)}`);
+        urlList.push(buildAbsoluteLocalizedUrl(origin, `/article/${art.slug}`, lang));
       }
     }
 
@@ -6775,14 +7068,14 @@ Return strict JSON matching the schema.`;
 
   const buildHreflangXml = (origin: string, cleanRoutePath: string, allowedLangs: string[] = [...SSR_LANG_CODES]): string => {
     const links = allowedLangs.map((code) => {
-      const href = `${origin}${buildLocalizedPath(cleanRoutePath, code)}`;
+      const href = buildAbsoluteLocalizedUrl(origin, cleanRoutePath, code);
       return `    <xhtml:link rel="alternate" hreflang="${code}" href="${escapeXml(href)}" />`;
     });
     if (allowedLangs.includes('en') || allowedLangs.length > 1) {
       const defLang = allowedLangs.includes('en') ? 'en' : allowedLangs[0];
       links.push(
         `    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(
-          `${origin}${buildLocalizedPath(cleanRoutePath, defLang)}`
+          buildAbsoluteLocalizedUrl(origin, cleanRoutePath, defLang)
         )}" />`
       );
     }
@@ -6799,28 +7092,29 @@ Return strict JSON matching the schema.`;
     const sitemaps: string[] = [];
 
     for (const l of SSR_LANG_CODES) {
+      const langOrigin = buildLocalizedOrigin(origin, l);
       const eligibleCount =
         13 +
         categories.length +
         articles.filter((a) => a.newsScope !== 'regional' || (a.editionLang || 'en') === l).length;
       const pages = Math.max(1, Math.ceil(eligibleCount / MAX_URLS_PER_SITEMAP));
       if (pages === 1) {
-        sitemaps.push(`/sitemaps/sitemap-${l}.xml`);
+        sitemaps.push(`${langOrigin}/sitemaps/sitemap-${l}.xml`);
       } else {
         for (let p = 1; p <= pages; p += 1) {
-          sitemaps.push(`/sitemaps/sitemap-${l}-${p}.xml`);
+          sitemaps.push(`${langOrigin}/sitemaps/sitemap-${l}-${p}.xml`);
         }
       }
-      sitemaps.push(`/news-sitemaps/news-${l}.xml`);
+      sitemaps.push(`${langOrigin}/news-sitemaps/news-${l}.xml`);
     }
-    sitemaps.push('/image-sitemap.xml', '/video-sitemap.xml');
+    sitemaps.push(`${origin}/image-sitemap.xml`, `${origin}/video-sitemap.xml`);
 
     res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${sitemaps
   .map(
-    (p) => `  <sitemap>
-    <loc>${escapeXml(`${origin}${p}`)}</loc>
+    (locUrl) => `  <sitemap>
+    <loc>${escapeXml(locUrl)}</loc>
     <lastmod>${nowIso}</lastmod>
   </sitemap>`
   )
@@ -6838,7 +7132,7 @@ ${sitemaps
         const geo = deriveGeoFromArticle(a);
         const targetLang = a.newsScope === 'regional' ? (a.editionLang || 'en') : 'en';
         return `  <url>
-    <loc>${escapeXml(`${origin}${buildLocalizedPath(`/article/${a.slug}`, targetLang)}`)}</loc>
+    <loc>${escapeXml(buildAbsoluteLocalizedUrl(origin, `/article/${a.slug}`, targetLang))}</loc>
     <image:image>
       <image:loc>${escapeXml(imgUrl)}</image:loc>
       <image:title>${escapeXml(a.imageTitle || a.title)}</image:title>
@@ -6867,7 +7161,7 @@ ${itemsXml}
         const pubIso = new Date(a.publishedAt || Date.now()).toISOString();
         const targetLang = a.newsScope === 'regional' ? (a.editionLang || 'en') : 'en';
         return `  <url>
-    <loc>${escapeXml(`${origin}${buildLocalizedPath(`/article/${a.slug}`, targetLang)}`)}</loc>
+    <loc>${escapeXml(buildAbsoluteLocalizedUrl(origin, `/article/${a.slug}`, targetLang))}</loc>
     <video:video>
       <video:thumbnail_loc>${escapeXml(thumbUrl)}</video:thumbnail_loc>
       <video:title>${escapeXml(a.seoTitle || a.title)}</video:title>
@@ -6914,7 +7208,7 @@ ${itemsXml}
     const entries: string[] = [];
 
     for (const u of staticRoutes) {
-      const loc = `${origin}${buildLocalizedPath(u.path, lang)}`;
+      const loc = buildAbsoluteLocalizedUrl(origin, u.path, lang);
       entries.push(`  <url>
     <loc>${escapeXml(loc)}</loc>
 ${buildHreflangXml(origin, u.path)}
@@ -6926,7 +7220,7 @@ ${buildHreflangXml(origin, u.path)}
 
     for (const c of categories) {
       const cleanRoute = `/category/${c.slug}`;
-      const loc = `${origin}${buildLocalizedPath(cleanRoute, lang)}`;
+      const loc = buildAbsoluteLocalizedUrl(origin, cleanRoute, lang);
       entries.push(`  <url>
     <loc>${escapeXml(loc)}</loc>
 ${buildHreflangXml(origin, cleanRoute)}
@@ -6943,7 +7237,7 @@ ${buildHreflangXml(origin, cleanRoute)}
     for (const rawArt of eligibleArticles) {
       const a = localizeArticleForSsr(rawArt, lang, pubName);
       const cleanRoute = `/article/${a.slug}`;
-      const loc = `${origin}${buildLocalizedPath(cleanRoute, lang)}`;
+      const loc = buildAbsoluteLocalizedUrl(origin, cleanRoute, lang);
       const imgUrl = toAbsoluteUrl(origin, a.featuredImage);
       const geo = deriveGeoFromArticle(a);
       const lastMod = a.updatedAt || a.publishedAt
@@ -6977,7 +7271,9 @@ ${pagedEntries.join('\n')}
   }
 
   app.get('/sitemap.xml', (req: Request, res: Response) => {
-    res.type('application/xml').send(renderLocalizedUrlsetXml(getOrigin(req), 'en', 1));
+    const origin = getOrigin(req);
+    const lang = extractHostLanguageInfo(origin).subdomainLang || 'en';
+    res.type('application/xml').send(renderLocalizedUrlsetXml(origin, lang, 1));
   });
 
   app.get(/^\/(?:sitemaps\/)?sitemap-(en|zh|hi|es|fr|ar|bn|pt|ru|ja|ur|it|de|tr|ko)(?:-(\d+))?\.xml$/, (req: Request, res: Response) => {
@@ -7013,7 +7309,7 @@ ${pagedEntries.join('\n')}
           .join(', ');
         const imgUrl = toAbsoluteUrl(origin, a.featuredImage);
         const geo = deriveGeoFromArticle(a);
-        const loc = `${origin}${buildLocalizedPath(`/article/${a.slug}`, lang)}`;
+        const loc = buildAbsoluteLocalizedUrl(origin, `/article/${a.slug}`, lang);
         return `  <url>
     <loc>${escapeXml(loc)}</loc>
     <news:news>
@@ -7044,7 +7340,9 @@ ${itemsXml}
   }
 
   app.get('/news-sitemap.xml', (req: Request, res: Response) => {
-    res.type('application/xml').send(renderLocalizedNewsSitemapXml(getOrigin(req), 'en'));
+    const origin = getOrigin(req);
+    const lang = extractHostLanguageInfo(origin).subdomainLang || 'en';
+    res.type('application/xml').send(renderLocalizedNewsSitemapXml(origin, lang));
   });
 
   app.get(/^\/(?:news-sitemaps\/news|news-sitemap)-(en|zh|hi|es|fr|ar|bn|pt|ru|ja|ur|it|de|tr|ko)\.xml$/, (req: Request, res: Response) => {
@@ -7058,8 +7356,9 @@ ${itemsXml}
     const langMeta = LANGUAGE_MAP[lang as LanguageCode] || TOP_LANGUAGES[0];
     const pubName = lang === 'en' ? settings.siteName || 'ALAMIVO' : langMeta.brandName || 'ALAMIVO';
     const tagline = lang === 'en' ? settings.siteTagline || 'Explore Beyond the Unknown' : langMeta.tagline;
-    const feedSelf = lang === 'en' ? `${origin}/atom.xml` : `${origin}/atom-${lang}.xml`;
-    const homeHref = `${origin}${buildLocalizedPath('/', lang)}`;
+    const editionOrigin = buildLocalizedOrigin(origin, lang);
+    const feedSelf = lang === 'en' ? `${editionOrigin}/atom.xml` : `${editionOrigin}/atom-${lang}.xml`;
+    const homeHref = buildAbsoluteLocalizedUrl(origin, '/', lang);
     const editionArticles = articles.filter(
       (a) => a.newsScope !== 'regional' || (a.editionLang || 'en') === lang
     );
@@ -7067,7 +7366,7 @@ ${itemsXml}
       .slice(0, 30)
       .map((rawArt) => {
         const a = localizeArticleForSsr(rawArt, lang, pubName);
-        const link = `${origin}${buildLocalizedPath(`/article/${a.slug}`, lang)}`;
+        const link = buildAbsoluteLocalizedUrl(origin, `/article/${a.slug}`, lang);
         const updatedIso = new Date(a.updatedAt || a.publishedAt || Date.now()).toISOString();
         return `  <entry>
     <title>${escapeXml(a.title)}</title>
@@ -7094,7 +7393,9 @@ ${entriesXml}
   }
 
   app.get('/atom.xml', (req: Request, res: Response) => {
-    res.type('application/atom+xml').send(renderLocalizedAtomXml(getOrigin(req), 'en'));
+    const origin = getOrigin(req);
+    const lang = extractHostLanguageInfo(origin).subdomainLang || 'en';
+    res.type('application/atom+xml').send(renderLocalizedAtomXml(origin, lang));
   });
 
   app.get(/^\/atom-(en|zh|hi|es|fr|ar|bn|pt|ru|ja|ur|it|de|tr|ko)\.xml$/, (req: Request, res: Response) => {
@@ -7111,8 +7412,9 @@ ${entriesXml}
       lang === 'en'
         ? settings.siteDescription || 'Independent global digital journalism and broadsheet e-paper.'
         : langMeta.siteDescription;
-    const feedSelf = lang === 'en' ? `${origin}/rss.xml` : `${origin}/rss-${lang}.xml`;
-    const homeHref = `${origin}${buildLocalizedPath('/', lang)}`;
+    const editionOrigin = buildLocalizedOrigin(origin, lang);
+    const feedSelf = lang === 'en' ? `${editionOrigin}/rss.xml` : `${editionOrigin}/rss-${lang}.xml`;
+    const homeHref = buildAbsoluteLocalizedUrl(origin, '/', lang);
     const editionArticles = articles.filter(
       (a) => a.newsScope !== 'regional' || (a.editionLang || 'en') === lang
     );
@@ -7120,7 +7422,7 @@ ${entriesXml}
       .slice(0, 30)
       .map((rawArt) => {
         const a = localizeArticleForSsr(rawArt, lang, pubName);
-        const link = `${origin}${buildLocalizedPath(`/article/${a.slug}`, lang)}`;
+        const link = buildAbsoluteLocalizedUrl(origin, `/article/${a.slug}`, lang);
         const pubDate = new Date(a.publishedAt || Date.now()).toUTCString();
         const imgUrl = toAbsoluteUrl(origin, a.featuredImage);
         return `    <item>
@@ -7154,7 +7456,9 @@ ${itemsXml}
   }
 
   app.get('/rss.xml', (req: Request, res: Response) => {
-    res.type('application/rss+xml').send(renderLocalizedRssXml(getOrigin(req), 'en'));
+    const origin = getOrigin(req);
+    const lang = extractHostLanguageInfo(origin).subdomainLang || 'en';
+    res.type('application/rss+xml').send(renderLocalizedRssXml(origin, lang));
   });
 
   app.get(/^\/rss-(en|zh|hi|es|fr|ar|bn|pt|ru|ja|ur|it|de|tr|ko)\.xml$/, (req: Request, res: Response) => {

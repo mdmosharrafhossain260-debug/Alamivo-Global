@@ -2,11 +2,14 @@ import { useEffect } from 'react';
 import { useNews } from '../context/NewsContext';
 import { TOP_LANGUAGES } from '../data/translations';
 import {
+  buildAbsoluteLocalizedUrl,
   buildAutoSeoForArticle,
+  buildLocalizedOrigin,
   buildLocalizedPath,
   clipSeoTitleForLang,
   deriveGeoFromArticle,
   getEligibleLangCodesForArticle,
+  supportsSubdomainRouting,
 } from '../utils/seo';
 
 function upsertMetaByName(name: string, content: string) {
@@ -104,16 +107,21 @@ export function SeoHead() {
       return `${origin}${raw.startsWith('/') ? '' : '/'}${raw}`;
     };
 
+    const mainOrigin = buildLocalizedOrigin(origin, 'en');
+    const editionOrigin = buildLocalizedOrigin(origin, language);
+    const useSubdomains =
+      typeof window !== 'undefined' && supportsSubdomainRouting(window.location.hostname);
+
     const newsOrgSchema = {
       '@type': 'NewsMediaOrganization',
-      '@id': `${origin}/#organization`,
+      '@id': `${mainOrigin}/#organization`,
       name: siteName,
-      url: origin,
+      url: mainOrigin,
       foundingDate: '2018-01-01',
       areaServed: 'Worldwide',
       logo: {
         '@type': 'ImageObject',
-        url: `${origin}/favicon.svg`,
+        url: `${mainOrigin}/favicon.svg`,
       },
       location: [
         {
@@ -142,15 +150,15 @@ export function SeoHead() {
           geo: { '@type': 'GeoCoordinates', latitude: 23.7509, longitude: 90.3935 },
         },
       ],
-      publishingPrinciples: `${origin}/editorial-policy`,
-      correctionsPolicy: `${origin}/corrections-policy`,
-      verificationFactCheckingPolicy: `${origin}/editorial-policy`,
-      diversityPolicy: `${origin}/about`,
-      ownershipFundingInfo: `${origin}/about`,
-      actionableFeedbackPolicy: `${origin}/contact`,
-      privacyPolicy: `${origin}/privacy-policy`,
-      masthead: `${origin}/about`,
-      ethicsPolicy: `${origin}/editorial-policy`,
+      publishingPrinciples: buildAbsoluteLocalizedUrl(origin, '/editorial-policy', language),
+      correctionsPolicy: buildAbsoluteLocalizedUrl(origin, '/corrections-policy', language),
+      verificationFactCheckingPolicy: buildAbsoluteLocalizedUrl(origin, '/editorial-policy', language),
+      diversityPolicy: buildAbsoluteLocalizedUrl(origin, '/about', language),
+      ownershipFundingInfo: buildAbsoluteLocalizedUrl(origin, '/about', language),
+      actionableFeedbackPolicy: buildAbsoluteLocalizedUrl(origin, '/contact', language),
+      privacyPolicy: buildAbsoluteLocalizedUrl(origin, '/privacy-policy', language),
+      masthead: buildAbsoluteLocalizedUrl(origin, '/about', language),
+      ethicsPolicy: buildAbsoluteLocalizedUrl(origin, '/editorial-policy', language),
       contactPoint: {
         '@type': 'ContactPoint',
         contactType: 'editorial newsroom',
@@ -162,17 +170,17 @@ export function SeoHead() {
 
     const websiteSchema = {
       '@type': 'WebSite',
-      '@id': `${origin}/#website`,
-      url: origin,
+      '@id': `${editionOrigin}/#website`,
+      url: editionOrigin,
       name: siteName,
       description: baseDescription,
-      publisher: { '@id': `${origin}/#organization` },
+      publisher: { '@id': `${mainOrigin}/#organization` },
       inLanguage: langMeta.locale || 'en-US',
       potentialAction: {
         '@type': 'SearchAction',
         target: {
           '@type': 'EntryPoint',
-          urlTemplate: `${origin}${buildLocalizedPath('/search', language)}?q={search_term_string}`,
+          urlTemplate: `${buildAbsoluteLocalizedUrl(origin, '/search', language)}?q={search_term_string}`,
         },
         'query-input': 'required name=search_term_string',
       },
@@ -246,8 +254,8 @@ export function SeoHead() {
         pageDescription = enriched.seoDescription || enriched.excerpt || baseDescription;
         baseCanonicalPath = `/article/${enriched.slug}`;
         const localizedCanonical =
-          canonicalOverrideUrl || `${origin}${buildLocalizedPath(baseCanonicalPath, language)}`;
-        shortlinkUrl = `${origin}/a/${enriched.id}`;
+          canonicalOverrideUrl || buildAbsoluteLocalizedUrl(origin, baseCanonicalPath, language);
+        shortlinkUrl = `${editionOrigin}/a/${enriched.id}`;
         ogType = 'article';
         ogImage = toAbsoluteUrl(enriched.featuredImage);
         ogImageAlt = enriched.imageAlt || enriched.imageCaption || enriched.title;
@@ -302,14 +310,14 @@ export function SeoHead() {
           datePublished: enriched.publishedAt,
           dateModified: enriched.updatedAt || enriched.publishedAt,
           copyrightYear: pubYear,
-          copyrightHolder: { '@id': `${origin}/#organization` },
+          copyrightHolder: { '@id': `${mainOrigin}/#organization` },
           author: {
             '@type': 'Person',
             name: enriched.authorName || `${siteName}`,
             jobTitle: enriched.authorDesignation || 'Correspondent',
-            url: `${origin}${buildLocalizedPath('/about', language)}`,
+            url: buildAbsoluteLocalizedUrl(origin, '/about', language),
           },
-          publisher: { '@id': `${origin}/#organization` },
+          publisher: { '@id': `${mainOrigin}/#organization` },
           articleSection: enriched.categoryName,
           keywords,
           isAccessibleForFree: true,
@@ -327,13 +335,13 @@ export function SeoHead() {
               '@type': 'ListItem',
               position: 1,
               name: siteName,
-              item: `${origin}${buildLocalizedPath('/', language)}`,
+              item: buildAbsoluteLocalizedUrl(origin, '/', language),
             },
             {
               '@type': 'ListItem',
               position: 2,
               name: enriched.categoryName,
-              item: `${origin}${buildLocalizedPath(`/category/${enriched.categoryId}`, language)}`,
+              item: buildAbsoluteLocalizedUrl(origin, `/category/${enriched.categoryId}`, language),
             },
             {
               '@type': 'ListItem',
@@ -357,7 +365,7 @@ export function SeoHead() {
         pageDescription =
           cat.description || `${cat.name} — ${baseDescription}`;
         baseCanonicalPath = `/category/${cat.slug}`;
-        const localizedCanonical = `${origin}${buildLocalizedPath(baseCanonicalPath, language)}`;
+        const localizedCanonical = buildAbsoluteLocalizedUrl(origin, baseCanonicalPath, language);
         const catArticles = articles.filter((a) => a.categoryId === cat.id).slice(0, 10);
         if (catArticles[0]?.featuredImage) {
           ogImage = toAbsoluteUrl(catArticles[0].featuredImage);
@@ -379,7 +387,7 @@ export function SeoHead() {
             itemListElement: catArticles.map((a, idx) => ({
               '@type': 'ListItem',
               position: idx + 1,
-              url: `${origin}${buildLocalizedPath(`/article/${a.slug}`, language)}`,
+              url: buildAbsoluteLocalizedUrl(origin, `/article/${a.slug}`, language),
               name: a.title,
             })),
           },
@@ -391,7 +399,7 @@ export function SeoHead() {
               '@type': 'ListItem',
               position: 1,
               name: siteName,
-              item: `${origin}${buildLocalizedPath('/', language)}`,
+              item: buildAbsoluteLocalizedUrl(origin, '/', language),
             },
             {
               '@type': 'ListItem',
@@ -414,7 +422,7 @@ export function SeoHead() {
           : `${langMeta.brandName} — ${langMeta.tagline}`;
       pageDescription = baseDescription;
       baseCanonicalPath = clampedPage > 1 ? `/latest?page=${clampedPage}` : '/latest';
-      const localizedLatest = `${origin}${buildLocalizedPath('/latest', language)}`;
+      const localizedLatest = buildAbsoluteLocalizedUrl(origin, '/latest', language);
       if (clampedPage > 1) {
         prevPageUrl = clampedPage === 2 ? localizedLatest : `${localizedLatest}?page=${clampedPage - 1}`;
       }
@@ -456,7 +464,7 @@ export function SeoHead() {
       extraGraph.push({
         '@type': 'CollectionPage',
         name: pageTitle,
-        url: `${origin}${buildLocalizedPath('/', language)}`,
+        url: buildAbsoluteLocalizedUrl(origin, '/', language),
         description: pageDescription,
         inLanguage: langMeta.locale || 'en-US',
         mainEntity: {
@@ -464,7 +472,7 @@ export function SeoHead() {
           itemListElement: topList.map((a, idx) => ({
             '@type': 'ListItem',
             position: idx + 1,
-            url: `${origin}${buildLocalizedPath(`/article/${a.slug}`, language)}`,
+            url: buildAbsoluteLocalizedUrl(origin, `/article/${a.slug}`, language),
             name: a.title,
           })),
         },
@@ -479,11 +487,15 @@ export function SeoHead() {
       route === 'admin'
         ? '/admin'
         : route === 'search'
-        ? `${buildLocalizedPath('/search', language)}${routeParam ? `?q=${encodeURIComponent(routeParam)}` : ''}`
-        : buildLocalizedPath(baseCanonicalPath.split('?')[0], language) +
+        ? `${buildLocalizedPath('/search', language, useSubdomains)}${routeParam ? `?q=${encodeURIComponent(routeParam)}` : ''}`
+        : buildLocalizedPath(baseCanonicalPath.split('?')[0], language, useSubdomains) +
           (baseCanonicalPath.includes('?') ? `?${baseCanonicalPath.split('?')[1]}` : '');
 
-    const canonicalUrl = canonicalOverrideUrl || `${origin}${localizedCanonicalPath}`;
+    const canonicalUrl =
+      canonicalOverrideUrl ||
+      (route === 'admin'
+        ? `${mainOrigin}/admin`
+        : `${editionOrigin}${localizedCanonicalPath}`);
     const ogUrl =
       isShortShareRoute && typeof window !== 'undefined'
         ? window.location.href
@@ -539,7 +551,7 @@ export function SeoHead() {
       rssLink.rel = 'alternate';
       rssLink.type = 'application/rss+xml';
       rssLink.title = `${siteName} RSS (${language.toUpperCase()})`;
-      rssLink.href = `${origin}/rss-${language}.xml`;
+      rssLink.href = `${editionOrigin}/rss-${language}.xml`;
       rssLink.setAttribute('data-alamivo-seo-extra', 'true');
       document.head.appendChild(rssLink);
     }
@@ -572,17 +584,17 @@ export function SeoHead() {
     upsertLinkRel('prev', prevPageUrl);
     upsertLinkRel('next', nextPageUrl);
 
-    // Language alternates (15-language clean URLs, scoped to eligible languages for regional editions)
+    // Language alternates (15-language subdomain URLs on custom domain or clean localized URLs in preview)
     document.head.querySelectorAll('link[data-alamivo-hreflang="true"]').forEach((n) => n.remove());
     if (route !== 'admin' && route !== 'search' && route !== 'not-found' && !robotsContent.startsWith('noindex')) {
+      const qsSuffix = baseCanonicalPath.includes('?') ? `?${baseCanonicalPath.split('?')[1]}` : '';
+      const cleanRouteOnly = baseCanonicalPath.split('?')[0];
       for (const l of TOP_LANGUAGES) {
         if (!eligibleHreflangs.includes(l.code)) continue;
         const link = document.createElement('link');
         link.rel = 'alternate';
         link.hreflang = l.code;
-        link.href = `${origin}${buildLocalizedPath(baseCanonicalPath.split('?')[0], l.code)}${
-          baseCanonicalPath.includes('?') ? `?${baseCanonicalPath.split('?')[1]}` : ''
-        }`;
+        link.href = `${buildAbsoluteLocalizedUrl(origin, cleanRouteOnly, l.code)}${qsSuffix}`;
         link.setAttribute('data-alamivo-hreflang', 'true');
         document.head.appendChild(link);
       }
@@ -590,9 +602,7 @@ export function SeoHead() {
         const xDef = document.createElement('link');
         xDef.rel = 'alternate';
         xDef.hreflang = 'x-default';
-        xDef.href = `${origin}${buildLocalizedPath(baseCanonicalPath.split('?')[0], 'en')}${
-          baseCanonicalPath.includes('?') ? `?${baseCanonicalPath.split('?')[1]}` : ''
-        }`;
+        xDef.href = `${buildAbsoluteLocalizedUrl(origin, cleanRouteOnly, 'en')}${qsSuffix}`;
         xDef.setAttribute('data-alamivo-hreflang', 'true');
         document.head.appendChild(xDef);
       }
