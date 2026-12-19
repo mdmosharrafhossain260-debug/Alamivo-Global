@@ -61,7 +61,7 @@ function normalizeAdsenseClientId(raw?: string): string {
 }
 
 export function SeoHead() {
-  const { articles, categories, route, routeParam, settings, language, langMeta, workspaceLoaded } =
+  const { articles, categories, route, routeParam, settings, language, langMeta, workspaceLoaded, t, fmtNum } =
     useNews();
 
   useEffect(() => {
@@ -410,7 +410,7 @@ export function SeoHead() {
       const clampedPage = Math.min(currentPage, totalPages);
       pageTitle =
         clampedPage > 1
-          ? `${langMeta.brandName} — ${langMeta.tagline} (Page ${clampedPage})`
+          ? `${langMeta.brandName} — ${langMeta.tagline} (${t.pageLabel} ${fmtNum(clampedPage)})`
           : `${langMeta.brandName} — ${langMeta.tagline}`;
       pageDescription = baseDescription;
       baseCanonicalPath = clampedPage > 1 ? `/latest?page=${clampedPage}` : '/latest';
@@ -422,34 +422,34 @@ export function SeoHead() {
         nextPageUrl = `${localizedLatest}?page=${clampedPage + 1}`;
       }
     } else if (route === 'breaking') {
-      pageTitle = `${langMeta.brandName} — ${langMeta.tagline}`;
+      pageTitle = `${t.breakingDeskTitle} | ${siteName}`;
       pageDescription = baseDescription;
       baseCanonicalPath = '/breaking';
     } else if (route === 'epaper') {
-      pageTitle = `${langMeta.brandName} — E-Paper`;
+      pageTitle = `${t.epaperTitle} | ${siteName}`;
       pageDescription = baseDescription;
       baseCanonicalPath = '/epaper';
     } else if (route === 'photo-gallery') {
-      pageTitle = `${langMeta.brandName} — Visual Stories`;
+      pageTitle = `${t.photoArchiveTitle} | ${siteName}`;
       baseCanonicalPath = '/photos';
     } else if (route === 'video') {
-      pageTitle = `${langMeta.brandName} — Video Briefings`;
+      pageTitle = `${t.videoDeskTitle} | ${siteName}`;
       baseCanonicalPath = '/videos';
     } else if (route === 'search') {
-      pageTitle = routeParam ? `${routeParam} | ${siteName}` : `Search | ${siteName}`;
+      pageTitle = routeParam ? `${routeParam} | ${siteName}` : `${t.search} | ${siteName}`;
       baseCanonicalPath = routeParam ? `/search?q=${encodeURIComponent(routeParam)}` : '/search';
       robotsContent = 'noindex, follow';
     } else if (route !== 'home') {
       const routeTitleMap: Record<string, string> = {
-        about: 'About Us & Masthead',
-        contact: 'Contact & Newsroom Desks',
-        'editorial-policy': 'Editorial Standards & Policy',
-        'corrections-policy': 'Corrections & Accuracy Policy',
-        'privacy-policy': 'Privacy & Cookie Policy',
-        terms: 'Terms of Service',
-        'ad-policy': 'Advertising & Sponsored Content Policy',
+        about: t.about,
+        contact: t.contact,
+        'editorial-policy': t.editorialPolicy,
+        'corrections-policy': t.corrections,
+        'privacy-policy': t.privacy,
+        terms: t.terms,
+        'ad-policy': t.adPolicy,
       };
-      pageTitle = `${routeTitleMap[route] || 'Information'} | ${siteName}`;
+      pageTitle = `${routeTitleMap[route] || t.institutionalRecord} | ${siteName}`;
       baseCanonicalPath = `/${route}`;
     } else {
       const topList = articles.slice(0, 10);
@@ -572,7 +572,7 @@ export function SeoHead() {
     upsertLinkRel('prev', prevPageUrl);
     upsertLinkRel('next', nextPageUrl);
 
-    // Language alternates (15-language clean URLs, scoped to eligible languages for regional editions)
+    // Language alternates (6-language clean URLs, scoped to eligible languages for regional editions)
     document.head.querySelectorAll('link[data-alamivo-hreflang="true"]').forEach((n) => n.remove());
     if (route !== 'admin' && route !== 'search' && route !== 'not-found' && !robotsContent.startsWith('noindex')) {
       for (const l of TOP_LANGUAGES) {
@@ -631,7 +631,7 @@ export function SeoHead() {
       '@context': 'https://schema.org',
       '@graph': [newsOrgSchema, websiteSchema, ...extraGraph],
     });
-  }, [articles, categories, route, routeParam, settings, language, langMeta, workspaceLoaded]);
+  }, [articles, categories, route, routeParam, settings, language, langMeta, workspaceLoaded, t, fmtNum]);
 
   return null;
 }

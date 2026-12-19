@@ -616,7 +616,8 @@ export function ArticleDetailPage({
                         <button
                           type="button"
                           onClick={rotateAllChannels}
-                          title="Generate new cute short link"
+                          title={t.copyLink}
+                          aria-label={t.copyLink}
                           className="p-1 rounded-sm border border-stone-200 dark:border-stone-700 text-stone-500 hover:text-[#D92027] cursor-pointer shrink-0"
                         >
                           <RefreshCw className="w-3 h-3" />

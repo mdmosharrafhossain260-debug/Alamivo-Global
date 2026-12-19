@@ -1,49 +1,5 @@
 [
   {
-    "id": "trfail-art-32-tr",
-    "articleId": "art-32",
-    "articleTitle": "Global Aviation Authorities Set Timeline for Sustainable Jet Fuel Blending",
-    "lang": "tr",
-    "targetLang": "tr",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-18T12:40:03.062Z",
-    "lastAttemptAt": "2026-12-18T12:40:03.062Z"
-  },
-  {
-    "id": "trfail-art-32-de",
-    "articleId": "art-32",
-    "articleTitle": "Global Aviation Authorities Set Timeline for Sustainable Jet Fuel Blending",
-    "lang": "de",
-    "targetLang": "de",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-18T12:40:03.060Z",
-    "lastAttemptAt": "2026-12-18T12:40:03.060Z"
-  },
-  {
-    "id": "trfail-art-32-it",
-    "articleId": "art-32",
-    "articleTitle": "Global Aviation Authorities Set Timeline for Sustainable Jet Fuel Blending",
-    "lang": "it",
-    "targetLang": "it",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-18T12:40:03.059Z",
-    "lastAttemptAt": "2026-12-18T12:40:03.059Z"
-  },
-  {
-    "id": "trfail-art-32-pt",
-    "articleId": "art-32",
-    "articleTitle": "Global Aviation Authorities Set Timeline for Sustainable Jet Fuel Blending",
-    "lang": "pt",
-    "targetLang": "pt",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-18T12:40:03.054Z",
-    "lastAttemptAt": "2026-12-18T12:40:03.054Z"
-  },
-  {
     "id": "trfail-art-32-fr",
     "articleId": "art-32",
     "articleTitle": "Global Aviation Authorities Set Timeline for Sustainable Jet Fuel Blending",
@@ -66,50 +22,6 @@
     "lastAttemptAt": "2026-12-18T12:40:03.048Z"
   },
   {
-    "id": "trfail-art-31-tr",
-    "articleId": "art-31",
-    "articleTitle": "Gulf Sovereign Funds Co-Invest in Desalination & Solar Storage Ventures",
-    "lang": "tr",
-    "targetLang": "tr",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-18T12:39:42.322Z",
-    "lastAttemptAt": "2026-12-18T12:39:42.322Z"
-  },
-  {
-    "id": "trfail-art-31-de",
-    "articleId": "art-31",
-    "articleTitle": "Gulf Sovereign Funds Co-Invest in Desalination & Solar Storage Ventures",
-    "lang": "de",
-    "targetLang": "de",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-18T12:39:42.320Z",
-    "lastAttemptAt": "2026-12-18T12:39:42.320Z"
-  },
-  {
-    "id": "trfail-art-31-it",
-    "articleId": "art-31",
-    "articleTitle": "Gulf Sovereign Funds Co-Invest in Desalination & Solar Storage Ventures",
-    "lang": "it",
-    "targetLang": "it",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-18T12:39:42.318Z",
-    "lastAttemptAt": "2026-12-18T12:39:42.318Z"
-  },
-  {
-    "id": "trfail-art-31-pt",
-    "articleId": "art-31",
-    "articleTitle": "Gulf Sovereign Funds Co-Invest in Desalination & Solar Storage Ventures",
-    "lang": "pt",
-    "targetLang": "pt",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-18T12:39:42.314Z",
-    "lastAttemptAt": "2026-12-18T12:39:42.314Z"
-  },
-  {
     "id": "trfail-art-31-fr",
     "articleId": "art-31",
     "articleTitle": "Gulf Sovereign Funds Co-Invest in Desalination & Solar Storage Ventures",
@@ -130,72 +42,6 @@
     "attempts": 1,
     "createdAt": "2026-12-18T12:39:42.308Z",
     "lastAttemptAt": "2026-12-18T12:39:42.308Z"
-  },
-  {
-    "id": "trfail-art-30-ko",
-    "articleId": "art-30",
-    "articleTitle": "European Grid Operators Expand North Sea Offshore Wind Interconnectors",
-    "lang": "ko",
-    "targetLang": "ko",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-18T12:39:23.536Z",
-    "lastAttemptAt": "2026-12-18T12:39:23.536Z"
-  },
-  {
-    "id": "trfail-art-30-tr",
-    "articleId": "art-30",
-    "articleTitle": "European Grid Operators Expand North Sea Offshore Wind Interconnectors",
-    "lang": "tr",
-    "targetLang": "tr",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-18T12:39:23.534Z",
-    "lastAttemptAt": "2026-12-18T12:39:23.534Z"
-  },
-  {
-    "id": "trfail-art-30-de",
-    "articleId": "art-30",
-    "articleTitle": "European Grid Operators Expand North Sea Offshore Wind Interconnectors",
-    "lang": "de",
-    "targetLang": "de",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-18T12:39:23.533Z",
-    "lastAttemptAt": "2026-12-18T12:39:23.533Z"
-  },
-  {
-    "id": "trfail-art-30-it",
-    "articleId": "art-30",
-    "articleTitle": "European Grid Operators Expand North Sea Offshore Wind Interconnectors",
-    "lang": "it",
-    "targetLang": "it",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-18T12:39:23.531Z",
-    "lastAttemptAt": "2026-12-18T12:39:23.531Z"
-  },
-  {
-    "id": "trfail-art-30-ja",
-    "articleId": "art-30",
-    "articleTitle": "European Grid Operators Expand North Sea Offshore Wind Interconnectors",
-    "lang": "ja",
-    "targetLang": "ja",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-18T12:39:23.528Z",
-    "lastAttemptAt": "2026-12-18T12:39:23.528Z"
-  },
-  {
-    "id": "trfail-art-30-pt",
-    "articleId": "art-30",
-    "articleTitle": "European Grid Operators Expand North Sea Offshore Wind Interconnectors",
-    "lang": "pt",
-    "targetLang": "pt",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-18T12:39:23.525Z",
-    "lastAttemptAt": "2026-12-18T12:39:23.525Z"
   },
   {
     "id": "trfail-art-30-fr",
@@ -242,50 +88,6 @@
     "lastAttemptAt": "2026-12-18T12:39:23.516Z"
   },
   {
-    "id": "trfail-art-29-tr",
-    "articleId": "art-29",
-    "articleTitle": "ASEAN & South Asian Trade Envoys Back Paperless Maritime Customs Corridor",
-    "lang": "tr",
-    "targetLang": "tr",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-18T12:39:05.143Z",
-    "lastAttemptAt": "2026-12-18T12:39:05.143Z"
-  },
-  {
-    "id": "trfail-art-29-de",
-    "articleId": "art-29",
-    "articleTitle": "ASEAN & South Asian Trade Envoys Back Paperless Maritime Customs Corridor",
-    "lang": "de",
-    "targetLang": "de",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-18T12:39:05.141Z",
-    "lastAttemptAt": "2026-12-18T12:39:05.141Z"
-  },
-  {
-    "id": "trfail-art-29-it",
-    "articleId": "art-29",
-    "articleTitle": "ASEAN & South Asian Trade Envoys Back Paperless Maritime Customs Corridor",
-    "lang": "it",
-    "targetLang": "it",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-18T12:39:05.140Z",
-    "lastAttemptAt": "2026-12-18T12:39:05.140Z"
-  },
-  {
-    "id": "trfail-art-29-pt",
-    "articleId": "art-29",
-    "articleTitle": "ASEAN & South Asian Trade Envoys Back Paperless Maritime Customs Corridor",
-    "lang": "pt",
-    "targetLang": "pt",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-18T12:39:05.135Z",
-    "lastAttemptAt": "2026-12-18T12:39:05.135Z"
-  },
-  {
     "id": "trfail-art-29-fr",
     "articleId": "art-29",
     "articleTitle": "ASEAN & South Asian Trade Envoys Back Paperless Maritime Customs Corridor",
@@ -306,50 +108,6 @@
     "attempts": 1,
     "createdAt": "2026-12-18T12:39:05.127Z",
     "lastAttemptAt": "2026-12-18T12:39:05.127Z"
-  },
-  {
-    "id": "trfail-art-28-tr",
-    "articleId": "art-28",
-    "articleTitle": "Pre-Budget Consultations Prioritize Vocational Training & Green Grid Capital",
-    "lang": "tr",
-    "targetLang": "tr",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-18T12:38:42.465Z",
-    "lastAttemptAt": "2026-12-18T12:38:42.465Z"
-  },
-  {
-    "id": "trfail-art-28-de",
-    "articleId": "art-28",
-    "articleTitle": "Pre-Budget Consultations Prioritize Vocational Training & Green Grid Capital",
-    "lang": "de",
-    "targetLang": "de",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-18T12:38:42.463Z",
-    "lastAttemptAt": "2026-12-18T12:38:42.463Z"
-  },
-  {
-    "id": "trfail-art-28-it",
-    "articleId": "art-28",
-    "articleTitle": "Pre-Budget Consultations Prioritize Vocational Training & Green Grid Capital",
-    "lang": "it",
-    "targetLang": "it",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-18T12:38:42.461Z",
-    "lastAttemptAt": "2026-12-18T12:38:42.461Z"
-  },
-  {
-    "id": "trfail-art-28-pt",
-    "articleId": "art-28",
-    "articleTitle": "Pre-Budget Consultations Prioritize Vocational Training & Green Grid Capital",
-    "lang": "pt",
-    "targetLang": "pt",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-18T12:38:42.456Z",
-    "lastAttemptAt": "2026-12-18T12:38:42.456Z"
   },
   {
     "id": "trfail-art-28-fr",
@@ -374,50 +132,6 @@
     "lastAttemptAt": "2026-12-18T12:38:42.450Z"
   },
   {
-    "id": "trfail-art-27-tr",
-    "articleId": "art-27",
-    "articleTitle": "Treasury Bond Yields Hold Steady Amid Strong Institutional Auction Demand",
-    "lang": "tr",
-    "targetLang": "tr",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-18T12:38:20.951Z",
-    "lastAttemptAt": "2026-12-18T12:38:20.951Z"
-  },
-  {
-    "id": "trfail-art-27-de",
-    "articleId": "art-27",
-    "articleTitle": "Treasury Bond Yields Hold Steady Amid Strong Institutional Auction Demand",
-    "lang": "de",
-    "targetLang": "de",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-18T12:38:20.949Z",
-    "lastAttemptAt": "2026-12-18T12:38:20.949Z"
-  },
-  {
-    "id": "trfail-art-27-it",
-    "articleId": "art-27",
-    "articleTitle": "Treasury Bond Yields Hold Steady Amid Strong Institutional Auction Demand",
-    "lang": "it",
-    "targetLang": "it",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-18T12:38:20.948Z",
-    "lastAttemptAt": "2026-12-18T12:38:20.948Z"
-  },
-  {
-    "id": "trfail-art-27-pt",
-    "articleId": "art-27",
-    "articleTitle": "Treasury Bond Yields Hold Steady Amid Strong Institutional Auction Demand",
-    "lang": "pt",
-    "targetLang": "pt",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-18T12:38:20.942Z",
-    "lastAttemptAt": "2026-12-18T12:38:20.942Z"
-  },
-  {
     "id": "trfail-art-27-fr",
     "articleId": "art-27",
     "articleTitle": "Treasury Bond Yields Hold Steady Amid Strong Institutional Auction Demand",
@@ -440,50 +154,6 @@
     "lastAttemptAt": "2026-12-18T12:38:20.935Z"
   },
   {
-    "id": "trfail-art-26-tr",
-    "articleId": "art-26",
-    "articleTitle": "National Inflation Outlook Eases as Winter Supply Chains Stabilize",
-    "lang": "tr",
-    "targetLang": "tr",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-18T12:37:56.875Z",
-    "lastAttemptAt": "2026-12-18T12:37:56.875Z"
-  },
-  {
-    "id": "trfail-art-26-de",
-    "articleId": "art-26",
-    "articleTitle": "National Inflation Outlook Eases as Winter Supply Chains Stabilize",
-    "lang": "de",
-    "targetLang": "de",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-18T12:37:56.873Z",
-    "lastAttemptAt": "2026-12-18T12:37:56.873Z"
-  },
-  {
-    "id": "trfail-art-26-it",
-    "articleId": "art-26",
-    "articleTitle": "National Inflation Outlook Eases as Winter Supply Chains Stabilize",
-    "lang": "it",
-    "targetLang": "it",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-18T12:37:56.871Z",
-    "lastAttemptAt": "2026-12-18T12:37:56.871Z"
-  },
-  {
-    "id": "trfail-art-26-pt",
-    "articleId": "art-26",
-    "articleTitle": "National Inflation Outlook Eases as Winter Supply Chains Stabilize",
-    "lang": "pt",
-    "targetLang": "pt",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-18T12:37:56.866Z",
-    "lastAttemptAt": "2026-12-18T12:37:56.866Z"
-  },
-  {
     "id": "trfail-art-26-fr",
     "articleId": "art-26",
     "articleTitle": "National Inflation Outlook Eases as Winter Supply Chains Stabilize",
@@ -504,61 +174,6 @@
     "attempts": 1,
     "createdAt": "2026-12-18T12:37:56.860Z",
     "lastAttemptAt": "2026-12-18T12:37:56.860Z"
-  },
-  {
-    "id": "trfail-art-10-tr",
-    "articleId": "art-10",
-    "articleTitle": "Coastal Embankment Mega-Project Approved to Shield Vulnerable Islands",
-    "lang": "tr",
-    "targetLang": "tr",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-18T12:37:08.895Z",
-    "lastAttemptAt": "2026-12-18T12:37:08.895Z"
-  },
-  {
-    "id": "trfail-art-10-de",
-    "articleId": "art-10",
-    "articleTitle": "Coastal Embankment Mega-Project Approved to Shield Vulnerable Islands",
-    "lang": "de",
-    "targetLang": "de",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-18T12:37:08.893Z",
-    "lastAttemptAt": "2026-12-18T12:37:08.893Z"
-  },
-  {
-    "id": "trfail-art-10-it",
-    "articleId": "art-10",
-    "articleTitle": "Coastal Embankment Mega-Project Approved to Shield Vulnerable Islands",
-    "lang": "it",
-    "targetLang": "it",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-18T12:37:08.892Z",
-    "lastAttemptAt": "2026-12-18T12:37:08.892Z"
-  },
-  {
-    "id": "trfail-art-10-ur",
-    "articleId": "art-10",
-    "articleTitle": "Coastal Embankment Mega-Project Approved to Shield Vulnerable Islands",
-    "lang": "ur",
-    "targetLang": "ur",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-18T12:37:08.889Z",
-    "lastAttemptAt": "2026-12-18T12:37:08.889Z"
-  },
-  {
-    "id": "trfail-art-10-pt",
-    "articleId": "art-10",
-    "articleTitle": "Coastal Embankment Mega-Project Approved to Shield Vulnerable Islands",
-    "lang": "pt",
-    "targetLang": "pt",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-18T12:37:08.884Z",
-    "lastAttemptAt": "2026-12-18T12:37:08.884Z"
   },
   {
     "id": "trfail-art-10-ar",
@@ -594,50 +209,6 @@
     "lastAttemptAt": "2026-12-18T12:37:08.878Z"
   },
   {
-    "id": "trfail-art-25-tr",
-    "articleId": "art-25",
-    "articleTitle": "Civic Dialogue Highlights Youth Manifesto Commitments Across Party Platforms",
-    "lang": "tr",
-    "targetLang": "tr",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 2,
-    "createdAt": "2026-12-16T15:26:56.650Z",
-    "lastAttemptAt": "2026-12-16T15:26:56.650Z"
-  },
-  {
-    "id": "trfail-art-25-de",
-    "articleId": "art-25",
-    "articleTitle": "Civic Dialogue Highlights Youth Manifesto Commitments Across Party Platforms",
-    "lang": "de",
-    "targetLang": "de",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 2,
-    "createdAt": "2026-12-16T15:26:56.648Z",
-    "lastAttemptAt": "2026-12-16T15:26:56.648Z"
-  },
-  {
-    "id": "trfail-art-25-it",
-    "articleId": "art-25",
-    "articleTitle": "Civic Dialogue Highlights Youth Manifesto Commitments Across Party Platforms",
-    "lang": "it",
-    "targetLang": "it",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 2,
-    "createdAt": "2026-12-16T15:26:56.646Z",
-    "lastAttemptAt": "2026-12-16T15:26:56.646Z"
-  },
-  {
-    "id": "trfail-art-25-pt",
-    "articleId": "art-25",
-    "articleTitle": "Civic Dialogue Highlights Youth Manifesto Commitments Across Party Platforms",
-    "lang": "pt",
-    "targetLang": "pt",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 2,
-    "createdAt": "2026-12-16T15:26:56.640Z",
-    "lastAttemptAt": "2026-12-16T15:26:56.640Z"
-  },
-  {
     "id": "trfail-art-25-fr",
     "articleId": "art-25",
     "articleTitle": "Civic Dialogue Highlights Youth Manifesto Commitments Across Party Platforms",
@@ -658,50 +229,6 @@
     "attempts": 2,
     "createdAt": "2026-12-16T15:26:56.633Z",
     "lastAttemptAt": "2026-12-16T15:26:56.633Z"
-  },
-  {
-    "id": "trfail-art-22-tr",
-    "articleId": "art-22",
-    "articleTitle": "Election Commission Finalizes Open-Source Voter Roll Verification Tool",
-    "lang": "tr",
-    "targetLang": "tr",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 2,
-    "createdAt": "2026-12-16T15:26:35.347Z",
-    "lastAttemptAt": "2026-12-16T15:26:35.347Z"
-  },
-  {
-    "id": "trfail-art-22-de",
-    "articleId": "art-22",
-    "articleTitle": "Election Commission Finalizes Open-Source Voter Roll Verification Tool",
-    "lang": "de",
-    "targetLang": "de",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 2,
-    "createdAt": "2026-12-16T15:26:35.345Z",
-    "lastAttemptAt": "2026-12-16T15:26:35.345Z"
-  },
-  {
-    "id": "trfail-art-22-it",
-    "articleId": "art-22",
-    "articleTitle": "Election Commission Finalizes Open-Source Voter Roll Verification Tool",
-    "lang": "it",
-    "targetLang": "it",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 2,
-    "createdAt": "2026-12-16T15:26:35.344Z",
-    "lastAttemptAt": "2026-12-16T15:26:35.344Z"
-  },
-  {
-    "id": "trfail-art-22-pt",
-    "articleId": "art-22",
-    "articleTitle": "Election Commission Finalizes Open-Source Voter Roll Verification Tool",
-    "lang": "pt",
-    "targetLang": "pt",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 2,
-    "createdAt": "2026-12-16T15:26:35.342Z",
-    "lastAttemptAt": "2026-12-16T15:26:35.342Z"
   },
   {
     "id": "trfail-art-22-fr",
@@ -726,50 +253,6 @@
     "lastAttemptAt": "2026-12-16T15:26:35.336Z"
   },
   {
-    "id": "trfail-art-16-tr",
-    "articleId": "art-16",
-    "articleTitle": "Video Briefing: Inside the Bay Maritime Logistics & Automated Freight Corridor",
-    "lang": "tr",
-    "targetLang": "tr",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 2,
-    "createdAt": "2026-12-16T15:26:11.782Z",
-    "lastAttemptAt": "2026-12-16T15:26:11.782Z"
-  },
-  {
-    "id": "trfail-art-16-de",
-    "articleId": "art-16",
-    "articleTitle": "Video Briefing: Inside the Bay Maritime Logistics & Automated Freight Corridor",
-    "lang": "de",
-    "targetLang": "de",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 2,
-    "createdAt": "2026-12-16T15:26:11.781Z",
-    "lastAttemptAt": "2026-12-16T15:26:11.781Z"
-  },
-  {
-    "id": "trfail-art-16-it",
-    "articleId": "art-16",
-    "articleTitle": "Video Briefing: Inside the Bay Maritime Logistics & Automated Freight Corridor",
-    "lang": "it",
-    "targetLang": "it",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 2,
-    "createdAt": "2026-12-16T15:26:11.779Z",
-    "lastAttemptAt": "2026-12-16T15:26:11.779Z"
-  },
-  {
-    "id": "trfail-art-16-pt",
-    "articleId": "art-16",
-    "articleTitle": "Video Briefing: Inside the Bay Maritime Logistics & Automated Freight Corridor",
-    "lang": "pt",
-    "targetLang": "pt",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 2,
-    "createdAt": "2026-12-16T15:26:11.777Z",
-    "lastAttemptAt": "2026-12-16T15:26:11.777Z"
-  },
-  {
     "id": "trfail-art-16-fr",
     "articleId": "art-16",
     "articleTitle": "Video Briefing: Inside the Bay Maritime Logistics & Automated Freight Corridor",
@@ -790,50 +273,6 @@
     "attempts": 2,
     "createdAt": "2026-12-16T15:26:11.773Z",
     "lastAttemptAt": "2026-12-16T15:26:11.773Z"
-  },
-  {
-    "id": "trfail-art-24-tr",
-    "articleId": "art-24",
-    "articleTitle": "Foreign Affairs Panel Evaluates Regional Energy & Transit Agreements",
-    "lang": "tr",
-    "targetLang": "tr",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:25:24.847Z",
-    "lastAttemptAt": "2026-12-16T15:25:24.847Z"
-  },
-  {
-    "id": "trfail-art-24-de",
-    "articleId": "art-24",
-    "articleTitle": "Foreign Affairs Panel Evaluates Regional Energy & Transit Agreements",
-    "lang": "de",
-    "targetLang": "de",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:25:24.845Z",
-    "lastAttemptAt": "2026-12-16T15:25:24.845Z"
-  },
-  {
-    "id": "trfail-art-24-it",
-    "articleId": "art-24",
-    "articleTitle": "Foreign Affairs Panel Evaluates Regional Energy & Transit Agreements",
-    "lang": "it",
-    "targetLang": "it",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:25:24.843Z",
-    "lastAttemptAt": "2026-12-16T15:25:24.843Z"
-  },
-  {
-    "id": "trfail-art-24-pt",
-    "articleId": "art-24",
-    "articleTitle": "Foreign Affairs Panel Evaluates Regional Energy & Transit Agreements",
-    "lang": "pt",
-    "targetLang": "pt",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:25:24.838Z",
-    "lastAttemptAt": "2026-12-16T15:25:24.838Z"
   },
   {
     "id": "trfail-art-24-fr",
@@ -858,50 +297,6 @@
     "lastAttemptAt": "2026-12-16T15:25:24.832Z"
   },
   {
-    "id": "trfail-art-23-tr",
-    "articleId": "art-23",
-    "articleTitle": "Bipartisan Committee Reviews Municipal Decentralization Blueprint",
-    "lang": "tr",
-    "targetLang": "tr",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:25:02.014Z",
-    "lastAttemptAt": "2026-12-16T15:25:02.014Z"
-  },
-  {
-    "id": "trfail-art-23-de",
-    "articleId": "art-23",
-    "articleTitle": "Bipartisan Committee Reviews Municipal Decentralization Blueprint",
-    "lang": "de",
-    "targetLang": "de",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:25:02.012Z",
-    "lastAttemptAt": "2026-12-16T15:25:02.012Z"
-  },
-  {
-    "id": "trfail-art-23-it",
-    "articleId": "art-23",
-    "articleTitle": "Bipartisan Committee Reviews Municipal Decentralization Blueprint",
-    "lang": "it",
-    "targetLang": "it",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:25:02.011Z",
-    "lastAttemptAt": "2026-12-16T15:25:02.011Z"
-  },
-  {
-    "id": "trfail-art-23-pt",
-    "articleId": "art-23",
-    "articleTitle": "Bipartisan Committee Reviews Municipal Decentralization Blueprint",
-    "lang": "pt",
-    "targetLang": "pt",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:25:02.006Z",
-    "lastAttemptAt": "2026-12-16T15:25:02.006Z"
-  },
-  {
     "id": "trfail-art-23-fr",
     "articleId": "art-23",
     "articleTitle": "Bipartisan Committee Reviews Municipal Decentralization Blueprint",
@@ -922,50 +317,6 @@
     "attempts": 1,
     "createdAt": "2026-12-16T15:25:02.000Z",
     "lastAttemptAt": "2026-12-16T15:25:02.000Z"
-  },
-  {
-    "id": "trfail-art-20-tr",
-    "articleId": "art-20",
-    "articleTitle": "Khulna Fisheries Modernization Lifts Frozen Seafood Export Volume",
-    "lang": "tr",
-    "targetLang": "tr",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:23:45.111Z",
-    "lastAttemptAt": "2026-12-16T15:23:45.111Z"
-  },
-  {
-    "id": "trfail-art-20-de",
-    "articleId": "art-20",
-    "articleTitle": "Khulna Fisheries Modernization Lifts Frozen Seafood Export Volume",
-    "lang": "de",
-    "targetLang": "de",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:23:45.109Z",
-    "lastAttemptAt": "2026-12-16T15:23:45.109Z"
-  },
-  {
-    "id": "trfail-art-20-it",
-    "articleId": "art-20",
-    "articleTitle": "Khulna Fisheries Modernization Lifts Frozen Seafood Export Volume",
-    "lang": "it",
-    "targetLang": "it",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:23:45.107Z",
-    "lastAttemptAt": "2026-12-16T15:23:45.107Z"
-  },
-  {
-    "id": "trfail-art-20-pt",
-    "articleId": "art-20",
-    "articleTitle": "Khulna Fisheries Modernization Lifts Frozen Seafood Export Volume",
-    "lang": "pt",
-    "targetLang": "pt",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:23:45.102Z",
-    "lastAttemptAt": "2026-12-16T15:23:45.102Z"
   },
   {
     "id": "trfail-art-20-fr",
@@ -990,50 +341,6 @@
     "lastAttemptAt": "2026-12-16T15:23:45.096Z"
   },
   {
-    "id": "trfail-art-13-tr",
-    "articleId": "art-13",
-    "articleTitle": "Mental Wellness and the Quiet Case for Intentional Digital Boundaries",
-    "lang": "tr",
-    "targetLang": "tr",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:21:09.903Z",
-    "lastAttemptAt": "2026-12-16T15:21:09.903Z"
-  },
-  {
-    "id": "trfail-art-13-de",
-    "articleId": "art-13",
-    "articleTitle": "Mental Wellness and the Quiet Case for Intentional Digital Boundaries",
-    "lang": "de",
-    "targetLang": "de",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:21:09.901Z",
-    "lastAttemptAt": "2026-12-16T15:21:09.901Z"
-  },
-  {
-    "id": "trfail-art-13-it",
-    "articleId": "art-13",
-    "articleTitle": "Mental Wellness and the Quiet Case for Intentional Digital Boundaries",
-    "lang": "it",
-    "targetLang": "it",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:21:09.900Z",
-    "lastAttemptAt": "2026-12-16T15:21:09.900Z"
-  },
-  {
-    "id": "trfail-art-13-pt",
-    "articleId": "art-13",
-    "articleTitle": "Mental Wellness and the Quiet Case for Intentional Digital Boundaries",
-    "lang": "pt",
-    "targetLang": "pt",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:21:09.894Z",
-    "lastAttemptAt": "2026-12-16T15:21:09.894Z"
-  },
-  {
     "id": "trfail-art-13-fr",
     "articleId": "art-13",
     "articleTitle": "Mental Wellness and the Quiet Case for Intentional Digital Boundaries",
@@ -1056,50 +363,6 @@
     "lastAttemptAt": "2026-12-16T15:21:09.888Z"
   },
   {
-    "id": "trfail-art-11-tr",
-    "articleId": "art-11",
-    "articleTitle": "Students Shine With Record Gold Tally at International Science Olympiad",
-    "lang": "tr",
-    "targetLang": "tr",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:15:26.567Z",
-    "lastAttemptAt": "2026-12-16T15:15:26.567Z"
-  },
-  {
-    "id": "trfail-art-11-de",
-    "articleId": "art-11",
-    "articleTitle": "Students Shine With Record Gold Tally at International Science Olympiad",
-    "lang": "de",
-    "targetLang": "de",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:15:26.565Z",
-    "lastAttemptAt": "2026-12-16T15:15:26.565Z"
-  },
-  {
-    "id": "trfail-art-11-it",
-    "articleId": "art-11",
-    "articleTitle": "Students Shine With Record Gold Tally at International Science Olympiad",
-    "lang": "it",
-    "targetLang": "it",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:15:26.562Z",
-    "lastAttemptAt": "2026-12-16T15:15:26.562Z"
-  },
-  {
-    "id": "trfail-art-11-pt",
-    "articleId": "art-11",
-    "articleTitle": "Students Shine With Record Gold Tally at International Science Olympiad",
-    "lang": "pt",
-    "targetLang": "pt",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:15:26.555Z",
-    "lastAttemptAt": "2026-12-16T15:15:26.555Z"
-  },
-  {
     "id": "trfail-art-11-fr",
     "articleId": "art-11",
     "articleTitle": "Students Shine With Record Gold Tally at International Science Olympiad",
@@ -1120,105 +383,6 @@
     "attempts": 1,
     "createdAt": "2026-12-16T15:15:26.546Z",
     "lastAttemptAt": "2026-12-16T15:15:26.546Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433770465-512-ko",
-    "articleId": "art-auto-1797433770465-512",
-    "articleTitle": "Comporta Dispatch: Developing Report from Observador",
-    "lang": "ko",
-    "targetLang": "ko",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:31.231Z",
-    "lastAttemptAt": "2026-12-16T15:09:31.231Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433770465-512-tr",
-    "articleId": "art-auto-1797433770465-512",
-    "articleTitle": "Comporta Dispatch: Developing Report from Observador",
-    "lang": "tr",
-    "targetLang": "tr",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:31.229Z",
-    "lastAttemptAt": "2026-12-16T15:09:31.229Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433770465-512-de",
-    "articleId": "art-auto-1797433770465-512",
-    "articleTitle": "Comporta Dispatch: Developing Report from Observador",
-    "lang": "de",
-    "targetLang": "de",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:31.228Z",
-    "lastAttemptAt": "2026-12-16T15:09:31.228Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433770465-512-it",
-    "articleId": "art-auto-1797433770465-512",
-    "articleTitle": "Comporta Dispatch: Developing Report from Observador",
-    "lang": "it",
-    "targetLang": "it",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:31.226Z",
-    "lastAttemptAt": "2026-12-16T15:09:31.226Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433770465-512-ur",
-    "articleId": "art-auto-1797433770465-512",
-    "articleTitle": "Comporta Dispatch: Developing Report from Observador",
-    "lang": "ur",
-    "targetLang": "ur",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:31.225Z",
-    "lastAttemptAt": "2026-12-16T15:09:31.225Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433770465-512-ja",
-    "articleId": "art-auto-1797433770465-512",
-    "articleTitle": "Comporta Dispatch: Developing Report from Observador",
-    "lang": "ja",
-    "targetLang": "ja",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:31.223Z",
-    "lastAttemptAt": "2026-12-16T15:09:31.223Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433770465-512-ru",
-    "articleId": "art-auto-1797433770465-512",
-    "articleTitle": "Comporta Dispatch: Developing Report from Observador",
-    "lang": "ru",
-    "targetLang": "ru",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:31.222Z",
-    "lastAttemptAt": "2026-12-16T15:09:31.222Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433770465-512-pt",
-    "articleId": "art-auto-1797433770465-512",
-    "articleTitle": "Comporta Dispatch: Developing Report from Observador",
-    "lang": "pt",
-    "targetLang": "pt",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:31.220Z",
-    "lastAttemptAt": "2026-12-16T15:09:31.220Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433770465-512-zh",
-    "articleId": "art-auto-1797433770465-512",
-    "articleTitle": "Comporta Dispatch: Developing Report from Observador",
-    "lang": "zh",
-    "targetLang": "zh",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:31.219Z",
-    "lastAttemptAt": "2026-12-16T15:09:31.219Z"
   },
   {
     "id": "trfail-art-auto-1797433770465-512-ar",
@@ -1276,105 +440,6 @@
     "lastAttemptAt": "2026-12-16T15:09:31.211Z"
   },
   {
-    "id": "trfail-art-auto-1797433766886-416-ko",
-    "articleId": "art-auto-1797433766886-416",
-    "articleTitle": "Beja Dispatch: Developing Report from Observador",
-    "lang": "ko",
-    "targetLang": "ko",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:30.369Z",
-    "lastAttemptAt": "2026-12-16T15:09:30.369Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433766886-416-tr",
-    "articleId": "art-auto-1797433766886-416",
-    "articleTitle": "Beja Dispatch: Developing Report from Observador",
-    "lang": "tr",
-    "targetLang": "tr",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:30.367Z",
-    "lastAttemptAt": "2026-12-16T15:09:30.367Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433766886-416-de",
-    "articleId": "art-auto-1797433766886-416",
-    "articleTitle": "Beja Dispatch: Developing Report from Observador",
-    "lang": "de",
-    "targetLang": "de",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:30.366Z",
-    "lastAttemptAt": "2026-12-16T15:09:30.366Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433766886-416-it",
-    "articleId": "art-auto-1797433766886-416",
-    "articleTitle": "Beja Dispatch: Developing Report from Observador",
-    "lang": "it",
-    "targetLang": "it",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:30.364Z",
-    "lastAttemptAt": "2026-12-16T15:09:30.364Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433766886-416-ur",
-    "articleId": "art-auto-1797433766886-416",
-    "articleTitle": "Beja Dispatch: Developing Report from Observador",
-    "lang": "ur",
-    "targetLang": "ur",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:30.363Z",
-    "lastAttemptAt": "2026-12-16T15:09:30.363Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433766886-416-ja",
-    "articleId": "art-auto-1797433766886-416",
-    "articleTitle": "Beja Dispatch: Developing Report from Observador",
-    "lang": "ja",
-    "targetLang": "ja",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:30.362Z",
-    "lastAttemptAt": "2026-12-16T15:09:30.362Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433766886-416-ru",
-    "articleId": "art-auto-1797433766886-416",
-    "articleTitle": "Beja Dispatch: Developing Report from Observador",
-    "lang": "ru",
-    "targetLang": "ru",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:30.360Z",
-    "lastAttemptAt": "2026-12-16T15:09:30.360Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433766886-416-pt",
-    "articleId": "art-auto-1797433766886-416",
-    "articleTitle": "Beja Dispatch: Developing Report from Observador",
-    "lang": "pt",
-    "targetLang": "pt",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:30.359Z",
-    "lastAttemptAt": "2026-12-16T15:09:30.359Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433766886-416-zh",
-    "articleId": "art-auto-1797433766886-416",
-    "articleTitle": "Beja Dispatch: Developing Report from Observador",
-    "lang": "zh",
-    "targetLang": "zh",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:30.357Z",
-    "lastAttemptAt": "2026-12-16T15:09:30.357Z"
-  },
-  {
     "id": "trfail-art-auto-1797433766886-416-ar",
     "articleId": "art-auto-1797433766886-416",
     "articleTitle": "Beja Dispatch: Developing Report from Observador",
@@ -1428,105 +493,6 @@
     "attempts": 1,
     "createdAt": "2026-12-16T15:09:30.348Z",
     "lastAttemptAt": "2026-12-16T15:09:30.348Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433759136-267-ko",
-    "articleId": "art-auto-1797433759136-267",
-    "articleTitle": "Sport Dispatch: Developing Report from Postimees",
-    "lang": "ko",
-    "targetLang": "ko",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:26.795Z",
-    "lastAttemptAt": "2026-12-16T15:09:26.795Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433759136-267-tr",
-    "articleId": "art-auto-1797433759136-267",
-    "articleTitle": "Sport Dispatch: Developing Report from Postimees",
-    "lang": "tr",
-    "targetLang": "tr",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:26.793Z",
-    "lastAttemptAt": "2026-12-16T15:09:26.793Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433759136-267-de",
-    "articleId": "art-auto-1797433759136-267",
-    "articleTitle": "Sport Dispatch: Developing Report from Postimees",
-    "lang": "de",
-    "targetLang": "de",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:26.792Z",
-    "lastAttemptAt": "2026-12-16T15:09:26.792Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433759136-267-it",
-    "articleId": "art-auto-1797433759136-267",
-    "articleTitle": "Sport Dispatch: Developing Report from Postimees",
-    "lang": "it",
-    "targetLang": "it",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:26.790Z",
-    "lastAttemptAt": "2026-12-16T15:09:26.790Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433759136-267-ur",
-    "articleId": "art-auto-1797433759136-267",
-    "articleTitle": "Sport Dispatch: Developing Report from Postimees",
-    "lang": "ur",
-    "targetLang": "ur",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:26.789Z",
-    "lastAttemptAt": "2026-12-16T15:09:26.789Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433759136-267-ja",
-    "articleId": "art-auto-1797433759136-267",
-    "articleTitle": "Sport Dispatch: Developing Report from Postimees",
-    "lang": "ja",
-    "targetLang": "ja",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:26.787Z",
-    "lastAttemptAt": "2026-12-16T15:09:26.787Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433759136-267-ru",
-    "articleId": "art-auto-1797433759136-267",
-    "articleTitle": "Sport Dispatch: Developing Report from Postimees",
-    "lang": "ru",
-    "targetLang": "ru",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:26.785Z",
-    "lastAttemptAt": "2026-12-16T15:09:26.785Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433759136-267-pt",
-    "articleId": "art-auto-1797433759136-267",
-    "articleTitle": "Sport Dispatch: Developing Report from Postimees",
-    "lang": "pt",
-    "targetLang": "pt",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:26.784Z",
-    "lastAttemptAt": "2026-12-16T15:09:26.784Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433759136-267-zh",
-    "articleId": "art-auto-1797433759136-267",
-    "articleTitle": "Sport Dispatch: Developing Report from Postimees",
-    "lang": "zh",
-    "targetLang": "zh",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:26.782Z",
-    "lastAttemptAt": "2026-12-16T15:09:26.782Z"
   },
   {
     "id": "trfail-art-auto-1797433759136-267-ar",
@@ -1584,105 +550,6 @@
     "lastAttemptAt": "2026-12-16T15:09:26.775Z"
   },
   {
-    "id": "trfail-art-auto-1797433752597-82-ko",
-    "articleId": "art-auto-1797433752597-82",
-    "articleTitle": "升降機 Dispatch: Developing Report from Ming Pao",
-    "lang": "ko",
-    "targetLang": "ko",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:19.089Z",
-    "lastAttemptAt": "2026-12-16T15:09:19.089Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433752597-82-tr",
-    "articleId": "art-auto-1797433752597-82",
-    "articleTitle": "升降機 Dispatch: Developing Report from Ming Pao",
-    "lang": "tr",
-    "targetLang": "tr",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:19.087Z",
-    "lastAttemptAt": "2026-12-16T15:09:19.087Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433752597-82-de",
-    "articleId": "art-auto-1797433752597-82",
-    "articleTitle": "升降機 Dispatch: Developing Report from Ming Pao",
-    "lang": "de",
-    "targetLang": "de",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:19.086Z",
-    "lastAttemptAt": "2026-12-16T15:09:19.086Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433752597-82-it",
-    "articleId": "art-auto-1797433752597-82",
-    "articleTitle": "升降機 Dispatch: Developing Report from Ming Pao",
-    "lang": "it",
-    "targetLang": "it",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:19.084Z",
-    "lastAttemptAt": "2026-12-16T15:09:19.084Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433752597-82-ur",
-    "articleId": "art-auto-1797433752597-82",
-    "articleTitle": "升降機 Dispatch: Developing Report from Ming Pao",
-    "lang": "ur",
-    "targetLang": "ur",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:19.083Z",
-    "lastAttemptAt": "2026-12-16T15:09:19.083Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433752597-82-ja",
-    "articleId": "art-auto-1797433752597-82",
-    "articleTitle": "升降機 Dispatch: Developing Report from Ming Pao",
-    "lang": "ja",
-    "targetLang": "ja",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:19.081Z",
-    "lastAttemptAt": "2026-12-16T15:09:19.081Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433752597-82-ru",
-    "articleId": "art-auto-1797433752597-82",
-    "articleTitle": "升降機 Dispatch: Developing Report from Ming Pao",
-    "lang": "ru",
-    "targetLang": "ru",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:19.080Z",
-    "lastAttemptAt": "2026-12-16T15:09:19.080Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433752597-82-pt",
-    "articleId": "art-auto-1797433752597-82",
-    "articleTitle": "升降機 Dispatch: Developing Report from Ming Pao",
-    "lang": "pt",
-    "targetLang": "pt",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:19.078Z",
-    "lastAttemptAt": "2026-12-16T15:09:19.078Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433752597-82-zh",
-    "articleId": "art-auto-1797433752597-82",
-    "articleTitle": "升降機 Dispatch: Developing Report from Ming Pao",
-    "lang": "zh",
-    "targetLang": "zh",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:19.077Z",
-    "lastAttemptAt": "2026-12-16T15:09:19.077Z"
-  },
-  {
     "id": "trfail-art-auto-1797433752597-82-ar",
     "articleId": "art-auto-1797433752597-82",
     "articleTitle": "升降機 Dispatch: Developing Report from Ming Pao",
@@ -1736,105 +603,6 @@
     "attempts": 1,
     "createdAt": "2026-12-16T15:09:19.068Z",
     "lastAttemptAt": "2026-12-16T15:09:19.068Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433747260-405-ko",
-    "articleId": "art-auto-1797433747260-405",
-    "articleTitle": "Euroopa profigolfi tuuri etapp jõuab taas Eestisse",
-    "lang": "ko",
-    "targetLang": "ko",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:12.525Z",
-    "lastAttemptAt": "2026-12-16T15:09:12.525Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433747260-405-tr",
-    "articleId": "art-auto-1797433747260-405",
-    "articleTitle": "Euroopa profigolfi tuuri etapp jõuab taas Eestisse",
-    "lang": "tr",
-    "targetLang": "tr",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:12.523Z",
-    "lastAttemptAt": "2026-12-16T15:09:12.523Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433747260-405-de",
-    "articleId": "art-auto-1797433747260-405",
-    "articleTitle": "Euroopa profigolfi tuuri etapp jõuab taas Eestisse",
-    "lang": "de",
-    "targetLang": "de",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:12.522Z",
-    "lastAttemptAt": "2026-12-16T15:09:12.522Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433747260-405-it",
-    "articleId": "art-auto-1797433747260-405",
-    "articleTitle": "Euroopa profigolfi tuuri etapp jõuab taas Eestisse",
-    "lang": "it",
-    "targetLang": "it",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:12.520Z",
-    "lastAttemptAt": "2026-12-16T15:09:12.520Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433747260-405-ur",
-    "articleId": "art-auto-1797433747260-405",
-    "articleTitle": "Euroopa profigolfi tuuri etapp jõuab taas Eestisse",
-    "lang": "ur",
-    "targetLang": "ur",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:12.518Z",
-    "lastAttemptAt": "2026-12-16T15:09:12.518Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433747260-405-ja",
-    "articleId": "art-auto-1797433747260-405",
-    "articleTitle": "Euroopa profigolfi tuuri etapp jõuab taas Eestisse",
-    "lang": "ja",
-    "targetLang": "ja",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:12.516Z",
-    "lastAttemptAt": "2026-12-16T15:09:12.516Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433747260-405-ru",
-    "articleId": "art-auto-1797433747260-405",
-    "articleTitle": "Euroopa profigolfi tuuri etapp jõuab taas Eestisse",
-    "lang": "ru",
-    "targetLang": "ru",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:12.514Z",
-    "lastAttemptAt": "2026-12-16T15:09:12.514Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433747260-405-pt",
-    "articleId": "art-auto-1797433747260-405",
-    "articleTitle": "Euroopa profigolfi tuuri etapp jõuab taas Eestisse",
-    "lang": "pt",
-    "targetLang": "pt",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:12.512Z",
-    "lastAttemptAt": "2026-12-16T15:09:12.512Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433747260-405-zh",
-    "articleId": "art-auto-1797433747260-405",
-    "articleTitle": "Euroopa profigolfi tuuri etapp jõuab taas Eestisse",
-    "lang": "zh",
-    "targetLang": "zh",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:12.510Z",
-    "lastAttemptAt": "2026-12-16T15:09:12.510Z"
   },
   {
     "id": "trfail-art-auto-1797433747260-405-ar",
@@ -1892,105 +660,6 @@
     "lastAttemptAt": "2026-12-16T15:09:12.501Z"
   },
   {
-    "id": "trfail-art-auto-1797433739956-879-ko",
-    "articleId": "art-auto-1797433739956-879",
-    "articleTitle": "Kultuur Dispatch: Developing Report from Postimees",
-    "lang": "ko",
-    "targetLang": "ko",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:07.207Z",
-    "lastAttemptAt": "2026-12-16T15:09:07.207Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433739956-879-tr",
-    "articleId": "art-auto-1797433739956-879",
-    "articleTitle": "Kultuur Dispatch: Developing Report from Postimees",
-    "lang": "tr",
-    "targetLang": "tr",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:07.205Z",
-    "lastAttemptAt": "2026-12-16T15:09:07.205Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433739956-879-de",
-    "articleId": "art-auto-1797433739956-879",
-    "articleTitle": "Kultuur Dispatch: Developing Report from Postimees",
-    "lang": "de",
-    "targetLang": "de",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:07.204Z",
-    "lastAttemptAt": "2026-12-16T15:09:07.204Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433739956-879-it",
-    "articleId": "art-auto-1797433739956-879",
-    "articleTitle": "Kultuur Dispatch: Developing Report from Postimees",
-    "lang": "it",
-    "targetLang": "it",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:07.202Z",
-    "lastAttemptAt": "2026-12-16T15:09:07.202Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433739956-879-ur",
-    "articleId": "art-auto-1797433739956-879",
-    "articleTitle": "Kultuur Dispatch: Developing Report from Postimees",
-    "lang": "ur",
-    "targetLang": "ur",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:07.200Z",
-    "lastAttemptAt": "2026-12-16T15:09:07.200Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433739956-879-ja",
-    "articleId": "art-auto-1797433739956-879",
-    "articleTitle": "Kultuur Dispatch: Developing Report from Postimees",
-    "lang": "ja",
-    "targetLang": "ja",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:07.198Z",
-    "lastAttemptAt": "2026-12-16T15:09:07.198Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433739956-879-ru",
-    "articleId": "art-auto-1797433739956-879",
-    "articleTitle": "Kultuur Dispatch: Developing Report from Postimees",
-    "lang": "ru",
-    "targetLang": "ru",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:07.196Z",
-    "lastAttemptAt": "2026-12-16T15:09:07.196Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433739956-879-pt",
-    "articleId": "art-auto-1797433739956-879",
-    "articleTitle": "Kultuur Dispatch: Developing Report from Postimees",
-    "lang": "pt",
-    "targetLang": "pt",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:07.195Z",
-    "lastAttemptAt": "2026-12-16T15:09:07.195Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433739956-879-zh",
-    "articleId": "art-auto-1797433739956-879",
-    "articleTitle": "Kultuur Dispatch: Developing Report from Postimees",
-    "lang": "zh",
-    "targetLang": "zh",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:09:07.193Z",
-    "lastAttemptAt": "2026-12-16T15:09:07.193Z"
-  },
-  {
     "id": "trfail-art-auto-1797433739956-879-ar",
     "articleId": "art-auto-1797433739956-879",
     "articleTitle": "Kultuur Dispatch: Developing Report from Postimees",
@@ -2044,105 +713,6 @@
     "attempts": 1,
     "createdAt": "2026-12-16T15:09:07.185Z",
     "lastAttemptAt": "2026-12-16T15:09:07.185Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433739739-364-ko",
-    "articleId": "art-auto-1797433739739-364",
-    "articleTitle": "Tratamento de resíduos. Bruxelas leva Portugal a Tribunal",
-    "lang": "ko",
-    "targetLang": "ko",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:08:59.850Z",
-    "lastAttemptAt": "2026-12-16T15:08:59.850Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433739739-364-tr",
-    "articleId": "art-auto-1797433739739-364",
-    "articleTitle": "Tratamento de resíduos. Bruxelas leva Portugal a Tribunal",
-    "lang": "tr",
-    "targetLang": "tr",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:08:59.848Z",
-    "lastAttemptAt": "2026-12-16T15:08:59.848Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433739739-364-de",
-    "articleId": "art-auto-1797433739739-364",
-    "articleTitle": "Tratamento de resíduos. Bruxelas leva Portugal a Tribunal",
-    "lang": "de",
-    "targetLang": "de",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:08:59.847Z",
-    "lastAttemptAt": "2026-12-16T15:08:59.847Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433739739-364-it",
-    "articleId": "art-auto-1797433739739-364",
-    "articleTitle": "Tratamento de resíduos. Bruxelas leva Portugal a Tribunal",
-    "lang": "it",
-    "targetLang": "it",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:08:59.845Z",
-    "lastAttemptAt": "2026-12-16T15:08:59.845Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433739739-364-ur",
-    "articleId": "art-auto-1797433739739-364",
-    "articleTitle": "Tratamento de resíduos. Bruxelas leva Portugal a Tribunal",
-    "lang": "ur",
-    "targetLang": "ur",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:08:59.843Z",
-    "lastAttemptAt": "2026-12-16T15:08:59.843Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433739739-364-ja",
-    "articleId": "art-auto-1797433739739-364",
-    "articleTitle": "Tratamento de resíduos. Bruxelas leva Portugal a Tribunal",
-    "lang": "ja",
-    "targetLang": "ja",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:08:59.842Z",
-    "lastAttemptAt": "2026-12-16T15:08:59.842Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433739739-364-ru",
-    "articleId": "art-auto-1797433739739-364",
-    "articleTitle": "Tratamento de resíduos. Bruxelas leva Portugal a Tribunal",
-    "lang": "ru",
-    "targetLang": "ru",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:08:59.841Z",
-    "lastAttemptAt": "2026-12-16T15:08:59.841Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433739739-364-pt",
-    "articleId": "art-auto-1797433739739-364",
-    "articleTitle": "Tratamento de resíduos. Bruxelas leva Portugal a Tribunal",
-    "lang": "pt",
-    "targetLang": "pt",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:08:59.839Z",
-    "lastAttemptAt": "2026-12-16T15:08:59.839Z"
-  },
-  {
-    "id": "trfail-art-auto-1797433739739-364-zh",
-    "articleId": "art-auto-1797433739739-364",
-    "articleTitle": "Tratamento de resíduos. Bruxelas leva Portugal a Tribunal",
-    "lang": "zh",
-    "targetLang": "zh",
-    "reason": "Incomplete translation after fallback sweep",
-    "attempts": 1,
-    "createdAt": "2026-12-16T15:08:59.837Z",
-    "lastAttemptAt": "2026-12-16T15:08:59.837Z"
   },
   {
     "id": "trfail-art-auto-1797433739739-364-ar",

@@ -112,7 +112,7 @@ export function EPaperPage() {
     setSelectedArticle(art);
     if (clipMode) {
       void generateFreshUniqueShortUrl(art.id, language).then((safeLink) => {
-        const clipText = `${settings.siteName} (${fmtDigits(editionDate)} · ${editionName}):\n${art.title}\n\n${art.excerpt}${safeLink ? `\n${safeLink}` : ''}`;
+        const clipText = `${settings.siteName} (${fmtDigits(editionDate)} · ${editionDisplayLabel}):\n${art.title}\n\n${art.excerpt}${safeLink ? `\n${safeLink}` : ''}`;
         navigator.clipboard?.writeText(clipText).catch(() => {});
         showToast(t.clipCopiedToast);
       });
@@ -155,12 +155,12 @@ export function EPaperPage() {
         {/* Top Metadata Hairline Row */}
         <div className="flex flex-wrap items-center justify-between gap-2 text-[10.5px] font-sans font-semibold text-stone-700 border-b border-stone-300 pb-1.5">
           <span>
-            {settings.epaperVolume || 'Vol. 27'} · {settings.epaperIssue || 'Issue 318'} · {editionDisplayLabel}
+            {fmtDigits(settings.epaperVolume || `${t.pageLabel} 1`)} · {fmtDigits(settings.epaperIssue || '')} · {editionDisplayLabel}
           </span>
           <span>{formattedIssueDate}</span>
           <span>
             {t.pageLabel} {fmtNum(page.pageNumber)} / {fmtNum(pages.length)} · {t.priceLabel}:{' '}
-            {settings.epaperPrice || '$2.50'}
+            {fmtDigits(settings.epaperPrice || '$2.50')}
           </span>
         </div>
 

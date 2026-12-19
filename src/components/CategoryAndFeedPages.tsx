@@ -327,7 +327,7 @@ export function LatestPage() {
 
       {totalPages > 1 && (
         <nav
-          aria-label="Latest pagination"
+          aria-label={t.latestDispatchesTitle}
           className="pt-4 border-t border-stone-200 dark:border-stone-800 flex flex-wrap items-center justify-center gap-1.5"
         >
           <button
@@ -335,7 +335,7 @@ export function LatestPage() {
             disabled={safePage <= 1}
             onClick={() => goToPage(safePage - 1)}
             className="p-2 rounded border border-stone-300 dark:border-stone-700 disabled:opacity-40 hover:border-[#D92027] text-stone-700 dark:text-stone-200 cursor-pointer"
-            aria-label="Previous page"
+            aria-label={`${t.pageLabel} ${fmtNum(Math.max(1, safePage - 1))}`}
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -360,7 +360,7 @@ export function LatestPage() {
             disabled={safePage >= totalPages}
             onClick={() => goToPage(safePage + 1)}
             className="p-2 rounded border border-stone-300 dark:border-stone-700 disabled:opacity-40 hover:border-[#D92027] text-stone-700 dark:text-stone-200 cursor-pointer"
-            aria-label="Next page"
+            aria-label={`${t.pageLabel} ${fmtNum(Math.min(totalPages, safePage + 1))}`}
           >
             <ChevronRight className="w-4 h-4" />
           </button>

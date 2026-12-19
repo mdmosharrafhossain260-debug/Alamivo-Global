@@ -378,7 +378,7 @@ export function PortalFooter({ onOpenAuth }: { onOpenAuth: () => void }) {
           </div>
         </div>
 
-        {/* Global Top 15 Languages Quick Switcher — Centered Across All Viewports */}
+        {/* Global Top 6 Languages Quick Switcher — Centered Across All Viewports */}
         <div className="flex flex-wrap items-center justify-center text-center gap-x-3 gap-y-1.5 text-sm pb-2.5 border-b border-stone-300/80 dark:border-stone-800">
           <span className="font-bold text-stone-900 dark:text-stone-200">{t.topLanguagesLabel}:</span>
           {languages.map((lang) => (
@@ -521,7 +521,7 @@ export function EntryAdsOverlay() {
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
                   <div className="absolute top-3 left-3 px-2 py-0.5 rounded bg-[#D92027] text-white text-[10px] font-bold uppercase tracking-wider">
-                    {t.sponsored} · Video
+                    {t.sponsored} · {t.videos}
                   </div>
                 </div>
               )}

@@ -366,22 +366,15 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
     bn: /[\u0980-\u09FF]/,
     hi: /[\u0900-\u097F]/,
     ar: /[\u0600-\u06FF]/,
-    ur: /[\u0600-\u06FF]/,
-    ru: /[\u0400-\u04FF]/,
-    zh: /[\u4E00-\u9FFF]/,
-    ja: /[\u3040-\u30FF\u4E00-\u9FFF]/,
-    ko: /[\uAC00-\uD7AF]/,
   };
   const CLIENT_SCRIPT_GLOBAL: Record<string, RegExp> = {
     bn: /[\u0980-\u09FF]/g,
     hi: /[\u0900-\u097F]/g,
     ar: /[\u0600-\u06FF]/g,
-    ur: /[\u0600-\u06FF]/g,
-    ru: /[\u0400-\u04FF]/g,
-    zh: /[\u4E00-\u9FFF]/g,
-    ja: /[\u3040-\u30FF\u4E00-\u9FFF]/g,
-    ko: /[\uAC00-\uD7AF]/g,
   };
+
+  const ENGLISH_ONLY_STOPWORDS_GLOBAL =
+    /\b(?:the|and|with|from|that|this|was|were|are|have|has|been|will|after|amid|against|between|their|they|would|could|should|into|over|under|through|before|about|while|where|when|which|says|said|because|during|without|within|however|according|officials|announced|reported|government|countries|market|million|billion)\b/gi;
 
   const isCleanDynamicTranslation = (lang: string, val: unknown, sourceText?: string): val is string => {
     if (typeof val !== 'string' || !val.trim()) return false;
@@ -392,9 +385,9 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
     // Reject untranslated identical copies for genuine English prose/headlines (allowing short proper names/brands)
     if (plainSrc) {
       const looksLikeEnglishProse =
-        plainSrc.length >= 28 ||
-        (plainSrc.split(/\s+/).length >= 4 &&
-          /\b(?:the|and|for|with|from|into|that|this|was|were|are|have|has|been|will|after|amid|over|under|against|between|says|said|faces|approves|warns)\b/i.test(
+        plainSrc.length >= 24 ||
+        (plainSrc.split(/\s+/).length >= 3 &&
+          /\b(?:the|and|for|with|from|into|that|this|was|were|are|have|has|been|will|after|amid|over|under|against|between|says|said|faces|approves|warns|launches|opens|cuts|rises|falls|wins|loses|kills|hits|urges|seeks|plans|reports|backs|blocks|signs|calls)\b/i.test(
             plainSrc
           ));
       if (
@@ -408,37 +401,56 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
     }
     // Reject fused cross-script word corruption like "উদ্বandোধনী"
     if (
-      /[\u0400-\u04FF\u0600-\u06FF\u0900-\u0DFF][a-z]{2,}[\u0400-\u04FF\u0600-\u06FF\u0900-\u0DFF]/.test(
+      /[\u0600-\u06FF\u0900-\u0DFF][a-z]{2,}[\u0600-\u06FF\u0900-\u0DFF]/.test(
         plain
       )
     ) {
       return false;
     }
-    // Reject untranslated lowercase English words fused directly to Indic/Arabic/Cyrillic words (e.g. "Mentorsরা")
+    // Reject untranslated lowercase English words fused directly to Indic/Arabic words (e.g. "Mentorsরা")
     if (
-      ['bn', 'hi', 'ar', 'ur', 'ru'].includes(lang) &&
-      /[a-z]{3,}[\u0400-\u04FF\u0600-\u06FF\u0900-\u0DFF]/.test(plain)
+      ['bn', 'hi', 'ar'].includes(lang) &&
+      /[a-z]{3,}[\u0600-\u06FF\u0900-\u0DFF]/.test(plain)
     ) {
       return false;
     }
-    if (['bn', 'hi', 'ar', 'zh', 'ru', 'ja', 'ur', 'ko'].includes(lang)) {
+    // Reject leaked untranslated English prose clauses in non-Latin targets (bn, hi, ar)
+    if (['bn', 'hi', 'ar'].includes(lang)) {
+      if (/(?:\b[a-z]{2,}\b\s+){3,}\b[a-z]{2,}\b/.test(plain)) {
+        return false;
+      }
+      if (
+        /\b(?:the|and|for|with|from|that|this|were|was|are|have|has|been|will|after|amid|into|over|under|against|between|says|said)\b\s+[a-zA-Z]{2,}\s+\b(?:the|and|of|to|in|for|with|from|on|at|by|is|are|was|were|that|this|a|an)\b/i.test(
+          plain
+        )
+      ) {
+        return false;
+      }
       const hasAsciiWords = !plainSrc || /[a-zA-Z]{3,}/.test(plainSrc);
       const isExemptBrand =
         Boolean(plainSrc) &&
-        /^(?:ALAMIVO(?:\s+News)?|Reuters|AP|AFP|BBC|CNN|AI|GDP|USA|UK|UN|EU|COVID-19)$/i.test(plainSrc);
+        /^(?:ALAMIVO(?:\s+News)?|Reuters|AP|AFP|BBC|CNN|AI|GDP|USA|UK|UN|EU|WHO|NATO|WTO|IMF|COVID-19)$/i.test(plainSrc);
       if (hasAsciiWords && !isExemptBrand) {
         const scriptRe = CLIENT_SCRIPT_REGEX[lang];
         if (scriptRe && !scriptRe.test(plain)) return false;
         if (!/[^\x00-\x7F]/.test(plain)) return false;
       }
       const scriptGlobal = CLIENT_SCRIPT_GLOBAL[lang];
-      const isCjk = lang === 'ja' || lang === 'zh' || lang === 'ko';
-      if (scriptGlobal && plain.length >= (isCjk ? 55 : 40)) {
+      if (scriptGlobal && plain.length >= 35) {
         const targetChars = (plain.match(scriptGlobal) || []).length;
         const latinChars = (plain.match(/[a-zA-Z]/g) || []).length;
-        if (targetChars === 0 || (latinChars > 50 && targetChars < latinChars * (isCjk ? 0.15 : 0.25))) {
+        if (targetChars === 0 || (latinChars > 40 && targetChars < latinChars * 0.35)) {
           return false;
         }
+      }
+    }
+    // Reject leaked English sentences inside Latin targets (es, fr)
+    if (lang === 'es' || lang === 'fr') {
+      const enStopHits = new Set(
+        (plain.match(ENGLISH_ONLY_STOPWORDS_GLOBAL) || []).map((w) => w.toLowerCase())
+      );
+      if (enStopHits.size >= 4) {
+        return false;
       }
     }
     return true;
@@ -448,7 +460,8 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
     try {
       localStorage.removeItem('alamivo_dyn_tr_v2');
       localStorage.removeItem('alamivo_dyn_tr_v3');
-      const raw = localStorage.getItem('alamivo_dyn_tr_v4');
+      localStorage.removeItem('alamivo_dyn_tr_v4');
+      const raw = localStorage.getItem('alamivo_dyn_tr_v5');
       if (raw) {
         const parsed = JSON.parse(raw) as Record<string, Record<string, string>>;
         if (parsed && typeof parsed === 'object') {
@@ -476,7 +489,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
     try {
       const serialized = JSON.stringify(dynamicTranslations);
       if (serialized.length < 3_500_000) {
-        localStorage.setItem('alamivo_dyn_tr_v4', serialized);
+        localStorage.setItem('alamivo_dyn_tr_v5', serialized);
       }
     } catch {
       // ignore quota errors
@@ -1300,6 +1313,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
         art.imageCaption;
       const rawCredit =
         dyn[`art:${art.id}:imagePhotographer`] ||
+        pickCloud('imagePhotographer', art.imagePhotographer) ||
         (art.imagePhotographer &&
           (creditDict[art.imagePhotographer] || personDict[art.imagePhotographer])) ||
         art.imagePhotographer;
@@ -1461,8 +1475,14 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
     const artDict = SEED_ARTICLE_TRANSLATIONS[language] || {};
     const dyn = dynamicTranslations[language] || {};
     return rawBreakingNews.map((b) => {
+      const linkedCloud =
+        b.articleId ? (cloudTranslations[b.articleId]?.[language] as Record<string, unknown> | undefined) : undefined;
+      const linkedCloudTitle =
+        typeof linkedCloud?.title === 'string' && isCleanDynamicTranslation(language, linkedCloud.title, b.title)
+          ? linkedCloud.title.trim()
+          : undefined;
       const linkedTitle = b.articleId
-        ? dyn[`art:${b.articleId}:title`] || artDict[b.articleId]?.title
+        ? dyn[`art:${b.articleId}:title`] || linkedCloudTitle || artDict[b.articleId]?.title
         : undefined;
       return {
         ...b,
@@ -1472,7 +1492,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
         ),
       };
     });
-  }, [rawBreakingNews, language, route, dynamicTranslations]);
+  }, [rawBreakingNews, language, route, dynamicTranslations, cloudTranslations]);
 
   const rawAdSlots = useMemo<AdSlot[]>(() => {
     const map = new Map<string, AdSlot>();
@@ -1612,7 +1632,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
     };
   }, [language, route]);
 
-  // Translate ALL non-seed and missing items reliably across all 15 languages via /api/translate
+  // Translate ALL non-seed and missing items reliably across all 6 languages via /api/translate
   // Priority Lane 1: headlines, excerpts, active article body, navigation categories, ads, sections, affiliates, alerts & names
   // Priority Lane 2: remaining full bodies, captions, credits, comments, and tags
   useEffect(() => {
@@ -1791,7 +1811,8 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
         if (
           a.imagePhotographer &&
           !creditDict[a.imagePhotographer] &&
-          !personDict[a.imagePhotographer]
+          !personDict[a.imagePhotographer] &&
+          !hasCloud('imagePhotographer', a.imagePhotographer)
         ) {
           enqueueInto(secondaryMap, `art:${a.id}:imagePhotographer`, a.imagePhotographer);
         }
@@ -2465,7 +2486,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
       if (precomputedTranslations && precomputedLangCount > 0) {
         await persistArticleTranslationBundle(clean.id, precomputedTranslations);
       }
-      if (publiclyLive && precomputedLangCount < 14) {
+      if (publiclyLive && precomputedLangCount < 5) {
         fetch('/api/news/translate-bundle', {
           method: 'POST',
           headers: authJsonHdrs,

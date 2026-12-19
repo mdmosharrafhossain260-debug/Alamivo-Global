@@ -16,18 +16,18 @@ export const TOP_LANGUAGES: LanguageMeta[] = [
     headerNoticeText: 'ALAMIVO Digital & Print Broadsheet: Explore Beyond the Unknown.',
   },
   {
-    code: 'zh',
-    shortCode: '中文',
-    englishName: 'Mandarin Chinese',
-    nativeName: '中文 (简体)',
-    locale: 'zh-CN',
+    code: 'bn',
+    shortCode: 'BN',
+    englishName: 'Bengali',
+    nativeName: 'বাংলা',
+    locale: 'bn-BD',
     dir: 'ltr',
-    brandName: '阿拉米沃',
-    tagline: '探索未知之境',
-    publisherName: '阿拉米沃传媒集团',
+    brandName: 'আলামিভো',
+    tagline: 'অজানার সীমানা পেরিয়ে অন্বেষণ',
+    publisherName: 'আলামিভো মিডিয়া গ্রুপ',
     siteDescription:
-      '阿拉米沃 — 独立全球与国家数字新闻平台。探索未知之境。深度调查、商业情报、国际事务、前沿科技与人文专栏。',
-    headerNoticeText: '阿拉米沃数字与印刷大报：探索未知之境。',
+      'আলামিভো — স্বাধীন বৈশ্বিক ও জাতীয় ডিজিটাল সাংবাদিকতা। অজানার সীমানা পেরিয়ে অন্বেষণ। অনুসন্ধানী প্রতিবেদন, অর্থনীতি, আন্তর্জাতিক, প্রযুক্তি ও সংস্কৃতি।',
+    headerNoticeText: 'আলামিভো ডিজিটাল ও প্রিন্ট সংস্করণ: অজানার সীমানা পেরিয়ে অন্বেষণ।',
   },
   {
     code: 'hi',
@@ -58,20 +58,6 @@ export const TOP_LANGUAGES: LanguageMeta[] = [
     headerNoticeText: 'Edición Digital e Impresa ALAMIVO: Explora más allá de lo desconocido.',
   },
   {
-    code: 'fr',
-    shortCode: 'FR',
-    englishName: 'French',
-    nativeName: 'Français',
-    locale: 'fr-FR',
-    dir: 'ltr',
-    brandName: 'ALAMIVO',
-    tagline: 'Explorez au-delà de l’inconnu',
-    publisherName: 'Groupe Média ALAMIVO',
-    siteDescription:
-      'ALAMIVO — Journalisme numérique indépendant mondial et national. Explorez au-delà de l’inconnu. Enquêtes, économie, affaires mondiales, technologie et culture.',
-    headerNoticeText: 'Édition Numérique & Grand Format ALAMIVO : Explorez au-delà de l’inconnu.',
-  },
-  {
     code: 'ar',
     shortCode: 'AR',
     englishName: 'Arabic',
@@ -86,130 +72,18 @@ export const TOP_LANGUAGES: LanguageMeta[] = [
     headerNoticeText: 'النسخة الرقمية والمطبوعة من ألاميفو: استكشف ما وراء المجهول.',
   },
   {
-    code: 'bn',
-    shortCode: 'BN',
-    englishName: 'Bengali',
-    nativeName: 'বাংলা',
-    locale: 'bn-BD',
-    dir: 'ltr',
-    brandName: 'আলামিভো',
-    tagline: 'অজানার সীমানা পেরিয়ে অন্বেষণ',
-    publisherName: 'আলামিভো মিডিয়া গ্রুপ',
-    siteDescription:
-      'আলামিভো — স্বাধীন বৈশ্বিক ও জাতীয় ডিজিটাল সাংবাদিকতা। অজানার সীমানা পেরিয়ে অন্বেষণ। অনুসন্ধানী প্রতিবেদন, অর্থনীতি, আন্তর্জাতিক, প্রযুক্তি ও সংস্কৃতি।',
-    headerNoticeText: 'আলামিভো ডিজিটাল ও প্রিন্ট সংস্করণ: অজানার সীমানা পেরিয়ে অন্বেষণ।',
-  },
-  {
-    code: 'pt',
-    shortCode: 'PT',
-    englishName: 'Portuguese',
-    nativeName: 'Português',
-    locale: 'pt-BR',
+    code: 'fr',
+    shortCode: 'FR',
+    englishName: 'French',
+    nativeName: 'Français',
+    locale: 'fr-FR',
     dir: 'ltr',
     brandName: 'ALAMIVO',
-    tagline: 'Explore além do desconhecido',
-    publisherName: 'Grupo de Mídia ALAMIVO',
+    tagline: 'Explorez au-delà de l’inconnu',
+    publisherName: 'Groupe Média ALAMIVO',
     siteDescription:
-      'ALAMIVO — Jornalismo digital independente global e nacional. Explore além do desconhecido. Reportagens investigativas, economia, mundo, tecnologia e cultura.',
-    headerNoticeText: 'Edição Digital e Impressa ALAMIVO: Explore além do desconhecido.',
-  },
-  {
-    code: 'ru',
-    shortCode: 'RU',
-    englishName: 'Russian',
-    nativeName: 'Русский',
-    locale: 'ru-RU',
-    dir: 'ltr',
-    brandName: 'АЛАМИВО',
-    tagline: 'Исследуйте за пределами неизведанного',
-    publisherName: 'Медиагруппа АЛАМИВО',
-    siteDescription:
-      'АЛАМИВО — Независимая глобальная и национальная цифровая журналистика. Исследуйте за пределами неизведанного. Расследования, экономика, мировая политика, технологии и культура.',
-    headerNoticeText: 'Цифровая и печатная газета АЛАМИВО: Исследуйте за пределами неизведанного.',
-  },
-  {
-    code: 'ja',
-    shortCode: 'JA',
-    englishName: 'Japanese',
-    nativeName: '日本語',
-    locale: 'ja-JP',
-    dir: 'ltr',
-    brandName: 'アラミヴォ',
-    tagline: '未知のその先へ',
-    publisherName: 'アラミヴォ・メディアグループ',
-    siteDescription:
-      'アラミヴォ — 独立系グローバル・国内デジタル報道機関。未知のその先へ。調査報道、経済インテリジェンス、国際情勢、テクノロジー、文化。',
-    headerNoticeText: 'アラミヴォ デジタル・ブロードシート版：未知のその先へ。',
-  },
-  {
-    code: 'ur',
-    shortCode: 'UR',
-    englishName: 'Urdu',
-    nativeName: 'اردو',
-    locale: 'ur-PK',
-    dir: 'rtl',
-    brandName: 'الامیو',
-    tagline: 'نامعلوم سے آگے کی جستجو',
-    publisherName: 'الامیو میڈیا گروپ',
-    siteDescription:
-      'الامیو — آزاد عالمی اور قومی ڈیجیٹل صحافت۔ نامعلوم سے آگے کی جستجو۔ تحقیقی رپورٹس، کاروبار، عالمی امور، ٹیکنالوجی اور ثقافت۔',
-    headerNoticeText: 'الامیو ڈیجیٹل اور پرنٹ ایڈیشن: نامعلوم سے آگے کی جستجو۔',
-  },
-  {
-    code: 'it',
-    shortCode: 'IT',
-    englishName: 'Italian',
-    nativeName: 'Italiano',
-    locale: 'it-IT',
-    dir: 'ltr',
-    brandName: 'ALAMIVO',
-    tagline: 'Esplora oltre l’ignoto',
-    publisherName: 'Gruppo Editoriale ALAMIVO',
-    siteDescription:
-      'ALAMIVO — Giornalismo digitale indipendente globale e nazionale. Esplora oltre l’ignoto. Inchieste approfondite, economia, affari mondiali, tecnologia e cultura.',
-    headerNoticeText: 'Edizione Digitale e Cartacea ALAMIVO: Esplora oltre l’ignoto.',
-  },
-  {
-    code: 'de',
-    shortCode: 'DE',
-    englishName: 'German',
-    nativeName: 'Deutsch',
-    locale: 'de-DE',
-    dir: 'ltr',
-    brandName: 'ALAMIVO',
-    tagline: 'Entdecke jenseits des Unbekannten',
-    publisherName: 'ALAMIVO Mediengruppe',
-    siteDescription:
-      'ALAMIVO — Unabhängiger globaler und nationaler Digitaljournalismus. Entdecke jenseits des Unbekannten. Recherchen, Wirtschaft, Weltgeschehen, Technologie und Kultur.',
-    headerNoticeText: 'ALAMIVO Digital- & Printausgabe: Entdecke jenseits des Unbekannten.',
-  },
-  {
-    code: 'tr',
-    shortCode: 'TR',
-    englishName: 'Turkish',
-    nativeName: 'Türkçe',
-    locale: 'tr-TR',
-    dir: 'ltr',
-    brandName: 'ALAMİVO',
-    tagline: 'Bilinmeyenin Ötesini Keşfet',
-    publisherName: 'ALAMİVO Medya Grubu',
-    siteDescription:
-      'ALAMİVO — Bağımsız küresel ve ulusal dijital gazetecilik. Bilinmeyenin Ötesini Keşfet. Araştırmacı gazetecilik, ekonomi, dünya gündemi, teknoloji ve kültür.',
-    headerNoticeText: 'ALAMİVO Dijital ve Basılı Edisyon: Bilinmeyenin Ötesini Keşfet.',
-  },
-  {
-    code: 'ko',
-    shortCode: 'KO',
-    englishName: 'Korean',
-    nativeName: '한국어',
-    locale: 'ko-KR',
-    dir: 'ltr',
-    brandName: '알라미보',
-    tagline: '미지의 너머를 탐험하다',
-    publisherName: '알라미보 미디어 그룹',
-    siteDescription:
-      '알라미보 — 독립적인 글로벌·국내 디지털 저널리즘. 미지의 너머를 탐험하다. 심층 탐사 보도, 경제 인텔리전스, 국제 정세, 기술 및 문화.',
-    headerNoticeText: '알라미보 디지털·지면 브로드시트: 미지의 너머를 탐험하다.',
+      'ALAMIVO — Journalisme numérique indépendant mondial et national. Explorez au-delà de l’inconnu. Enquêtes, économie, affaires mondiales, technologie et culture.',
+    headerNoticeText: 'Édition Numérique & Grand Format ALAMIVO : Explorez au-delà de l’inconnu.',
   },
 ];
 
@@ -315,14 +189,6 @@ const TIMEZONE_TO_LANG: Record<string, LanguageCode> = {
   'Asia/Dacca': 'bn',
   'Asia/Kolkata': 'hi',
   'Asia/Calcutta': 'hi',
-  'Asia/Tokyo': 'ja',
-  'Asia/Shanghai': 'zh',
-  'Asia/Chongqing': 'zh',
-  'Asia/Harbin': 'zh',
-  'Asia/Urumqi': 'zh',
-  'Asia/Hong_Kong': 'zh',
-  'Asia/Taipei': 'zh',
-  'Asia/Macau': 'zh',
   'Asia/Riyadh': 'ar',
   'Asia/Dubai': 'ar',
   'Asia/Qatar': 'ar',
@@ -342,22 +208,6 @@ const TIMEZONE_TO_LANG: Record<string, LanguageCode> = {
   'Africa/Algiers': 'ar',
   'Africa/Casablanca': 'ar',
   'Africa/Khartoum': 'ar',
-  'Europe/Moscow': 'ru',
-  'Europe/Kaliningrad': 'ru',
-  'Europe/Samara': 'ru',
-  'Europe/Volgograd': 'ru',
-  'Asia/Yekaterinburg': 'ru',
-  'Asia/Omsk': 'ru',
-  'Asia/Novosibirsk': 'ru',
-  'Asia/Krasnoyarsk': 'ru',
-  'Asia/Irkutsk': 'ru',
-  'Asia/Yakutsk': 'ru',
-  'Asia/Vladivostok': 'ru',
-  'Asia/Magadan': 'ru',
-  'Asia/Kamchatka': 'ru',
-  'Europe/Minsk': 'ru',
-  'Asia/Almaty': 'ru',
-  'Asia/Bishkek': 'ru',
   'Europe/Paris': 'fr',
   'Europe/Brussels': 'fr',
   'Europe/Luxembourg': 'fr',
@@ -389,31 +239,13 @@ const TIMEZONE_TO_LANG: Record<string, LanguageCode> = {
   'America/Costa_Rica': 'es',
   'America/Panama': 'es',
   'America/Asuncion': 'es',
-  'America/Sao_Paulo': 'pt',
-  'America/Fortaleza': 'pt',
-  'America/Recife': 'pt',
-  'America/Belem': 'pt',
-  'America/Manaus': 'pt',
-  'Europe/Lisbon': 'pt',
-  'Africa/Luanda': 'pt',
-  'Africa/Maputo': 'pt',
-  'Asia/Karachi': 'ur',
-  'Europe/Rome': 'it',
-  'Europe/Vatican': 'it',
-  'Europe/San_Marino': 'it',
-  'Europe/Berlin': 'de',
-  'Europe/Vienna': 'de',
-  'Europe/Zurich': 'de',
-  'Europe/Istanbul': 'tr',
-  'Asia/Istanbul': 'tr',
-  'Asia/Seoul': 'ko',
 };
 
 export function detectBrowserLocaleLanguage(): LanguageCode {
   if (typeof window === 'undefined') return 'en';
   try {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (tz && TIMEZONE_TO_LANG[tz]) {
+    if (tz && TIMEZONE_TO_LANG[tz] && LANGUAGE_MAP[TIMEZONE_TO_LANG[tz]]) {
       return TIMEZONE_TO_LANG[tz];
     }
     const langs = navigator.languages?.length ? navigator.languages : [navigator.language];
@@ -422,15 +254,6 @@ export function detectBrowserLocaleLanguage(): LanguageCode {
       const lower = raw.toLowerCase();
       if (lower.includes('-bd')) return 'bn';
       if (lower.includes('-in')) return 'hi';
-      if (lower.includes('-pk')) return 'ur';
-      if (lower.includes('-it') || lower.includes('-sm') || lower.includes('-va')) return 'it';
-      if (lower.includes('-de') || lower.includes('-at') || lower.includes('-ch')) return 'de';
-      if (lower.includes('-tr')) return 'tr';
-      if (lower.includes('-kr')) return 'ko';
-      if (lower.includes('-br') || lower.includes('-pt')) return 'pt';
-      if (lower.includes('-jp')) return 'ja';
-      if (lower.includes('-cn') || lower.includes('-tw') || lower.includes('-hk')) return 'zh';
-      if (lower.includes('-ru')) return 'ru';
       if (lower.includes('-fr')) return 'fr';
       if (lower.includes('-es') || lower.includes('-mx') || lower.includes('-ar')) return 'es';
       if (lower.includes('-sa') || lower.includes('-ae') || lower.includes('-eg')) return 'ar';
@@ -627,7 +450,7 @@ export interface UiStrings {
 const EN_UI: UiStrings = {
   globalTranslate: 'Translate',
   selectLanguage: 'Global Language Edition',
-  topLanguagesLabel: 'Top 15 World Languages',
+  topLanguagesLabel: 'Top 6 World Languages',
   epaper: 'E-Paper',
   newsletter: 'Newsletter',
   latest: 'Latest',
@@ -817,7 +640,7 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UiStrings> = {
   bn: {
     globalTranslate: 'ভাষা',
     selectLanguage: 'বৈশ্বিক ভাষা সংস্করণ',
-    topLanguagesLabel: 'বিশ্বের শীর্ষ ১৫টি ভাষা',
+    topLanguagesLabel: 'বিশ্বের শীর্ষ ৬টি ভাষা',
     epaper: 'ই-পেপার',
     newsletter: 'নিউজলেটার',
     latest: 'সর্বশেষ',
@@ -1004,7 +827,7 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UiStrings> = {
   hi: {
     globalTranslate: 'भाषा',
     selectLanguage: 'वैश्विक भाषा संस्करण',
-    topLanguagesLabel: 'विश्व की शीर्ष १५ भाषाएँ',
+    topLanguagesLabel: 'विश्व की शीर्ष ६ भाषाएँ',
     epaper: 'ई-पेपर',
     newsletter: 'न्यूज़लेटर',
     latest: 'ताज़ा',
@@ -1191,7 +1014,7 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UiStrings> = {
   es: {
     globalTranslate: 'Idioma',
     selectLanguage: 'Edición Global por Idioma',
-    topLanguagesLabel: '15 Idiomas Principales del Mundo',
+    topLanguagesLabel: '6 Idiomas Principales del Mundo',
     epaper: 'Edición Impresa',
     newsletter: 'Boletín',
     latest: 'Últimas',
@@ -1378,7 +1201,7 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UiStrings> = {
   fr: {
     globalTranslate: 'Langue',
     selectLanguage: 'Édition Linguistique Mondiale',
-    topLanguagesLabel: '15 Langues Principales du Monde',
+    topLanguagesLabel: '6 Langues Principales du Monde',
     epaper: 'Journal Numérique',
     newsletter: 'Infolettre',
     latest: 'À la Une',
@@ -1565,7 +1388,7 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UiStrings> = {
   ar: {
     globalTranslate: 'اللغة',
     selectLanguage: 'النسخة العالمية للغات',
-    topLanguagesLabel: 'أهم ١٥ لغة في العالم',
+    topLanguagesLabel: 'أهم ٦ لغات في العالم',
     epaper: 'النسخة الورقية',
     newsletter: 'النشرة البريدية',
     latest: 'الأحدث',
@@ -4280,8 +4103,16 @@ export function getStaticPageContent(
     },
   };
 
+  const privacyExtraByLang: Partial<Record<LanguageCode, string>> = {
+    hi: `Google AdSense और तृतीय-पक्ष कुकीज़: Google सहित विज्ञापन भागीदार प्रासंगिक विज्ञापन दिखाने के लिए कुकीज़ का उपयोग कर सकते हैं। आप https://adssettings.google.com पर व्यक्तिगत विज्ञापन बंद कर सकते हैं या ${ctx.contactEmail} पर संपर्क कर सकते हैं।`,
+    es: `Google AdSense y cookies de terceros: Los socios publicitarios, incluido Google, pueden usar cookies para mostrar anuncios relevantes. Puede desactivar los anuncios personalizados en https://adssettings.google.com o escribir a ${ctx.contactEmail}.`,
+    fr: `Google AdSense et cookies tiers : Les partenaires publicitaires, dont Google, peuvent utiliser des cookies pour diffuser des annonces pertinentes. Vous pouvez désactiver la publicité personnalisée sur https://adssettings.google.com ou écrire à ${ctx.contactEmail}.`,
+    ar: `Google AdSense وملفات تعريف الارتباط للجهات الخارجية: قد يستخدم شركاء الإعلان بما في ذلك Google ملفات تعريف الارتباط لعرض إعلانات مناسبة. يمكنك إيقاف الإعلانات المخصصة عبر https://adssettings.google.com أو التواصل معنا عبر ${ctx.contactEmail}.`,
+  };
   const localizedPrivacyExtra =
-    type === 'privacy'
+    type === 'privacy' && privacyExtraByLang[lang]
+      ? [privacyExtraByLang[lang]!]
+      : type === 'privacy'
       ? [
           `Google AdSense & Third-Party Cookies: Advertising partners including Google may use cookies to serve relevant ads. You can opt out of personalized ads via https://adssettings.google.com or contact ${ctx.contactEmail}.`,
         ]

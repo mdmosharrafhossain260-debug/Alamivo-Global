@@ -77,7 +77,7 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
   const [copiedAffId, setCopiedAffId] = useState<string | null>(null);
   const [weather, setWeather] = useState<{ tempC: number; city: string }>({
     tempC: 29,
-    city: 'Dhaka',
+    city: '',
   });
 
   const fx = FEATURE_LABELS[language] || FEATURE_LABELS.en;
@@ -288,7 +288,7 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
           : 'gap-0.5 sm:gap-1 pl-1.5 border-l border-stone-200 dark:border-stone-800'
       }`}
     >
-      {/* 1. Global Translate Dropdown (Top 15 World Languages) */}
+      {/* 1. Global Translate Dropdown (Top 6 World Languages) */}
       <div ref={refObj} className="relative">
         <button
           type="button"
@@ -544,9 +544,11 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
             <div className="shrink-0 flex items-center gap-1.5 whitespace-nowrap pl-3 border-l border-stone-200 dark:border-stone-800 text-stone-900 dark:text-stone-100 font-semibold">
               <CloudSun className="w-4 h-4 text-amber-500 shrink-0" aria-hidden="true" />
               <span className="tabular-nums">{fmtDigits(weather.tempC)}°C</span>
-              <span className="hidden sm:inline text-stone-500 dark:text-stone-400 font-normal">
-                ({weather.city})
-              </span>
+              {weather.city && (
+                <span className="hidden sm:inline text-stone-500 dark:text-stone-400 font-normal">
+                  ({weather.city})
+                </span>
+              )}
             </div>
           </div>
         </div>

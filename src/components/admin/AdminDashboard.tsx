@@ -1788,7 +1788,7 @@ export function AdminDashboard({
                       Global Portal News Scanner (Last 30 Min) &amp; Background Auto-Publisher
                     </h3>
                     <p className="text-stone-500">
-                      Search any website link or browse Top 100 High-CPM &amp; 15-Language Countries (20 portals each · 2,000 total) to scan posts from the last 30 minutes, then auto-rewrite to English, attach images &amp; publish on the server even if you close the dashboard.
+                      Search any website link or browse Top 100 High-CPM &amp; 6-Language Countries (20 portals each · 2,000 total) to scan posts from the last 30 minutes, then auto-rewrite to English, attach images &amp; publish on the server even if you close the dashboard.
                     </p>
                   </div>
                 </div>
@@ -1840,7 +1840,7 @@ export function AdminDashboard({
                         ? 'bg-emerald-700 text-white border-emerald-700'
                         : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-200 border-stone-300 dark:border-stone-700'
                     }`}
-                    title="When ON, the server automatically rotates across all 100 High-CPM & 15-language countries every 30 minutes and auto-publishes new posts"
+                    title="When ON, the server automatically rotates across all 100 High-CPM & 6-language countries every 30 minutes and auto-publishes new posts"
                   >
                     <Clock className="w-3.5 h-3.5" />
                     <span>
@@ -2046,7 +2046,7 @@ export function AdminDashboard({
                     <div className="pt-3 border-t border-stone-200 dark:border-stone-800 space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="text-[11px] font-bold uppercase tracking-wider text-stone-600 dark:text-stone-300">
-                          Top {HIGH_CPM_COUNTRY_GROUPS.length} High-CPM &amp; 15-Language Countries · Select Country for Top 20 News Portals ({Number(totalPortalsCount || 0).toLocaleString()} Portals)
+                          Top {HIGH_CPM_COUNTRY_GROUPS.length} High-CPM &amp; 6-Language Countries · Select Country for Top 20 News Portals ({Number(totalPortalsCount || 0).toLocaleString()} Portals)
                         </p>
                         <button
                           type="button"
@@ -2082,7 +2082,7 @@ export function AdminDashboard({
                                 : 'bg-stone-50 dark:bg-stone-950/50 border-stone-200 dark:border-stone-800 text-stone-700 dark:text-stone-300'
                             }`}
                           >
-                            15 Language Countries ({HIGH_CPM_COUNTRY_GROUPS.filter((g) => Boolean(g.languageCode)).length})
+                            6 Language Countries ({HIGH_CPM_COUNTRY_GROUPS.filter((g) => Boolean(g.languageCode)).length})
                           </button>
                           <button
                             type="button"
@@ -2479,7 +2479,7 @@ export function AdminDashboard({
                       <div className="pt-2 border-t border-stone-200 dark:border-stone-800 space-y-1.5 text-[11px]">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="font-bold text-stone-700 dark:text-stone-200">
-                            Canonical &amp; Hreflang Inspector ({newsScope === 'regional' ? `Regional: ${editionLang.toUpperCase()}` : 'International: All 15 Languages'})
+                            Canonical &amp; Hreflang Inspector ({newsScope === 'regional' ? `Regional: ${editionLang.toUpperCase()}` : 'International: All 6 Languages'})
                           </span>
                           <span className="text-stone-500 font-mono truncate max-w-full">
                             Canonical: {canonicalPreview}
@@ -2507,7 +2507,7 @@ export function AdminDashboard({
                     onChange={(e) => setNewsScope(e.target.value as 'international' | 'regional')}
                     className="px-3 py-2 rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 font-semibold"
                   >
-                    <option value="international">Scope: International (All 15 Languages)</option>
+                    <option value="international">Scope: International (All 6 Languages)</option>
                     <option value="regional">Scope: Regional (Single Language Edition)</option>
                   </select>
                   {newsScope === 'regional' && (

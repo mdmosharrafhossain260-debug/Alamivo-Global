@@ -453,12 +453,12 @@ export function AdminOverviewPanel({
         </div>
       </div>
 
-      {/* 15-Language Editions & Editorial Automation Governance */}
+      {/* 6-Language Editions & Editorial Automation Governance */}
       <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded p-5 space-y-4 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 dark:border-stone-800 pb-3">
           <div>
             <h3 className="font-serif text-lg font-bold text-stone-950 dark:text-white">
-              15-Language Edition Coverage &amp; AI Newsroom Operations
+              6-Language Edition Coverage &amp; AI Newsroom Operations
             </h3>
             <p className="text-stone-500">
               Pending Approval Queue:{' '}
@@ -594,7 +594,7 @@ export function AdminOverviewPanel({
             <div className="max-h-56 overflow-y-auto divide-y divide-stone-200 dark:divide-stone-800 border border-stone-200 dark:border-stone-800 rounded px-3">
               {opsData.translationFailures.length === 0 ? (
                 <p className="py-5 text-center text-stone-500">
-                  All 15-language translations are healthy.
+                  All 6-language translations are healthy.
                 </p>
               ) : (
                 opsData.translationFailures.slice(0, 15).map((fail) => {
@@ -723,14 +723,14 @@ export function AdminSeoPanel() {
           urlCount?: number;
         };
         await addSeoSubmission({
-          id: `seo-15lang-${Date.now()}`,
-          channel: 'All 15 Languages (Google News + GSC + IndexNow + WebSub)',
+          id: `seo-6lang-${Date.now()}`,
+          channel: 'All 6 Languages (Google News + GSC + IndexNow + WebSub)',
           url: '/sitemap_index.xml',
           mode: 'manual',
-          status: `${data.languagesSubmitted || 15} Langs (${data.urlCount || 0} URLs)`,
+          status: `${data.languagesSubmitted || 6} Langs (${data.urlCount || 0} URLs)`,
           submittedAt: new Date().toISOString(),
         });
-        showToast('Submitted all 15 languages to Google News, Search Console & IndexNow');
+        showToast('Submitted all 6 languages to Google News, Search Console & IndexNow');
       }
     } finally {
       setSubmittingAllLangs(false);
@@ -872,8 +872,8 @@ export function AdminSeoPanel() {
               <Globe className={`w-3.5 h-3.5 ${submittingAllLangs ? 'animate-spin' : ''}`} />
               <span>
                 {submittingAllLangs
-                  ? 'Submitting 15 Languages...'
-                  : 'Submit All 15 Languages (GSC + News + IndexNow)'}
+                  ? 'Submitting 6 Languages...'
+                  : 'Submit All 6 Languages (GSC + News + IndexNow)'}
               </span>
             </button>
           </div>
@@ -986,13 +986,13 @@ export function AdminSeoPanel() {
               ready: true,
             },
             {
-              title: '15-Language Localized URLs & Hreflang',
-              detail: 'Distinct per-language URLs (/:lang/article/:slug, /:lang), localized Schema, 15x sitemaps & news feeds',
+              title: '6-Language Localized URLs & Hreflang',
+              detail: 'Distinct per-language URLs (/:lang/article/:slug, /:lang), localized Schema, 6x sitemaps & news feeds',
               ready: true,
             },
             {
               title: 'Off-Page WebSub, IndexNow & Cute Anti-Ban Links',
-              detail: '15-language PubSubHubbub + IndexNow push + rotating unique /s/<code> short share URLs per click',
+              detail: '6-language PubSubHubbub + IndexNow push + rotating unique /s/<code> short share URLs per click',
               ready: autoSeo,
             },
             {
@@ -1050,7 +1050,7 @@ export function AdminSeoPanel() {
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 dark:border-stone-800 pb-3">
           <div>
             <h3 className="font-serif text-lg font-bold">
-              15-Language Google News &amp; Search Console Sitemap Directory
+              6-Language Google News &amp; Search Console Sitemap Directory
             </h3>
             <p className="text-xs text-stone-500">
               Every language has its own dedicated URL structure, localized titles/descriptions, Google News XML sitemap, Web Sitemap, and RSS feed for separate Search Console &amp; Publisher Center indexing.
