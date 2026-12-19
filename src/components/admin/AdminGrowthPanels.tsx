@@ -594,7 +594,7 @@ export function AdminOverviewPanel({
             <div className="max-h-56 overflow-y-auto divide-y divide-stone-200 dark:divide-stone-800 border border-stone-200 dark:border-stone-800 rounded px-3">
               {opsData.translationFailures.length === 0 ? (
                 <p className="py-5 text-center text-stone-500">
-                  All 6-language translations are healthy.
+                  All 8-language translations are healthy.
                 </p>
               ) : (
                 opsData.translationFailures.slice(0, 15).map((fail) => {
@@ -723,14 +723,14 @@ export function AdminSeoPanel() {
           urlCount?: number;
         };
         await addSeoSubmission({
-          id: `seo-6lang-${Date.now()}`,
-          channel: 'All 6 Languages (Google News + GSC + IndexNow + WebSub)',
+          id: `seo-8lang-${Date.now()}`,
+          channel: 'All 8 Languages (Google News + GSC + IndexNow + WebSub)',
           url: '/sitemap_index.xml',
           mode: 'manual',
-          status: `${data.languagesSubmitted || 6} Langs (${data.urlCount || 0} URLs)`,
+          status: `${data.languagesSubmitted || 8} Langs (${data.urlCount || 0} URLs)`,
           submittedAt: new Date().toISOString(),
         });
-        showToast('Submitted all 6 languages to Google News, Search Console & IndexNow');
+        showToast('Submitted all 8 languages to Google News, Search Console & IndexNow');
       }
     } finally {
       setSubmittingAllLangs(false);
@@ -872,8 +872,8 @@ export function AdminSeoPanel() {
               <Globe className={`w-3.5 h-3.5 ${submittingAllLangs ? 'animate-spin' : ''}`} />
               <span>
                 {submittingAllLangs
-                  ? 'Submitting 6 Languages...'
-                  : 'Submit All 6 Languages (GSC + News + IndexNow)'}
+                  ? 'Submitting 8 Languages...'
+                  : 'Submit All 8 Languages (GSC + News + IndexNow)'}
               </span>
             </button>
           </div>

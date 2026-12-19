@@ -205,6 +205,7 @@ export function PortalFooter({ onOpenAuth }: { onOpenAuth: () => void }) {
     t,
     fmtDigits,
     language,
+    langMeta,
     languages,
     setLanguage,
   } = useNews();
@@ -259,7 +260,7 @@ export function PortalFooter({ onOpenAuth }: { onOpenAuth: () => void }) {
                 e.preventDefault();
                 navigate('home');
               }}
-              dir="ltr"
+              dir={langMeta.dir}
               className="inline-flex items-center justify-center lg:justify-start gap-3 group shrink-0"
             >
               <BrandMark size={54} className="w-[52px] h-[52px] transition-transform duration-200 group-hover:scale-105" />
@@ -267,7 +268,10 @@ export function PortalFooter({ onOpenAuth }: { onOpenAuth: () => void }) {
                 <span className="font-brand text-[2.25rem] sm:text-[2.7rem] font-black leading-[0.86] text-stone-950 dark:text-white group-hover:text-[#D92027] dark:group-hover:text-rose-400 transition-colors">
                   {settings.siteName}
                 </span>
-                <span className="w-full inline-flex items-center justify-center gap-1.5 text-[10px] font-bold tracking-[0.04em] text-[#D92027] dark:text-rose-400 mt-[3px]">
+                <span
+                  dir={langMeta.dir}
+                  className="w-full inline-flex items-center justify-center gap-1.5 text-[10px] font-bold tracking-[0.04em] text-[#D92027] dark:text-rose-400 mt-[3px]"
+                >
                   <span className="flex-1 min-w-[12px] h-[1.5px] bg-[#D92027] dark:bg-rose-400 rounded-full shrink-0" aria-hidden="true" />
                   <span className="shrink-0">{settings.siteTagline}</span>
                   <span className="flex-1 min-w-[12px] h-[1.5px] bg-[#D92027] dark:bg-rose-400 rounded-full shrink-0" aria-hidden="true" />
@@ -378,7 +382,7 @@ export function PortalFooter({ onOpenAuth }: { onOpenAuth: () => void }) {
           </div>
         </div>
 
-        {/* Global Top 6 Languages Quick Switcher — Centered Across All Viewports */}
+        {/* Global Top 8 Languages Quick Switcher — Centered Across All Viewports */}
         <div className="flex flex-wrap items-center justify-center text-center gap-x-3 gap-y-1.5 text-sm pb-2.5 border-b border-stone-300/80 dark:border-stone-800">
           <span className="font-bold text-stone-900 dark:text-stone-200">{t.topLanguagesLabel}:</span>
           {languages.map((lang) => (

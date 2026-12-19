@@ -30,6 +30,20 @@ export const TOP_LANGUAGES: LanguageMeta[] = [
     headerNoticeText: 'আলামিভো ডিজিটাল ও প্রিন্ট সংস্করণ: অজানার সীমানা পেরিয়ে অন্বেষণ।',
   },
   {
+    code: 'zh',
+    shortCode: 'ZH',
+    englishName: 'Chinese',
+    nativeName: '中文',
+    locale: 'zh-CN',
+    dir: 'ltr',
+    brandName: '阿拉米沃',
+    tagline: '探索未知之境',
+    publisherName: '阿拉米沃传媒集团',
+    siteDescription:
+      '阿拉米沃 — 独立全球与国家数字新闻。探索未知之境。深度调查、商业财经、国际时事、科技与文化。',
+    headerNoticeText: '阿拉米沃数字与纸质版：探索未知之境。',
+  },
+  {
     code: 'hi',
     shortCode: 'HI',
     englishName: 'Hindi',
@@ -58,6 +72,20 @@ export const TOP_LANGUAGES: LanguageMeta[] = [
     headerNoticeText: 'Edición Digital e Impresa ALAMIVO: Explora más allá de lo desconocido.',
   },
   {
+    code: 'fr',
+    shortCode: 'FR',
+    englishName: 'French',
+    nativeName: 'Français',
+    locale: 'fr-FR',
+    dir: 'ltr',
+    brandName: 'ALAMIVO',
+    tagline: 'Explorez au-delà de l’inconnu',
+    publisherName: 'Groupe Média ALAMIVO',
+    siteDescription:
+      'ALAMIVO — Journalisme numérique indépendant mondial et national. Explorez au-delà de l’inconnu. Enquêtes, économie, affaires mondiales, technologie et culture.',
+    headerNoticeText: 'Édition Numérique & Grand Format ALAMIVO : Explorez au-delà de l’inconnu.',
+  },
+  {
     code: 'ar',
     shortCode: 'AR',
     englishName: 'Arabic',
@@ -72,18 +100,18 @@ export const TOP_LANGUAGES: LanguageMeta[] = [
     headerNoticeText: 'النسخة الرقمية والمطبوعة من ألاميفو: استكشف ما وراء المجهول.',
   },
   {
-    code: 'fr',
-    shortCode: 'FR',
-    englishName: 'French',
-    nativeName: 'Français',
-    locale: 'fr-FR',
+    code: 'pt',
+    shortCode: 'PT',
+    englishName: 'Portuguese',
+    nativeName: 'Português',
+    locale: 'pt-BR',
     dir: 'ltr',
     brandName: 'ALAMIVO',
-    tagline: 'Explorez au-delà de l’inconnu',
-    publisherName: 'Groupe Média ALAMIVO',
+    tagline: 'Explore além do desconhecido',
+    publisherName: 'Grupo de Mídia ALAMIVO',
     siteDescription:
-      'ALAMIVO — Journalisme numérique indépendant mondial et national. Explorez au-delà de l’inconnu. Enquêtes, économie, affaires mondiales, technologie et culture.',
-    headerNoticeText: 'Édition Numérique & Grand Format ALAMIVO : Explorez au-delà de l’inconnu.',
+      'ALAMIVO — Jornalismo digital independente global e nacional. Explore além do desconhecido. Investigações, economia, notícias internacionais, tecnologia e cultura.',
+    headerNoticeText: 'Edição Digital e Impressa ALAMIVO: Explore além do desconhecido.',
   },
 ];
 
@@ -239,6 +267,23 @@ const TIMEZONE_TO_LANG: Record<string, LanguageCode> = {
   'America/Costa_Rica': 'es',
   'America/Panama': 'es',
   'America/Asuncion': 'es',
+  'Asia/Shanghai': 'zh',
+  'Asia/Chongqing': 'zh',
+  'Asia/Harbin': 'zh',
+  'Asia/Urumqi': 'zh',
+  'Asia/Hong_Kong': 'zh',
+  'Asia/Macau': 'zh',
+  'Asia/Taipei': 'zh',
+  'America/Sao_Paulo': 'pt',
+  'America/Fortaleza': 'pt',
+  'America/Recife': 'pt',
+  'America/Bahia': 'pt',
+  'America/Belem': 'pt',
+  'America/Manaus': 'pt',
+  'Europe/Lisbon': 'pt',
+  'Atlantic/Azores': 'pt',
+  'Africa/Luanda': 'pt',
+  'Africa/Maputo': 'pt',
 };
 
 export function detectBrowserLocaleLanguage(): LanguageCode {
@@ -253,10 +298,12 @@ export function detectBrowserLocaleLanguage(): LanguageCode {
       if (!raw) continue;
       const lower = raw.toLowerCase();
       if (lower.includes('-bd')) return 'bn';
+      if (lower.includes('-cn') || lower.includes('-tw') || lower.includes('-hk')) return 'zh';
       if (lower.includes('-in')) return 'hi';
       if (lower.includes('-fr')) return 'fr';
       if (lower.includes('-es') || lower.includes('-mx') || lower.includes('-ar')) return 'es';
       if (lower.includes('-sa') || lower.includes('-ae') || lower.includes('-eg')) return 'ar';
+      if (lower.includes('-br') || lower.includes('-pt')) return 'pt';
       const base = lower.split('-')[0] as LanguageCode;
       if (LANGUAGE_MAP[base]) return base;
     }
@@ -450,7 +497,7 @@ export interface UiStrings {
 const EN_UI: UiStrings = {
   globalTranslate: 'Translate',
   selectLanguage: 'Global Language Edition',
-  topLanguagesLabel: 'Top 6 World Languages',
+  topLanguagesLabel: 'Top 8 World Languages',
   epaper: 'E-Paper',
   newsletter: 'Newsletter',
   latest: 'Latest',
@@ -640,7 +687,7 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UiStrings> = {
   bn: {
     globalTranslate: 'ভাষা',
     selectLanguage: 'বৈশ্বিক ভাষা সংস্করণ',
-    topLanguagesLabel: 'বিশ্বের শীর্ষ ৬টি ভাষা',
+    topLanguagesLabel: 'বিশ্বের শীর্ষ ৮টি ভাষা',
     epaper: 'ই-পেপার',
     newsletter: 'নিউজলেটার',
     latest: 'সর্বশেষ',
@@ -827,7 +874,7 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UiStrings> = {
   hi: {
     globalTranslate: 'भाषा',
     selectLanguage: 'वैश्विक भाषा संस्करण',
-    topLanguagesLabel: 'विश्व की शीर्ष ६ भाषाएँ',
+    topLanguagesLabel: 'विश्व की शीर्ष ८ भाषाएँ',
     epaper: 'ई-पेपर',
     newsletter: 'न्यूज़लेटर',
     latest: 'ताज़ा',
@@ -1014,7 +1061,7 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UiStrings> = {
   es: {
     globalTranslate: 'Idioma',
     selectLanguage: 'Edición Global por Idioma',
-    topLanguagesLabel: '6 Idiomas Principales del Mundo',
+    topLanguagesLabel: '8 Idiomas Principales del Mundo',
     epaper: 'Edición Impresa',
     newsletter: 'Boletín',
     latest: 'Últimas',
@@ -1201,7 +1248,7 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UiStrings> = {
   fr: {
     globalTranslate: 'Langue',
     selectLanguage: 'Édition Linguistique Mondiale',
-    topLanguagesLabel: '6 Langues Principales du Monde',
+    topLanguagesLabel: '8 Langues Principales du Monde',
     epaper: 'Journal Numérique',
     newsletter: 'Infolettre',
     latest: 'À la Une',
@@ -1388,7 +1435,7 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UiStrings> = {
   ar: {
     globalTranslate: 'اللغة',
     selectLanguage: 'النسخة العالمية للغات',
-    topLanguagesLabel: 'أهم ٦ لغات في العالم',
+    topLanguagesLabel: 'أهم ٨ لغات في العالم',
     epaper: 'النسخة الورقية',
     newsletter: 'النشرة البريدية',
     latest: 'الأحدث',
@@ -1575,7 +1622,7 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UiStrings> = {
   zh: {
     globalTranslate: '语言',
     selectLanguage: '全球语言版本',
-    topLanguagesLabel: '全球十五大主要语言',
+    topLanguagesLabel: '全球八大主要语言',
     epaper: '电子报',
     newsletter: '每日简报',
     latest: '最新',
@@ -1762,7 +1809,7 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UiStrings> = {
   pt: {
     globalTranslate: 'Idioma',
     selectLanguage: 'Edição Global de Idiomas',
-    topLanguagesLabel: '15 Principais Idiomas do Mundo',
+    topLanguagesLabel: '8 Principais Idiomas do Mundo',
     epaper: 'Jornal Digital',
     newsletter: 'Boletim',
     latest: 'Últimas',
@@ -4104,10 +4151,13 @@ export function getStaticPageContent(
   };
 
   const privacyExtraByLang: Partial<Record<LanguageCode, string>> = {
+    bn: `Google AdSense ও তৃতীয়-পক্ষের কুকি: Google সহ বিজ্ঞাপন অংশীদাররা প্রাসঙ্গিক বিজ্ঞাপন দেখাতে কুকি ব্যবহার করতে পারে। আপনি https://adssettings.google.com থেকে ব্যক্তিগতকৃত বিজ্ঞাপন বন্ধ করতে পারেন অথবা ${ctx.contactEmail} ঠিকানায় যোগাযোগ করতে পারেন।`,
+    zh: `Google AdSense 与第三方 Cookie：包括 Google 在内的广告合作伙伴可能会使用 Cookie 展示相关广告。您可以在 https://adssettings.google.com 关闭个性化广告，或联系 ${ctx.contactEmail}。`,
     hi: `Google AdSense और तृतीय-पक्ष कुकीज़: Google सहित विज्ञापन भागीदार प्रासंगिक विज्ञापन दिखाने के लिए कुकीज़ का उपयोग कर सकते हैं। आप https://adssettings.google.com पर व्यक्तिगत विज्ञापन बंद कर सकते हैं या ${ctx.contactEmail} पर संपर्क कर सकते हैं।`,
     es: `Google AdSense y cookies de terceros: Los socios publicitarios, incluido Google, pueden usar cookies para mostrar anuncios relevantes. Puede desactivar los anuncios personalizados en https://adssettings.google.com o escribir a ${ctx.contactEmail}.`,
     fr: `Google AdSense et cookies tiers : Les partenaires publicitaires, dont Google, peuvent utiliser des cookies pour diffuser des annonces pertinentes. Vous pouvez désactiver la publicité personnalisée sur https://adssettings.google.com ou écrire à ${ctx.contactEmail}.`,
     ar: `Google AdSense وملفات تعريف الارتباط للجهات الخارجية: قد يستخدم شركاء الإعلان بما في ذلك Google ملفات تعريف الارتباط لعرض إعلانات مناسبة. يمكنك إيقاف الإعلانات المخصصة عبر https://adssettings.google.com أو التواصل معنا عبر ${ctx.contactEmail}.`,
+    pt: `Google AdSense e cookies de terceiros: Parceiros de publicidade, incluindo o Google, podem usar cookies para exibir anúncios relevantes. Você pode desativar anúncios personalizados em https://adssettings.google.com ou entrar em contato pelo e-mail ${ctx.contactEmail}.`,
   };
   const localizedPrivacyExtra =
     type === 'privacy' && privacyExtraByLang[lang]

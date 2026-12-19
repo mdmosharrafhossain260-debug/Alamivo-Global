@@ -364,11 +364,13 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
   });
   const CLIENT_SCRIPT_REGEX: Record<string, RegExp> = {
     bn: /[\u0980-\u09FF]/,
+    zh: /[\u4E00-\u9FFF]/,
     hi: /[\u0900-\u097F]/,
     ar: /[\u0600-\u06FF]/,
   };
   const CLIENT_SCRIPT_GLOBAL: Record<string, RegExp> = {
     bn: /[\u0980-\u09FF]/g,
+    zh: /[\u4E00-\u9FFF]/g,
     hi: /[\u0900-\u097F]/g,
     ar: /[\u0600-\u06FF]/g,
   };
@@ -414,8 +416,8 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
     ) {
       return false;
     }
-    // Reject leaked untranslated English prose clauses in non-Latin targets (bn, hi, ar)
-    if (['bn', 'hi', 'ar'].includes(lang)) {
+    // Reject leaked untranslated English prose clauses in non-Latin targets (bn, zh, hi, ar)
+    if (['bn', 'zh', 'hi', 'ar'].includes(lang)) {
       if (/(?:\b[a-z]{2,}\b\s+){3,}\b[a-z]{2,}\b/.test(plain)) {
         return false;
       }
@@ -436,16 +438,19 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
         if (!/[^\x00-\x7F]/.test(plain)) return false;
       }
       const scriptGlobal = CLIENT_SCRIPT_GLOBAL[lang];
-      if (scriptGlobal && plain.length >= 35) {
+      const isCjk = lang === 'zh';
+      const minLen = isCjk ? 20 : 35;
+      const minRatio = isCjk ? 0.15 : 0.35;
+      if (scriptGlobal && plain.length >= minLen) {
         const targetChars = (plain.match(scriptGlobal) || []).length;
         const latinChars = (plain.match(/[a-zA-Z]/g) || []).length;
-        if (targetChars === 0 || (latinChars > 40 && targetChars < latinChars * 0.35)) {
+        if (targetChars === 0 || (latinChars > 40 && targetChars < latinChars * minRatio)) {
           return false;
         }
       }
     }
-    // Reject leaked English sentences inside Latin targets (es, fr)
-    if (lang === 'es' || lang === 'fr') {
+    // Reject leaked English sentences inside Latin targets (es, fr, pt)
+    if (lang === 'es' || lang === 'fr' || lang === 'pt') {
       const enStopHits = new Set(
         (plain.match(ENGLISH_ONLY_STOPWORDS_GLOBAL) || []).map((w) => w.toLowerCase())
       );
@@ -461,7 +466,8 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
       localStorage.removeItem('alamivo_dyn_tr_v2');
       localStorage.removeItem('alamivo_dyn_tr_v3');
       localStorage.removeItem('alamivo_dyn_tr_v4');
-      const raw = localStorage.getItem('alamivo_dyn_tr_v5');
+      localStorage.removeItem('alamivo_dyn_tr_v5');
+      const raw = localStorage.getItem('alamivo_dyn_tr_v6');
       if (raw) {
         const parsed = JSON.parse(raw) as Record<string, Record<string, string>>;
         if (parsed && typeof parsed === 'object') {
@@ -489,7 +495,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
     try {
       const serialized = JSON.stringify(dynamicTranslations);
       if (serialized.length < 3_500_000) {
-        localStorage.setItem('alamivo_dyn_tr_v5', serialized);
+        localStorage.setItem('alamivo_dyn_tr_v6', serialized);
       }
     } catch {
       // ignore quota errors
@@ -2486,7 +2492,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
       if (precomputedTranslations && precomputedLangCount > 0) {
         await persistArticleTranslationBundle(clean.id, precomputedTranslations);
       }
-      if (publiclyLive && precomputedLangCount < 5) {
+      if (publiclyLive && precomputedLangCount < 7) {
         fetch('/api/news/translate-bundle', {
           method: 'POST',
           headers: authJsonHdrs,

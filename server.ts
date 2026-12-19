@@ -898,7 +898,7 @@ function getSeoCatalog() {
   return { ws, settings, categories, articles };
 }
 
-const SSR_LANG_CODES = ['en', 'bn', 'hi', 'es', 'ar', 'fr'] as const;
+const SSR_LANG_CODES = ['en', 'bn', 'zh', 'hi', 'es', 'fr', 'ar', 'pt'] as const;
 
 function normalizeAdsenseClientIdServer(raw?: string): string {
   const clean = String(raw || '').trim();
@@ -1830,15 +1830,17 @@ export async function createApp(): Promise<express.Express> {
     }
   });
 
-  const ALL_TARGET_LANGS = ['bn', 'hi', 'es', 'ar', 'fr'] as const;
+  const ALL_TARGET_LANGS = ['bn', 'zh', 'hi', 'es', 'fr', 'ar', 'pt'] as const;
   const LANG_NAMES: Record<string, string> = {
     bn: 'Bengali',
+    zh: 'Simplified Chinese',
     hi: 'Hindi',
     es: 'Spanish',
-    ar: 'Arabic',
     fr: 'French',
+    ar: 'Arabic',
+    pt: 'Portuguese',
   };
-  const NON_LATIN_LANGS = new Set(['bn', 'hi', 'ar']);
+  const NON_LATIN_LANGS = new Set(['bn', 'zh', 'hi', 'ar']);
   const GEMINI_FAST_MODEL = 'gemini-3.5-flash-lite';
   const GEMINI_FALLBACK_MODEL = 'gemini-3-flash-preview';
   const GEMINI_CANDIDATE_MODELS = [GEMINI_FAST_MODEL, GEMINI_FALLBACK_MODEL, 'gemini-3.8-flash'];
@@ -2091,11 +2093,13 @@ export async function createApp(): Promise<express.Express> {
 
   const SCRIPT_CHAR_REGEX: Record<string, RegExp> = {
     bn: /[\u0980-\u09FF]/,
+    zh: /[\u4E00-\u9FFF]/,
     hi: /[\u0900-\u097F]/,
     ar: /[\u0600-\u06FF]/,
   };
   const SCRIPT_GLOBAL_REGEX: Record<string, RegExp> = {
     bn: /[\u0980-\u09FF]/g,
+    zh: /[\u4E00-\u9FFF]/g,
     hi: /[\u0900-\u097F]/g,
     ar: /[\u0600-\u06FF]/g,
   };
@@ -2137,17 +2141,20 @@ export async function createApp(): Promise<express.Express> {
       }
       const scriptRe = SCRIPT_CHAR_REGEX[targetLang];
       const scriptGlobal = SCRIPT_GLOBAL_REGEX[targetLang];
-      if (scriptRe && scriptGlobal && plainText.length >= 35) {
+      const isCjk = targetLang === 'zh';
+      const minLen = isCjk ? 20 : 35;
+      const minRatio = isCjk ? 0.15 : 0.35;
+      if (scriptRe && scriptGlobal && plainText.length >= minLen) {
         const targetChars = (plainText.match(scriptGlobal) || []).length;
         const latinChars = (plainText.match(/[a-zA-Z]/g) || []).length;
         // Require strong native script purity; allow short uppercase acronyms/brand names inside articles
-        if (targetChars === 0 || (latinChars > 40 && targetChars < latinChars * 0.35)) {
+        if (targetChars === 0 || (latinChars > 40 && targetChars < latinChars * minRatio)) {
           return true;
         }
       }
     }
-    // Reject leaked English prose inside Latin targets (es, fr)
-    if (targetLang === 'es' || targetLang === 'fr') {
+    // Reject leaked English prose inside Latin targets (es, fr, pt)
+    if (targetLang === 'es' || targetLang === 'fr' || targetLang === 'pt') {
       const enStopHits = new Set(
         (plainText.match(ENGLISH_ONLY_STOPWORDS_GLOBAL) || []).map((w) => w.toLowerCase())
       );
@@ -2451,13 +2458,15 @@ export async function createApp(): Promise<express.Express> {
       if (ai) {
         // Keep payload bounded per Gemini call so JSON output never exceeds limits or hits 20s timeout
         const includeContentInline = content.length <= 2800;
-        // Translate strictly 1 language per Gemini call across the 5 target editions for ZERO cross-language mixing
+        // Translate strictly 1 language per Gemini call across the 7 target editions for ZERO cross-language mixing
         const scriptBuckets: Array<Array<(typeof ALL_TARGET_LANGS)[number]>> = [
           ['bn'],
+          ['zh'],
           ['hi'],
           ['es'],
-          ['ar'],
           ['fr'],
+          ['ar'],
+          ['pt'],
         ];
         const missingSet = new Set<string>(missingLangs);
         const langGroups = scriptBuckets
@@ -2491,8 +2500,8 @@ export async function createApp(): Promise<express.Express> {
 ABSOLUTE ZERO-MIX RULES:
 1. EVERY headline, excerpt, paragraph, caption, photo credit, author designation, SEO field, and tag MUST be written 100% in natural, accurate ${group.map((l) => LANG_NAMES[l]).join('/')} — NEVER leave English sentences, clauses, phrases, titles, or common words untranslated.
 2. NEVER fuse English letters inside native words (no "উদ্বandোধনী" or "Mentorsরা") and NEVER insert stray hyphens inside words.
-3. For Bengali (bn), Hindi (hi), and Arabic (ar), transliterate personal names, cities, countries, organizations, and author names cleanly into the native script (only keep universal acronyms like UN, EU, AI, GDP, WHO if natural).
-4. For Spanish (es) and French (fr), write idiomatic journalistic Spanish/French with zero English prose remnants.
+3. For Bengali (bn), Chinese (zh), Hindi (hi), and Arabic (ar), transliterate personal names, cities, countries, organizations, and author names cleanly into the native script (only keep universal acronyms like UN, EU, AI, GDP, WHO if natural).
+4. For Spanish (es), French (fr), and Portuguese (pt), write idiomatic journalistic Spanish/French/Portuguese with zero English prose remnants.
 5. Preserve exact HTML tags (<p>, </p>), numbers, and paragraph breaks \\n\\n.
 Return ONE valid JSON object keyed by (${group.join(', ')}), each mapping to the exact same keys as Input JSON.
 Input JSON:
@@ -2567,7 +2576,7 @@ ${JSON.stringify(groupPayload)}`;
                   continue;
                 }
                 try {
-                  const cPrompt = `Translate this English news body passage 100% into PURE natural journalistic ${LANG_NAMES[lang]} with ZERO English sentences or stray words left untranslated. Transliterate personal/place names into ${LANG_NAMES[lang]} script when writing Bengali, Hindi, or Arabic. Preserve HTML tags (<p>, </p>), numbers, and paragraph breaks. Return JSON {"text":"..."}.\n${JSON.stringify({ text: part })}`;
+                  const cPrompt = `Translate this English news body passage 100% into PURE natural journalistic ${LANG_NAMES[lang]} with ZERO English sentences or stray words left untranslated. Transliterate personal/place names into ${LANG_NAMES[lang]} script when writing Bengali, Chinese, Hindi, or Arabic. Preserve HTML tags (<p>, </p>), numbers, and paragraph breaks. Return JSON {"text":"..."}.\n${JSON.stringify({ text: part })}`;
                   const cRes = await generateTextWithFallback(ai, {
                     contents: cPrompt,
                     responseMimeType: 'application/json',
@@ -2625,7 +2634,7 @@ ${JSON.stringify(groupPayload)}`;
               if (Object.keys(singleReq).length === 0) return;
 
               try {
-                const singlePrompt = `Translate every single field in this JSON 100% into PURE natural journalistic ${LANG_NAMES[lang]} (${lang}). ZERO English sentences, common words, or mixed scripts allowed. Transliterate personal/organization names into native script for Bengali, Hindi, and Arabic. Keep exact JSON keys and array order.\n${JSON.stringify(singleReq)}`;
+                const singlePrompt = `Translate every single field in this JSON 100% into PURE natural journalistic ${LANG_NAMES[lang]} (${lang}). ZERO English sentences, common words, or mixed scripts allowed. Transliterate personal/organization names into native script for Bengali, Chinese, Hindi, and Arabic. Keep exact JSON keys and array order.\n${JSON.stringify(singleReq)}`;
                 const sRes = await generateTextWithFallback(ai, {
                   contents: singlePrompt,
                   responseMimeType: 'application/json',
@@ -4259,12 +4268,13 @@ ${JSON.stringify(groupPayload)}`;
     const clean = String(text || '').trim();
     if (!clean || Date.now() < clients5CooldownUntil) return '';
     const sl = sourceLang === 'auto' ? 'auto' : sourceLang;
+    const c5Target = targetLang === 'zh' ? 'zh-CN' : targetLang;
 
     const translateSeg = async (seg: string): Promise<string> => {
       if (Date.now() < clients5CooldownUntil) return '';
       const url = `https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=${encodeURIComponent(
         sl
-      )}&tl=${encodeURIComponent(targetLang)}&q=${encodeURIComponent(seg)}`;
+      )}&tl=${encodeURIComponent(c5Target)}&q=${encodeURIComponent(seg)}`;
       const res = await fetch(url, {
         headers: {
           'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
@@ -4318,7 +4328,7 @@ ${JSON.stringify(groupPayload)}`;
   async function translateTextViaMyMemory(text: string, targetLang: string, sourceLang = 'en'): Promise<string> {
     const clean = String(text || '').trim();
     if (!clean || Date.now() < myMemoryCooldownUntil) return '';
-    const mmTarget = targetLang;
+    const mmTarget = targetLang === 'zh' ? 'zh-CN' : targetLang;
     const mmSource = sourceLang === 'auto' ? 'en' : sourceLang;
 
     const translateSeg = async (seg: string): Promise<string> => {
@@ -5876,7 +5886,7 @@ Return strict JSON matching the schema.`;
 ABSOLUTE ZERO-MIX RULES:
 - Leave ZERO untranslated English sentences, phrases, headlines, captions, tags, titles, or common words.
 - Never mix/fuse English letters inside native words (no "উদ্বandোধনী" or "Mentorsরা").
-- For Bengali (bn), Hindi (hi), and Arabic (ar), transliterate personal, author, city, country, and organization names cleanly into the native script.
+- For Bengali (bn), Chinese (zh), Hindi (hi), and Arabic (ar), transliterate personal, author, city, country, and organization names cleanly into the native script.
 - Preserve exact JSON keys, HTML tags, numbers, and paragraph breaks \\n\\n.
 Return valid JSON only with the exact same keys.
 ${JSON.stringify(payload)}`;
@@ -6060,6 +6070,14 @@ ${JSON.stringify(payload)}`;
     HT: 'fr',
     BE: 'fr',
     LU: 'fr',
+    CN: 'zh',
+    HK: 'zh',
+    MO: 'zh',
+    TW: 'zh',
+    BR: 'pt',
+    PT: 'pt',
+    AO: 'pt',
+    MZ: 'pt',
     US: 'en',
     GB: 'en',
     CA: 'en',
@@ -6112,6 +6130,8 @@ ${JSON.stringify(payload)}`;
     'Asia/Riyadh': 'ar', 'Asia/Dubai': 'ar', 'Africa/Cairo': 'ar', 'Asia/Baghdad': 'ar', 'Asia/Amman': 'ar', 'Asia/Kuwait': 'ar', 'Asia/Qatar': 'ar', 'Asia/Muscat': 'ar', 'Asia/Bahrain': 'ar', 'Asia/Beirut': 'ar', 'Africa/Casablanca': 'ar', 'Africa/Algiers': 'ar', 'Africa/Tunis': 'ar',
     'Europe/Paris': 'fr', 'Europe/Brussels': 'fr', 'Europe/Monaco': 'fr', 'Europe/Luxembourg': 'fr',
     'Europe/Madrid': 'es', 'America/Mexico_City': 'es', 'America/Argentina/Buenos_Aires': 'es', 'America/Bogota': 'es', 'America/Lima': 'es', 'America/Santiago': 'es', 'America/Caracas': 'es', 'America/Havana': 'es', 'America/Montevideo': 'es',
+    'Asia/Shanghai': 'zh', 'Asia/Hong_Kong': 'zh', 'Asia/Macau': 'zh', 'Asia/Taipei': 'zh',
+    'America/Sao_Paulo': 'pt', 'America/Fortaleza': 'pt', 'America/Recife': 'pt', 'America/Bahia': 'pt', 'Europe/Lisbon': 'pt',
     'America/New_York': 'en', 'America/Chicago': 'en', 'America/Denver': 'en', 'America/Los_Angeles': 'en', 'America/Toronto': 'en', 'Europe/London': 'en', 'Australia/Sydney': 'en', 'Australia/Melbourne': 'en', 'Pacific/Auckland': 'en', 'Asia/Singapore': 'en', 'Europe/Dublin': 'en',
   };
 
@@ -6369,7 +6389,7 @@ ${JSON.stringify(payload)}`;
   app.get('/api/weather', async (req: Request, res: Response) => {
     const langHint = String(req.query.lang || '').toLowerCase();
     const langFallbackCountry: Record<string, string> = {
-      bn: 'BD', hi: 'IN', ar: 'SA', fr: 'FR', es: 'ES', en: 'BD',
+      bn: 'BD', zh: 'CN', hi: 'IN', ar: 'SA', fr: 'FR', es: 'ES', pt: 'BR', en: 'BD',
     };
     const geo = await resolveVisitorGeo(req);
     const countryCode = geo.country || langFallbackCountry[langHint] || 'BD';
@@ -6840,12 +6860,12 @@ Return strict JSON matching the schema.`;
     );
 
     const ws = readJson<WorkspaceData>(WORKSPACE_FILE, DEFAULT_WORKSPACE);
-    const subId = `seo-6lang-${Date.now()}`;
+    const subId = `seo-8lang-${Date.now()}`;
     ws.seoSubmissions = {
       ...ws.seoSubmissions,
       [subId]: {
         id: subId,
-        channel: 'All 6 Languages (Google News + GSC + IndexNow + WebSub)',
+        channel: 'All 8 Languages (Google News + GSC + IndexNow + WebSub)',
         url: '/sitemap_index.xml',
         mode: 'manual',
         status: `${SSR_LANG_CODES.length} Langs (${urlList.length} URLs)`,
@@ -7031,7 +7051,7 @@ Return strict JSON matching the schema.`;
         `Headquarters: ${settings.officeAddress || 'New York & Dhaka'}`,
         '',
         '/* SITE */',
-        'Languages: 6 (en, bn, hi, es, ar, fr)',
+        'Languages: 8 (en, bn, zh, hi, es, fr, ar, pt)',
         'Standards: HTML5, Schema.org NewsArticle, SpeakableSpecification, Google News Sitemap, Image Sitemap, Video Sitemap, WebSub, IndexNow, oEmbed, RSS 2.0, Atom 1.0, JSON Feed 1.1',
       ].join('\n') + '\n'
     );

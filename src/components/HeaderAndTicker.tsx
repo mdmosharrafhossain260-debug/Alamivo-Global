@@ -235,7 +235,9 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
       return;
     }
     const rect = el.getBoundingClientRect();
-    const clampedLeft = Math.max(8, Math.min(rect.left, window.innerWidth - 230));
+    const panelWidth = Math.min(320, window.innerWidth - 16);
+    const preferredLeft = langMeta.dir === 'rtl' ? rect.right - panelWidth : rect.left;
+    const clampedLeft = Math.max(8, Math.min(preferredLeft, window.innerWidth - panelWidth - 8));
     setHoverMenu({
       type: 'category',
       category: cat,
@@ -247,7 +249,9 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
   const openMoreHover = (el: HTMLElement) => {
     cancelCloseHover();
     const rect = el.getBoundingClientRect();
-    const clampedLeft = Math.max(8, Math.min(rect.left, window.innerWidth - 270));
+    const panelWidth = Math.min(360, window.innerWidth - 16);
+    const preferredLeft = langMeta.dir === 'rtl' ? rect.right - panelWidth : rect.left;
+    const clampedLeft = Math.max(8, Math.min(preferredLeft, window.innerWidth - panelWidth - 8));
     setHoverMenu({
       type: 'more',
       left: clampedLeft,
@@ -284,11 +288,11 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
         compactMobile
           ? 'gap-0.5'
           : compactSticky
-          ? 'gap-0.5 pl-1.5 border-l border-stone-200 dark:border-stone-800'
-          : 'gap-0.5 sm:gap-1 pl-1.5 border-l border-stone-200 dark:border-stone-800'
+          ? 'gap-0.5 ps-1.5 border-s border-stone-200 dark:border-stone-800'
+          : 'gap-0.5 sm:gap-1 ps-1.5 border-s border-stone-200 dark:border-stone-800'
       }`}
     >
-      {/* 1. Global Translate Dropdown (Top 6 World Languages) */}
+      {/* 1. Global Translate Dropdown (Top 8 World Languages) */}
       <div ref={refObj} className="relative">
         <button
           type="button"
@@ -311,11 +315,11 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
           <div
             role="listbox"
             aria-label={t.topLanguagesLabel}
-            className={`absolute top-full mt-2 z-50 w-72 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-md shadow-2xl overflow-hidden ${
+            className={`absolute top-full mt-2 z-50 w-[min(22.5rem,calc(100vw-1rem))] sm:w-[360px] bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-md shadow-2xl overflow-hidden ${
               langMeta.dir === 'rtl' ? 'left-0' : 'right-0'
             }`}
           >
-            <div className="px-3.5 py-2.5 bg-stone-50 dark:bg-stone-800/80 border-b border-stone-200 dark:border-stone-700 flex items-center justify-between">
+            <div className="px-3.5 py-2 bg-stone-50 dark:bg-stone-800/80 border-b border-stone-200 dark:border-stone-700 flex items-center justify-between">
               <div className="flex items-center gap-2 text-xs font-bold text-stone-900 dark:text-white">
                 <Globe className="w-3.5 h-3.5 text-[#D92027] dark:text-rose-400" />
                 <span>{t.topLanguagesLabel}</span>
@@ -324,7 +328,7 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
                 {fmtNum(languages.length)}
               </span>
             </div>
-            <div className="max-h-80 overflow-y-auto divide-y divide-stone-100 dark:divide-stone-800">
+            <div className="grid grid-cols-2 gap-1.5 p-2">
               {languages.map((item) => {
                 const active = item.code === language;
                 return (
@@ -337,24 +341,24 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
                       setLanguage(item.code);
                       setLangOpen(false);
                     }}
-                    className={`w-full px-3.5 py-2 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
+                    className={`w-full px-2.5 py-2 rounded border flex items-center justify-between gap-1.5 text-start transition-colors cursor-pointer min-w-0 ${
                       active
-                        ? 'bg-rose-50/90 dark:bg-rose-950/40 text-[#D92027] dark:text-rose-300'
-                        : 'hover:bg-stone-50 dark:hover:bg-stone-800/60 text-stone-800 dark:text-stone-200'
+                        ? 'border-[#D92027]/40 bg-rose-50/90 dark:bg-rose-950/40 text-[#D92027] dark:text-rose-300'
+                        : 'border-stone-200/70 dark:border-stone-800 hover:bg-stone-50 dark:hover:bg-stone-800/60 hover:border-stone-300 dark:hover:border-stone-700 text-stone-800 dark:text-stone-200'
                     }`}
                   >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-bold truncate">{item.nativeName}</span>
-                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-sm bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="text-[13px] font-bold truncate">{item.nativeName}</span>
+                        <span className="hidden sm:inline text-[9px] font-mono px-1 py-0.5 rounded-sm bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 shrink-0">
                           {item.brandName}
                         </span>
                       </div>
-                      <p className="text-[11px] text-stone-500 dark:text-stone-400 truncate">
+                      <p className="text-[10.5px] text-stone-500 dark:text-stone-400 truncate">
                         {item.englishName}
                       </p>
                     </div>
-                    {active && <Check className="w-4 h-4 text-[#D92027] dark:text-rose-400 shrink-0" />}
+                    {active && <Check className="w-3.5 h-3.5 text-[#D92027] dark:text-rose-400 shrink-0" />}
                   </button>
                 );
               })}
@@ -433,7 +437,7 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
           navigate('latest');
         }}
         onMouseEnter={() => setHoverMenu(null)}
-        className={`py-2.5 border-b-2 -mb-[2px] whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+        className={`py-2 border-b-2 -mb-[2px] whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
           route === 'latest'
             ? 'border-[#D92027] text-[#D92027] dark:text-rose-400 font-extrabold'
             : 'border-transparent text-stone-800 dark:text-stone-200 hover:text-[#D92027] dark:hover:text-rose-400'
@@ -454,7 +458,7 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
             }}
             onMouseEnter={(e) => openCategoryHover(cat, e.currentTarget)}
             onMouseLeave={scheduleCloseHover}
-            className={`py-2.5 border-b-2 -mb-[2px] whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+            className={`py-2 border-b-2 -mb-[2px] whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
               isActive
                 ? 'border-[#D92027] text-[#D92027] dark:text-rose-400 font-extrabold'
                 : 'border-transparent text-stone-800 dark:text-stone-200 hover:text-[#D92027] dark:hover:text-rose-400'
@@ -475,7 +479,7 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
           }}
           onMouseEnter={(e) => openCategoryHover(healthCategory, e.currentTarget)}
           onMouseLeave={scheduleCloseHover}
-          className={`py-2.5 border-b-2 -mb-[2px] whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+          className={`py-2 border-b-2 -mb-[2px] whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
             activeCategorySlug === healthCategory.slug || activeCategorySlug === healthCategory.id
               ? 'border-[#D92027] text-[#D92027] dark:text-rose-400 font-extrabold'
               : 'border-transparent text-stone-800 dark:text-stone-200 hover:text-[#D92027] dark:hover:text-rose-400'
@@ -495,7 +499,7 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
           }}
           onMouseEnter={(e) => openCategoryHover(jobsCategory, e.currentTarget)}
           onMouseLeave={scheduleCloseHover}
-          className={`py-2.5 border-b-2 -mb-[2px] whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+          className={`py-2 border-b-2 -mb-[2px] whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
             activeCategorySlug === jobsCategory.slug || activeCategorySlug === jobsCategory.id
               ? 'border-[#D92027] text-[#D92027] dark:text-rose-400 font-extrabold'
               : 'border-transparent text-stone-800 dark:text-stone-200 hover:text-[#D92027] dark:hover:text-rose-400'
@@ -511,7 +515,7 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
         onClick={(e) => openMoreHover(e.currentTarget)}
         onMouseEnter={(e) => openMoreHover(e.currentTarget)}
         onMouseLeave={scheduleCloseHover}
-        className={`py-2.5 border-b-2 -mb-[2px] whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+        className={`py-2 border-b-2 -mb-[2px] whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
           moreCategories.some((mc) => mc.slug === activeCategorySlug || mc.id === activeCategorySlug) ||
           route === 'breaking' ||
           route === 'video' ||
@@ -541,7 +545,7 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
               <span className="text-stone-400 dark:text-stone-600" aria-hidden="true">·</span>
               <span className="text-stone-600 dark:text-stone-400">{formattedHijriDate}</span>
             </div>
-            <div className="shrink-0 flex items-center gap-1.5 whitespace-nowrap pl-3 border-l border-stone-200 dark:border-stone-800 text-stone-900 dark:text-stone-100 font-semibold">
+            <div className="shrink-0 flex items-center gap-1.5 whitespace-nowrap ps-3 border-s border-stone-200 dark:border-stone-800 text-stone-900 dark:text-stone-100 font-semibold">
               <CloudSun className="w-4 h-4 text-amber-500 shrink-0" aria-hidden="true" />
               <span className="tabular-nums">{fmtDigits(weather.tempC)}°C</span>
               {weather.city && (
@@ -561,7 +565,7 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
               <button
                 type="button"
                 onClick={() => setMenuDrawerOpen((v) => !v)}
-                className="p-2 -ml-1 rounded hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-100 transition-colors cursor-pointer shrink-0"
+                className="p-2 -ms-1 rounded hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-100 transition-colors cursor-pointer shrink-0"
                 aria-label={t.toggleMenu}
                 aria-expanded={menuDrawerOpen}
               >
@@ -574,8 +578,8 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
                   e.preventDefault();
                   navigate('home');
                 }}
-                dir="ltr"
-                className="inline-flex items-center gap-3 lg:ml-4 group shrink-0"
+                dir={langMeta.dir}
+                className="inline-flex items-center gap-3 lg:ms-4 group shrink-0"
               >
                 <BrandMark
                   size={58}
@@ -688,7 +692,7 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
               <button
                 type="button"
                 onClick={() => setMenuDrawerOpen((v) => !v)}
-                className="p-1.5 -ml-1 rounded hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-100 transition-colors cursor-pointer shrink-0"
+                className="p-1.5 -ms-1 rounded hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-100 transition-colors cursor-pointer shrink-0"
                 aria-label={t.toggleMenu}
                 aria-expanded={menuDrawerOpen}
               >
@@ -701,8 +705,8 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
                   e.preventDefault();
                   navigate('home');
                 }}
-                dir="ltr"
-                className="inline-flex items-center gap-2.5 lg:gap-3 lg:ml-4 xl:ml-6 group shrink-0"
+                dir={langMeta.dir}
+                className="inline-flex items-center gap-2.5 lg:gap-3 lg:ms-4 xl:ms-6 group shrink-0"
               >
                 <BrandMark
                   size={60}
@@ -749,7 +753,7 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
               <button
                 type="button"
                 onClick={() => setMenuDrawerOpen((v) => !v)}
-                className="p-1.5 -ml-0.5 rounded hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-100 cursor-pointer shrink-0"
+                className="p-1.5 -ms-0.5 rounded hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-100 cursor-pointer shrink-0"
                 aria-label={t.toggleMenu}
                 aria-expanded={menuDrawerOpen}
               >
@@ -762,13 +766,22 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
                   e.preventDefault();
                   navigate('home');
                 }}
-                dir="ltr"
-                className="inline-flex items-center gap-1.5 min-w-0 shrink-0"
+                dir={langMeta.dir}
+                className="inline-flex items-center gap-1.5 min-w-0"
               >
-                <BrandMark size={26} className="w-[26px] h-[26px] shrink-0" />
-                <span className="font-brand text-[21px] font-black text-stone-950 dark:text-white whitespace-nowrap">
-                  {settings.siteName}
-                </span>
+                <BrandMark size={28} className="w-[28px] h-[28px] shrink-0" />
+                <div className="inline-flex flex-col items-start leading-none min-w-0">
+                  <span className="font-brand text-[19px] sm:text-[21px] font-black leading-[0.95] text-stone-950 dark:text-white whitespace-nowrap truncate max-w-[165px]">
+                    {settings.siteName}
+                  </span>
+                  <span
+                    dir={langMeta.dir}
+                    className="inline-flex items-center gap-1 text-[8px] font-bold tracking-[0.02em] text-stone-700 dark:text-stone-300 mt-[2px] whitespace-nowrap truncate max-w-[165px]"
+                  >
+                    <span className="w-2.5 h-[1.5px] bg-[#D92027] dark:bg-rose-500 rounded-full shrink-0" aria-hidden="true" />
+                    <span className="truncate">{settings.siteTagline}</span>
+                  </span>
+                </div>
               </a>
             </div>
 
@@ -779,14 +792,14 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
           {/* Mobile Scrollable Category Strip (Consistent Size, Zero Scrollbar, Zero Arrows) */}
           <nav
             aria-label="Primary Sections Mobile"
-            className="px-3 flex items-center gap-4 overflow-x-auto overflow-y-hidden no-scrollbar border-t border-stone-100 dark:border-stone-800 text-[17px] font-bold"
+            className="px-3 flex items-center gap-3 sm:gap-4 overflow-x-auto overflow-y-hidden no-scrollbar border-t border-stone-100 dark:border-stone-800 text-[clamp(12px,3.2vw,14px)] font-bold"
           >
             {renderMenuButtons()}
           </nav>
         </div>
 
         {/* TABLET & DESKTOP Menubar (>= md): Reserved Sticky Logo Slot + Zero-Shift Menus + Utilities */}
-        <div className="hidden md:flex max-w-[1340px] mx-auto px-3 sm:px-5 items-center justify-between gap-2 min-h-[48px]">
+        <div className="hidden md:flex max-w-[1340px] mx-auto px-3 sm:px-5 items-center justify-between gap-1.5 lg:gap-2 min-h-[44px]">
           {/* Reserved Logo Slot: Holds Exact Width Even Before Sticky So Menus Never Shift on Scroll */}
           <a
             href="/"
@@ -795,17 +808,17 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
               if (!isStuck) return;
               navigate('home');
             }}
-            dir="ltr"
+            dir={langMeta.dir}
             aria-hidden={!isStuck}
             tabIndex={isStuck ? 0 : -1}
-            className={`inline-flex items-center gap-1.5 shrink-0 group pr-2.5 mr-1 border-r transition-opacity duration-200 ${
+            className={`inline-flex items-center gap-1.5 shrink-0 group pe-2 me-0.5 lg:pe-2.5 lg:me-1 border-e transition-opacity duration-200 ${
               isStuck
                 ? 'opacity-100 border-stone-200 dark:border-stone-800'
                 : 'opacity-0 border-transparent pointer-events-none select-none'
             }`}
           >
-            <BrandMark size={26} className="w-[26px] h-[26px] shrink-0 transition-transform group-hover:scale-105" />
-            <span className="font-brand text-[20px] font-black text-stone-950 dark:text-white whitespace-nowrap group-hover:text-[#D92027] dark:group-hover:text-rose-400">
+            <BrandMark size={26} className="w-[22px] h-[22px] lg:w-[26px] lg:h-[26px] shrink-0 transition-transform group-hover:scale-105" />
+            <span className="font-brand text-[16px] lg:text-[19px] font-black text-stone-950 dark:text-white whitespace-nowrap group-hover:text-[#D92027] dark:group-hover:text-rose-400">
               {settings.siteName}
             </span>
           </a>
@@ -813,7 +826,7 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
           {/* Equal Spacing Across All Menu Items in Both Normal & Sticky States */}
           <nav
             aria-label="Primary Sections"
-            className="flex-1 min-w-0 flex items-center justify-between gap-2 lg:gap-2.5 px-1 overflow-x-auto overflow-y-hidden no-scrollbar font-bold text-[16.5px] lg:text-[17.5px]"
+            className="flex-1 min-w-0 flex items-center justify-between gap-1 md:gap-1.5 lg:gap-2 xl:gap-2.5 px-1 overflow-x-auto overflow-y-hidden no-scrollbar font-bold text-[clamp(11px,1.05vw,14.5px)]"
           >
             {renderMenuButtons()}
           </nav>
@@ -903,7 +916,7 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
                       navigate('home');
                       setMenuDrawerOpen(false);
                     }}
-                    dir="ltr"
+                    dir={langMeta.dir}
                     className="inline-flex items-center gap-2 shrink-0 group"
                   >
                     <BrandMark size={30} className="w-[30px] h-[30px] shrink-0" />
@@ -1194,7 +1207,11 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
           onMouseEnter={cancelCloseHover}
           onMouseLeave={scheduleCloseHover}
           style={{ left: hoverMenu.left, top: hoverMenu.top }}
-          className="fixed z-50 min-w-[220px] max-w-[280px] max-h-[75vh] overflow-y-auto bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded shadow-2xl py-2 print:hidden"
+          className={`fixed z-50 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-md shadow-2xl py-2 print:hidden ${
+            hoverMenu.type === 'more'
+              ? 'w-[min(360px,calc(100vw-1rem))]'
+              : 'w-[min(320px,calc(100vw-1rem))]'
+          }`}
         >
           {hoverMenu.type === 'category' && hoverMenu.category ? (
             <>
@@ -1205,11 +1222,11 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
                   setHoverMenu(null);
                   navigate('category', slug);
                 }}
-                className="w-full text-left px-3.5 py-2 text-[15px] font-bold text-[#D92027] dark:text-rose-400 border-b border-stone-100 dark:border-stone-800 hover:bg-stone-50 dark:hover:bg-stone-800/70 cursor-pointer"
+                className="w-full text-start px-3.5 py-2 text-[14px] font-bold text-[#D92027] dark:text-rose-400 border-b border-stone-100 dark:border-stone-800 hover:bg-stone-50 dark:hover:bg-stone-800/70 cursor-pointer"
               >
                 {t.allCategoryPrefix} · {hoverMenu.category.name}
               </button>
-              <div className="py-1">
+              <div className="grid grid-cols-2 gap-0.5 px-1.5 py-1.5">
                 {(hoverMenu.category.subCategories || [])
                   .filter((s) => s.showInMenu !== false)
                   .map((sub) => (
@@ -1221,7 +1238,7 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
                         setHoverMenu(null);
                         navigate('category', `${slug}::${sub.id}`);
                       }}
-                      className="w-full text-left px-3.5 py-2 text-[15px] font-medium text-stone-700 dark:text-stone-200 hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:text-[#D92027] dark:hover:text-rose-400 transition-colors cursor-pointer"
+                      className="w-full text-start px-2.5 py-1.5 rounded text-[13.5px] font-medium text-stone-700 dark:text-stone-200 hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:text-[#D92027] dark:hover:text-rose-400 transition-colors cursor-pointer truncate"
                     >
                       {sub.name}
                     </button>
@@ -1229,49 +1246,55 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
               </div>
             </>
           ) : (
-            <div className="py-1 space-y-0.5">
-              <div className="px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-stone-400">
+            <div className="space-y-1.5">
+              <div className="px-3.5 pb-1 text-[11px] font-bold uppercase tracking-wider text-stone-400 border-b border-stone-100 dark:border-stone-800">
                 {t.more}
               </div>
-              {/* Remaining Categories Beyond the 10 Main Menu Items */}
-              {moreCategories.map((cat) => (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => {
-                    setHoverMenu(null);
-                    navigate('category', cat.slug);
-                  }}
-                  className="w-full text-left px-3.5 py-2 text-[15px] font-semibold text-stone-800 dark:text-stone-200 hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:text-[#D92027] dark:hover:text-rose-400 transition-colors cursor-pointer"
-                >
-                  {cat.name}
-                </button>
-              ))}
+              {/* Remaining Categories Beyond the 10 Main Menu Items (2-Column Grid, No Scrollbar) */}
               {moreCategories.length > 0 && (
-                <div className="my-1 border-t border-stone-100 dark:border-stone-800" />
+                <div className="grid grid-cols-2 gap-0.5 px-1.5">
+                  {moreCategories.map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => {
+                        setHoverMenu(null);
+                        navigate('category', cat.slug);
+                      }}
+                      className="w-full text-start px-2.5 py-1.5 rounded text-[13.5px] font-semibold text-stone-800 dark:text-stone-200 hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:text-[#D92027] dark:hover:text-rose-400 transition-colors cursor-pointer truncate"
+                    >
+                      {cat.name}
+                    </button>
+                  ))}
+                </div>
               )}
-              {(
-                [
-                  ['breaking', t.breaking],
-                  ['photo-gallery', t.photos],
-                  ['video', t.videos],
-                  ['epaper', t.epaper],
-                  ['about', t.about],
-                  ['contact', t.contact],
-                ] as const
-              ).map(([r, label]) => (
-                <button
-                  key={r}
-                  type="button"
-                  onClick={() => {
-                    setHoverMenu(null);
-                    navigate(r);
-                  }}
-                  className="w-full text-left px-3.5 py-2 text-[15px] font-medium text-stone-600 dark:text-stone-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:text-[#D92027] dark:hover:text-rose-400 transition-colors cursor-pointer"
-                >
-                  {label}
-                </button>
-              ))}
+              {moreCategories.length > 0 && (
+                <div className="mx-2 border-t border-stone-100 dark:border-stone-800" />
+              )}
+              <div className="grid grid-cols-2 gap-0.5 px-1.5">
+                {(
+                  [
+                    ['breaking', t.breaking],
+                    ['photo-gallery', t.photos],
+                    ['video', t.videos],
+                    ['epaper', t.epaper],
+                    ['about', t.about],
+                    ['contact', t.contact],
+                  ] as const
+                ).map(([r, label]) => (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => {
+                      setHoverMenu(null);
+                      navigate(r);
+                    }}
+                    className="w-full text-start px-2.5 py-1.5 rounded text-[13px] font-medium text-stone-600 dark:text-stone-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:text-[#D92027] dark:hover:text-rose-400 transition-colors cursor-pointer truncate"
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
         </div>

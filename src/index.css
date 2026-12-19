@@ -5,7 +5,7 @@
   --font-serif: "Fraunces", Georgia, serif;
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-  --font-brand: "Cinzel", "Fraunces", Georgia, serif;
+  --font-brand: "Bodoni Moda", "Cinzel", Georgia, serif;
 }
 
 @layer base {
@@ -25,21 +25,21 @@
     --font-serif: "Noto Serif Bengali", "Fraunces", Georgia, serif;
     --font-sans: "Noto Sans Bengali", "Hind Siliguri", system-ui, sans-serif;
     --font-mono: "Noto Sans Bengali", "JetBrains Mono", ui-monospace, monospace;
-    --font-brand: "Noto Serif Bengali", "Cinzel", Georgia, serif;
+    --font-brand: "Anek Bangla", "Noto Serif Bengali", Georgia, serif;
   }
 
   html[lang^="hi"] {
     --font-serif: "Noto Serif Devanagari", "Fraunces", Georgia, serif;
     --font-sans: "Noto Sans Devanagari", "Plus Jakarta Sans", system-ui, sans-serif;
     --font-mono: "Noto Sans Devanagari", "JetBrains Mono", ui-monospace, monospace;
-    --font-brand: "Noto Serif Devanagari", "Cinzel", Georgia, serif;
+    --font-brand: "Rozha One", "Noto Serif Devanagari", Georgia, serif;
   }
 
   html[lang^="ar"] {
     --font-serif: "Amiri", "Fraunces", Georgia, serif;
     --font-sans: "Cairo", "Plus Jakarta Sans", system-ui, sans-serif;
     --font-mono: "Cairo", "JetBrains Mono", ui-monospace, monospace;
-    --font-brand: "Amiri", "Cinzel", Georgia, serif;
+    --font-brand: "Aref Ruqaa", "Amiri", Georgia, serif;
   }
 
   html[lang^="ur"] {
@@ -54,7 +54,7 @@
     --font-serif: "Noto Serif SC", "Fraunces", serif;
     --font-sans: "Noto Sans SC", "Plus Jakarta Sans", system-ui, sans-serif;
     --font-mono: "Noto Sans SC", "JetBrains Mono", ui-monospace, monospace;
-    --font-brand: "Noto Serif SC", "Cinzel", serif;
+    --font-brand: "ZCOOL XiaoWei", "Noto Serif SC", serif;
   }
 
   html[lang^="ja"] {
@@ -86,8 +86,52 @@
   html[lang^="tr"] {
     --font-serif: "Fraunces", "Playfair Display", Georgia, serif;
     --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
-    --font-brand: "Cinzel", "Playfair Display", Georgia, serif;
+    --font-brand: "Bodoni Moda", "Cinzel", Georgia, serif;
   }
+}
+
+/* Per-language logo masthead font tuning (ONLY affects .font-brand; overrides utility font-black to prevent faux-bolding) */
+html .font-brand {
+  font-family: var(--font-brand);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  font-optical-sizing: auto;
+}
+
+html[lang^="bn"] .font-brand {
+  font-family: "Anek Bangla", "Noto Serif Bengali", Georgia, serif;
+  font-weight: 800;
+  letter-spacing: 0;
+  line-height: 1.05;
+}
+
+html[lang^="hi"] .font-brand {
+  font-family: "Rozha One", "Noto Serif Devanagari", Georgia, serif;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.05;
+}
+
+html[lang^="ar"] .font-brand {
+  font-family: "Aref Ruqaa", "Amiri", Georgia, serif;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.15;
+}
+
+html[lang^="zh"] .font-brand {
+  font-family: "ZCOOL XiaoWei", "Noto Serif SC", serif;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  line-height: 1.05;
+}
+
+html[lang^="es"] .font-brand,
+html[lang^="fr"] .font-brand,
+html[lang^="pt"] .font-brand {
+  font-family: "Bodoni Moda", "Cinzel", Georgia, serif;
+  font-weight: 900;
+  letter-spacing: 0.04em;
 }
 
 @keyframes marqueeScroll {

@@ -2082,7 +2082,7 @@ export function AdminDashboard({
                                 : 'bg-stone-50 dark:bg-stone-950/50 border-stone-200 dark:border-stone-800 text-stone-700 dark:text-stone-300'
                             }`}
                           >
-                            6 Language Countries ({HIGH_CPM_COUNTRY_GROUPS.filter((g) => Boolean(g.languageCode)).length})
+                            8 Language Countries ({HIGH_CPM_COUNTRY_GROUPS.filter((g) => Boolean(g.languageCode)).length})
                           </button>
                           <button
                             type="button"
@@ -2479,7 +2479,7 @@ export function AdminDashboard({
                       <div className="pt-2 border-t border-stone-200 dark:border-stone-800 space-y-1.5 text-[11px]">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="font-bold text-stone-700 dark:text-stone-200">
-                            Canonical &amp; Hreflang Inspector ({newsScope === 'regional' ? `Regional: ${editionLang.toUpperCase()}` : 'International: All 6 Languages'})
+                            Canonical &amp; Hreflang Inspector ({newsScope === 'regional' ? `Regional: ${editionLang.toUpperCase()}` : 'International: All 8 Languages'})
                           </span>
                           <span className="text-stone-500 font-mono truncate max-w-full">
                             Canonical: {canonicalPreview}
@@ -2507,7 +2507,7 @@ export function AdminDashboard({
                     onChange={(e) => setNewsScope(e.target.value as 'international' | 'regional')}
                     className="px-3 py-2 rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 font-semibold"
                   >
-                    <option value="international">Scope: International (All 6 Languages)</option>
+                    <option value="international">Scope: International (All 8 Languages)</option>
                     <option value="regional">Scope: Regional (Single Language Edition)</option>
                   </select>
                   {newsScope === 'regional' && (
