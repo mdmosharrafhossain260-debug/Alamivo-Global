@@ -147,6 +147,7 @@ interface NewsContextValue {
   toggleDarkMode: () => void;
   language: LanguageCode;
   setLanguage: (lang: LanguageCode) => void;
+  prefetchLanguageBundle: (lang: LanguageCode) => void;
   langMeta: LanguageMeta;
   languages: LanguageMeta[];
   t: UiStrings;
@@ -269,9 +270,7 @@ function parseLocation(): {
   let effectiveRawPath = rawPath;
   if (
     rawPath === '/en' ||
-    rawPath.startsWith('/en/') ||
-    rawPath === '/id' ||
-    rawPath.startsWith('/id/')
+    rawPath.startsWith('/en/')
   ) {
     effectiveRawPath = rawPath.slice(3) || '/';
   }
@@ -359,7 +358,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
       if (manual && saved && LANGUAGE_MAP[saved]) return saved;
       return detectBrowserLocaleLanguage();
     } catch {
-      return detectBrowserLocaleLanguage();
+      return 'en';
     }
   });
   const CLIENT_SCRIPT_REGEX: Record<string, RegExp> = {
@@ -367,12 +366,20 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
     zh: /[\u4E00-\u9FFF]/,
     hi: /[\u0900-\u097F]/,
     ar: /[\u0600-\u06FF]/,
+    ru: /[\u0400-\u04FF]/,
+    ja: /[\u3040-\u30FF\u4E00-\u9FFF]/,
+    ur: /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/,
+    ko: /[\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F]/,
   };
   const CLIENT_SCRIPT_GLOBAL: Record<string, RegExp> = {
     bn: /[\u0980-\u09FF]/g,
     zh: /[\u4E00-\u9FFF]/g,
     hi: /[\u0900-\u097F]/g,
     ar: /[\u0600-\u06FF]/g,
+    ru: /[\u0400-\u04FF]/g,
+    ja: /[\u3040-\u30FF\u4E00-\u9FFF]/g,
+    ur: /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/g,
+    ko: /[\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F]/g,
   };
 
   const ENGLISH_ONLY_STOPWORDS_GLOBAL =
@@ -409,15 +416,15 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
     ) {
       return false;
     }
-    // Reject untranslated lowercase English words fused directly to Indic/Arabic words (e.g. "Mentorsরা")
+    // Reject untranslated lowercase English words fused directly to Indic/Arabic/Urdu words (e.g. "Mentorsরা")
     if (
-      ['bn', 'hi', 'ar'].includes(lang) &&
+      ['bn', 'hi', 'ar', 'ur'].includes(lang) &&
       /[a-z]{3,}[\u0600-\u06FF\u0900-\u0DFF]/.test(plain)
     ) {
       return false;
     }
-    // Reject leaked untranslated English prose clauses in non-Latin targets (bn, zh, hi, ar)
-    if (['bn', 'zh', 'hi', 'ar'].includes(lang)) {
+    // Reject leaked untranslated English prose clauses in non-Latin targets (bn, zh, hi, ar, ru, ja, ur, ko)
+    if (['bn', 'zh', 'hi', 'ar', 'ru', 'ja', 'ur', 'ko'].includes(lang)) {
       if (/(?:\b[a-z]{2,}\b\s+){3,}\b[a-z]{2,}\b/.test(plain)) {
         return false;
       }
@@ -438,7 +445,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
         if (!/[^\x00-\x7F]/.test(plain)) return false;
       }
       const scriptGlobal = CLIENT_SCRIPT_GLOBAL[lang];
-      const isCjk = lang === 'zh';
+      const isCjk = lang === 'zh' || lang === 'ja' || lang === 'ko';
       const minLen = isCjk ? 20 : 35;
       const minRatio = isCjk ? 0.15 : 0.35;
       if (scriptGlobal && plain.length >= minLen) {
@@ -449,8 +456,8 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
         }
       }
     }
-    // Reject leaked English sentences inside Latin targets (es, fr, pt)
-    if (lang === 'es' || lang === 'fr' || lang === 'pt') {
+    // Reject leaked English sentences inside Latin targets (es, fr, pt, de, it, tr, id)
+    if (lang === 'es' || lang === 'fr' || lang === 'pt' || lang === 'de' || lang === 'it' || lang === 'tr' || lang === 'id') {
       const enStopHits = new Set(
         (plain.match(ENGLISH_ONLY_STOPWORDS_GLOBAL) || []).map((w) => w.toLowerCase())
       );
@@ -467,7 +474,9 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
       localStorage.removeItem('alamivo_dyn_tr_v3');
       localStorage.removeItem('alamivo_dyn_tr_v4');
       localStorage.removeItem('alamivo_dyn_tr_v5');
-      const raw = localStorage.getItem('alamivo_dyn_tr_v6');
+      localStorage.removeItem('alamivo_dyn_tr_v6');
+      localStorage.removeItem('alamivo_dyn_tr_v7');
+      const raw = localStorage.getItem('alamivo_dyn_tr_v8');
       if (raw) {
         const parsed = JSON.parse(raw) as Record<string, Record<string, string>>;
         if (parsed && typeof parsed === 'object') {
@@ -495,7 +504,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
     try {
       const serialized = JSON.stringify(dynamicTranslations);
       if (serialized.length < 3_500_000) {
-        localStorage.setItem('alamivo_dyn_tr_v6', serialized);
+        localStorage.setItem('alamivo_dyn_tr_v8', serialized);
       }
     } catch {
       // ignore quota errors
@@ -531,9 +540,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
     const curPath = window.location.pathname;
     if (
       curPath === '/en' ||
-      curPath.startsWith('/en/') ||
-      curPath === '/id' ||
-      curPath.startsWith('/id/')
+      curPath.startsWith('/en/')
     ) {
       const rest = curPath.slice(3) || '/';
       const finalUrl = `${rest.startsWith('/') ? rest : `/${rest}`}${window.location.search}`;
@@ -1309,9 +1316,15 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
 
       const localizedCatName =
         dyn[`cat:${art.categoryId}:name`] || catDict[art.categoryId]?.name || art.categoryName;
-      const rawTitle = dyn[`art:${art.id}:title`] || pickCloud('title', art.title) || seedTr?.title || art.title;
-      const rawExcerpt = dyn[`art:${art.id}:excerpt`] || pickCloud('excerpt', art.excerpt) || seedTr?.excerpt || art.excerpt;
-      const rawContent = dyn[`art:${art.id}:content`] || pickCloud('content', art.content) || seedTr?.content || art.content;
+      const pickDyn = (key: string, src?: string): string => {
+        const val = dyn[key];
+        return typeof val === 'string' && val.trim() && isCleanDynamicTranslation(language, val, src)
+          ? val.trim()
+          : '';
+      };
+      const rawTitle = pickDyn(`art:${art.id}:title`, art.title) || pickCloud('title', art.title) || seedTr?.title || art.title;
+      const rawExcerpt = pickDyn(`art:${art.id}:excerpt`, art.excerpt) || pickCloud('excerpt', art.excerpt) || seedTr?.excerpt || art.excerpt;
+      const rawContent = pickDyn(`art:${art.id}:content`, art.content) || pickCloud('content', art.content) || seedTr?.content || art.content;
       const rawCaption =
         dyn[`art:${art.id}:imageCaption`] ||
         pickCloud('imageCaption', art.imageCaption) ||
@@ -1369,14 +1382,61 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
     });
   }, [rawAllArticles, language, route, dynamicTranslations, cloudTranslations, seedTitleById]);
 
+  // Strict per-language visibility gate: non-English sites ONLY display articles
+  // that have a clean, complete translation (title + excerpt + content) in that exact language.
+  const translatedArticleIds = useMemo<Set<string>>(() => {
+    const ids = new Set<string>();
+    if (language === 'en' || route === 'admin') {
+      for (const art of rawAllArticles) ids.add(art.id);
+      return ids;
+    }
+    const artDict = SEED_ARTICLE_TRANSLATIONS[language] || {};
+    const dyn = dynamicTranslations[language] || {};
+    for (const art of rawAllArticles) {
+      if (art.newsScope === 'regional' && (art.editionLang || 'en') === language) {
+        ids.add(art.id);
+        continue;
+      }
+      const matchesSeed = seedTitleById.get(art.id) === art.title;
+      const seedTr = matchesSeed ? artDict[art.id] : undefined;
+      const cloudTr = cloudTranslations[art.id]?.[language] as Record<string, unknown> | undefined;
+      const hasValidField = (field: 'title' | 'excerpt' | 'content', src?: string): boolean => {
+        const cleanSrc = String(src || '').trim();
+        if (!cleanSrc) return true;
+        const dynVal = dyn[`art:${art.id}:${field}`];
+        if (typeof dynVal === 'string' && isCleanDynamicTranslation(language, dynVal, cleanSrc)) {
+          return true;
+        }
+        const cloudVal = cloudTr?.[field];
+        if (typeof cloudVal === 'string' && isCleanDynamicTranslation(language, cloudVal, cleanSrc)) {
+          return true;
+        }
+        const seedVal = seedTr?.[field];
+        if (typeof seedVal === 'string' && isCleanDynamicTranslation(language, seedVal, cleanSrc)) {
+          return true;
+        }
+        return false;
+      };
+      if (
+        hasValidField('title', art.title) &&
+        hasValidField('excerpt', art.excerpt) &&
+        hasValidField('content', art.content)
+      ) {
+        ids.add(art.id);
+      }
+    }
+    return ids;
+  }, [rawAllArticles, language, route, dynamicTranslations, cloudTranslations, seedTitleById]);
+
   const articles = useMemo(
     () =>
       allArticles.filter(
         (a) =>
           isArticlePubliclyVisible(a) &&
-          (a.newsScope !== 'regional' || (a.editionLang || 'en') === language)
+          (a.newsScope !== 'regional' || (a.editionLang || 'en') === language) &&
+          (language === 'en' || route === 'admin' || translatedArticleIds.has(a.id))
       ),
-    [allArticles, language]
+    [allArticles, language, route, translatedArticleIds]
   );
 
   const rawCategories = useMemo<Category[]>(() => {
@@ -1480,24 +1540,41 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
     const brkDict = SEED_BREAKING_TRANSLATIONS[language] || {};
     const artDict = SEED_ARTICLE_TRANSLATIONS[language] || {};
     const dyn = dynamicTranslations[language] || {};
-    return rawBreakingNews.map((b) => {
+    const out: BreakingNewsItem[] = [];
+    for (const b of rawBreakingNews) {
       const linkedCloud =
         b.articleId ? (cloudTranslations[b.articleId]?.[language] as Record<string, unknown> | undefined) : undefined;
       const linkedCloudTitle =
         typeof linkedCloud?.title === 'string' && isCleanDynamicTranslation(language, linkedCloud.title, b.title)
           ? linkedCloud.title.trim()
           : undefined;
-      const linkedTitle = b.articleId
-        ? dyn[`art:${b.articleId}:title`] || linkedCloudTitle || artDict[b.articleId]?.title
-        : undefined;
-      return {
+      const linkedDynTitle =
+        b.articleId && typeof dyn[`art:${b.articleId}:title`] === 'string' &&
+        isCleanDynamicTranslation(language, dyn[`art:${b.articleId}:title`], b.title)
+          ? dyn[`art:${b.articleId}:title`]
+          : undefined;
+      const linkedSeedTitle =
+        b.articleId && typeof artDict[b.articleId]?.title === 'string' &&
+        isCleanDynamicTranslation(language, artDict[b.articleId]?.title, b.title)
+          ? artDict[b.articleId]?.title
+          : undefined;
+      const dynBrk =
+        typeof dyn[`brk:${b.id}`] === 'string' && isCleanDynamicTranslation(language, dyn[`brk:${b.id}`], b.title)
+          ? dyn[`brk:${b.id}`]
+          : undefined;
+      const seedBrk =
+        typeof brkDict[b.id] === 'string' && isCleanDynamicTranslation(language, brkDict[b.id], b.title)
+          ? brkDict[b.id]
+          : undefined;
+      const translatedTitle = dynBrk || seedBrk || linkedDynTitle || linkedCloudTitle || linkedSeedTitle;
+      // Strict gate: omit untranslated breaking alerts on non-English editions
+      if (!translatedTitle) continue;
+      out.push({
         ...b,
-        title: localizeDigits(
-          dyn[`brk:${b.id}`] || brkDict[b.id] || linkedTitle || b.title,
-          language
-        ),
-      };
-    });
+        title: localizeDigits(translatedTitle, language),
+      });
+    }
+    return out;
   }, [rawBreakingNews, language, route, dynamicTranslations, cloudTranslations]);
 
   const rawAdSlots = useMemo<AdSlot[]>(() => {
@@ -1598,24 +1675,21 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
   const activeLanguageRef = useRef(language);
   activeLanguageRef.current = language;
   const hydratedBundleLangsRef = useRef<Set<string>>(new Set());
+  const inFlightBundlePrefetchRef = useRef<Set<string>>(new Set());
   const [bundleHydrationReadyLang, setBundleHydrationReadyLang] = useState<string>('en');
 
-  // Hydrate ALL cached translations for active language from server in 1 fast request before live batching
-  useEffect(() => {
-    if (language === 'en' || route === 'admin') {
-      setBundleHydrationReadyLang(language);
-      return;
+  const fetchAndHydrateBundle = useCallback((reqLang: LanguageCode): Promise<void> => {
+    if (reqLang === 'en' || hydratedBundleLangsRef.current.has(reqLang)) {
+      return Promise.resolve();
     }
-    if (hydratedBundleLangsRef.current.has(language)) {
-      setBundleHydrationReadyLang(language);
-      return;
+    if (inFlightBundlePrefetchRef.current.has(reqLang)) {
+      return Promise.resolve();
     }
-    let active = true;
-    const reqLang = language;
-    fetch(`/api/translations/bundles?lang=${encodeURIComponent(reqLang)}`)
+    inFlightBundlePrefetchRef.current.add(reqLang);
+    return fetch(`/api/translations/bundles?lang=${encodeURIComponent(reqLang)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data: { bundles?: Record<string, Record<string, Record<string, unknown>>> } | null) => {
-        if (!active || !data?.bundles || typeof data.bundles !== 'object') return;
+        if (!data?.bundles || typeof data.bundles !== 'object') return;
         const incoming = data.bundles;
         if (Object.keys(incoming).length > 0) {
           setCloudTranslations((prev) => {
@@ -1631,12 +1705,37 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
       })
       .catch(() => {})
       .finally(() => {
-        if (active) setBundleHydrationReadyLang(reqLang);
+        inFlightBundlePrefetchRef.current.delete(reqLang);
       });
+  }, []);
+
+  const prefetchLanguageBundle = useCallback(
+    (target: LanguageCode) => {
+      if (target === 'en') return;
+      void fetchAndHydrateBundle(target);
+    },
+    [fetchAndHydrateBundle]
+  );
+
+  // Hydrate ALL pre-generated translations for active language from server in 1 fast request
+  useEffect(() => {
+    if (language === 'en' || route === 'admin') {
+      setBundleHydrationReadyLang(language);
+      return;
+    }
+    if (hydratedBundleLangsRef.current.has(language)) {
+      setBundleHydrationReadyLang(language);
+      return;
+    }
+    let active = true;
+    const reqLang = language;
+    void fetchAndHydrateBundle(reqLang).finally(() => {
+      if (active) setBundleHydrationReadyLang(reqLang);
+    });
     return () => {
       active = false;
     };
-  }, [language, route]);
+  }, [language, route, fetchAndHydrateBundle]);
 
   // Translate ALL non-seed and missing items reliably across all 6 languages via /api/translate
   // Priority Lane 1: headlines, excerpts, active article body, navigation categories, ads, sections, affiliates, alerts & names
@@ -2492,7 +2591,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
       if (precomputedTranslations && precomputedLangCount > 0) {
         await persistArticleTranslationBundle(clean.id, precomputedTranslations);
       }
-      if (publiclyLive && precomputedLangCount < 7) {
+      if (publiclyLive && precomputedLangCount < 15) {
         fetch('/api/news/translate-bundle', {
           method: 'POST',
           headers: authJsonHdrs,
@@ -3126,6 +3225,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
     toggleDarkMode,
     language,
     setLanguage,
+    prefetchLanguageBundle,
     langMeta,
     languages: TOP_LANGUAGES,
     t,

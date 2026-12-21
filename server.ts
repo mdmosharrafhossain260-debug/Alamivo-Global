@@ -898,7 +898,7 @@ function getSeoCatalog() {
   return { ws, settings, categories, articles };
 }
 
-const SSR_LANG_CODES = ['en', 'bn', 'zh', 'hi', 'es', 'fr', 'ar', 'pt'] as const;
+const SSR_LANG_CODES = ['en', 'bn', 'zh', 'hi', 'es', 'fr', 'ar', 'pt', 'ru', 'ja', 'ur', 'de', 'it', 'tr', 'ko', 'id'] as const;
 
 function normalizeAdsenseClientIdServer(raw?: string): string {
   const clean = String(raw || '').trim();
@@ -1083,9 +1083,7 @@ function buildSsrSeoHeadHtml(
 
   if (
     rawPath === '/en' ||
-    rawPath.startsWith('/en/') ||
-    rawPath === '/id' ||
-    rawPath.startsWith('/id/')
+    rawPath.startsWith('/en/')
   ) {
     const rest = rawPath.slice(3) || '/';
     const qs = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
@@ -1830,7 +1828,7 @@ export async function createApp(): Promise<express.Express> {
     }
   });
 
-  const ALL_TARGET_LANGS = ['bn', 'zh', 'hi', 'es', 'fr', 'ar', 'pt'] as const;
+  const ALL_TARGET_LANGS = ['bn', 'zh', 'hi', 'es', 'fr', 'ar', 'pt', 'ru', 'ja', 'ur', 'de', 'it', 'tr', 'ko', 'id'] as const;
   const LANG_NAMES: Record<string, string> = {
     bn: 'Bengali',
     zh: 'Simplified Chinese',
@@ -1839,8 +1837,16 @@ export async function createApp(): Promise<express.Express> {
     fr: 'French',
     ar: 'Arabic',
     pt: 'Portuguese',
+    ru: 'Russian',
+    ja: 'Japanese',
+    ur: 'Urdu',
+    de: 'German',
+    it: 'Italian',
+    tr: 'Turkish',
+    ko: 'Korean',
+    id: 'Indonesian',
   };
-  const NON_LATIN_LANGS = new Set(['bn', 'zh', 'hi', 'ar']);
+  const NON_LATIN_LANGS = new Set(['bn', 'zh', 'hi', 'ar', 'ru', 'ja', 'ur', 'ko']);
   const GEMINI_FAST_MODEL = 'gemini-3.5-flash-lite';
   const GEMINI_FALLBACK_MODEL = 'gemini-3-flash-preview';
   const GEMINI_CANDIDATE_MODELS = [GEMINI_FAST_MODEL, GEMINI_FALLBACK_MODEL, 'gemini-3.8-flash'];
@@ -2096,12 +2102,20 @@ export async function createApp(): Promise<express.Express> {
     zh: /[\u4E00-\u9FFF]/,
     hi: /[\u0900-\u097F]/,
     ar: /[\u0600-\u06FF]/,
+    ru: /[\u0400-\u04FF]/,
+    ja: /[\u3040-\u30FF\u4E00-\u9FFF]/,
+    ur: /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/,
+    ko: /[\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F]/,
   };
   const SCRIPT_GLOBAL_REGEX: Record<string, RegExp> = {
     bn: /[\u0980-\u09FF]/g,
     zh: /[\u4E00-\u9FFF]/g,
     hi: /[\u0900-\u097F]/g,
     ar: /[\u0600-\u06FF]/g,
+    ru: /[\u0400-\u04FF]/g,
+    ja: /[\u3040-\u30FF\u4E00-\u9FFF]/g,
+    ur: /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/g,
+    ko: /[\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F]/g,
   };
   const ENGLISH_ONLY_STOPWORDS_GLOBAL =
     /\b(?:the|and|with|from|that|this|was|were|are|have|has|been|will|after|amid|against|between|their|they|would|could|should|into|over|under|through|before|about|while|where|when|which|says|said|because|during|without|within|however|according|officials|announced|reported|government|countries|market|million|billion)\b/gi;
@@ -2120,9 +2134,9 @@ export async function createApp(): Promise<express.Express> {
     ) {
       return true;
     }
-    // Reject untranslated lowercase English words fused directly to Indic/Arabic words (e.g. "Mentorsরা")
+    // Reject untranslated lowercase English words fused directly to Indic/Arabic/Urdu words (e.g. "Mentorsরা")
     if (
-      ['bn', 'hi', 'ar'].includes(targetLang) &&
+      ['bn', 'hi', 'ar', 'ur'].includes(targetLang) &&
       /[a-z]{3,}[\u0600-\u06FF\u0900-\u0DFF]/.test(plainText)
     ) {
       return true;
@@ -2141,7 +2155,7 @@ export async function createApp(): Promise<express.Express> {
       }
       const scriptRe = SCRIPT_CHAR_REGEX[targetLang];
       const scriptGlobal = SCRIPT_GLOBAL_REGEX[targetLang];
-      const isCjk = targetLang === 'zh';
+      const isCjk = targetLang === 'zh' || targetLang === 'ja' || targetLang === 'ko';
       const minLen = isCjk ? 20 : 35;
       const minRatio = isCjk ? 0.15 : 0.35;
       if (scriptRe && scriptGlobal && plainText.length >= minLen) {
@@ -2153,8 +2167,8 @@ export async function createApp(): Promise<express.Express> {
         }
       }
     }
-    // Reject leaked English prose inside Latin targets (es, fr, pt)
-    if (targetLang === 'es' || targetLang === 'fr' || targetLang === 'pt') {
+    // Reject leaked English prose inside Latin targets (es, fr, pt, de, it, tr, id)
+    if (targetLang === 'es' || targetLang === 'fr' || targetLang === 'pt' || targetLang === 'de' || targetLang === 'it' || targetLang === 'tr' || targetLang === 'id') {
       const enStopHits = new Set(
         (plainText.match(ENGLISH_ONLY_STOPWORDS_GLOBAL) || []).map((w) => w.toLowerCase())
       );
@@ -2374,7 +2388,7 @@ export async function createApp(): Promise<express.Express> {
     isPublishPriority = false,
     deadlineMs?: number
   ): Promise<{ savedKeys: number; rateLimited: boolean; translationsByLang: Record<string, Record<string, unknown>> }> {
-    const effectiveBudgetMs = deadlineMs ?? (process.env.VERCEL === '1' ? 24_000 : 75_000);
+    const effectiveBudgetMs = deadlineMs ?? (process.env.VERCEL === '1' ? 24_000 : 120_000);
     const deadlineAt = Date.now() + effectiveBudgetMs;
     const title = String(art.title || '').trim();
     const excerpt = String(art.excerpt || '').trim();
@@ -2458,7 +2472,7 @@ export async function createApp(): Promise<express.Express> {
       if (ai) {
         // Keep payload bounded per Gemini call so JSON output never exceeds limits or hits 20s timeout
         const includeContentInline = content.length <= 2800;
-        // Translate strictly 1 language per Gemini call across the 7 target editions for ZERO cross-language mixing
+        // Translate strictly 1 language per Gemini call across the 15 target editions for ZERO cross-language mixing
         const scriptBuckets: Array<Array<(typeof ALL_TARGET_LANGS)[number]>> = [
           ['bn'],
           ['zh'],
@@ -2467,6 +2481,14 @@ export async function createApp(): Promise<express.Express> {
           ['fr'],
           ['ar'],
           ['pt'],
+          ['ru'],
+          ['ja'],
+          ['ur'],
+          ['de'],
+          ['it'],
+          ['tr'],
+          ['ko'],
+          ['id'],
         ];
         const missingSet = new Set<string>(missingLangs);
         const langGroups = scriptBuckets
@@ -2500,8 +2522,8 @@ export async function createApp(): Promise<express.Express> {
 ABSOLUTE ZERO-MIX RULES:
 1. EVERY headline, excerpt, paragraph, caption, photo credit, author designation, SEO field, and tag MUST be written 100% in natural, accurate ${group.map((l) => LANG_NAMES[l]).join('/')} — NEVER leave English sentences, clauses, phrases, titles, or common words untranslated.
 2. NEVER fuse English letters inside native words (no "উদ্বandোধনী" or "Mentorsরা") and NEVER insert stray hyphens inside words.
-3. For Bengali (bn), Chinese (zh), Hindi (hi), and Arabic (ar), transliterate personal names, cities, countries, organizations, and author names cleanly into the native script (only keep universal acronyms like UN, EU, AI, GDP, WHO if natural).
-4. For Spanish (es), French (fr), and Portuguese (pt), write idiomatic journalistic Spanish/French/Portuguese with zero English prose remnants.
+3. For Bengali (bn), Chinese (zh), Hindi (hi), Arabic (ar), Russian (ru), Japanese (ja), and Urdu (ur), transliterate personal names, cities, countries, organizations, and author names cleanly into the native script (only keep universal acronyms like UN, EU, AI, GDP, WHO if natural).
+4. For Spanish (es), French (fr), Portuguese (pt), and German (de), write idiomatic journalistic Spanish/French/Portuguese/German with zero English prose remnants.
 5. Preserve exact HTML tags (<p>, </p>), numbers, and paragraph breaks \\n\\n.
 Return ONE valid JSON object keyed by (${group.join(', ')}), each mapping to the exact same keys as Input JSON.
 Input JSON:
@@ -2689,15 +2711,21 @@ ${JSON.stringify(groupPayload)}`;
         }
       }
       if (fallbackJobs.length > 0 && Date.now() < deadlineAt - 1000) {
+        let unsavedCount = 0;
         await runBoundedPool(
           fallbackJobs,
-          isPublishPriority ? 3 : 2,
+          isPublishPriority ? 6 : 3,
           async (job) => {
             if (!isPublishPriority && liveTranslateInFlight > 0) return;
             const tr = await translateTextWithMtFallback(job.text, job.lang, 'en');
             if (isValidTranslationEntry(job.lang, job.text, tr)) {
               cache[translationCacheKey(job.lang, job.text)] = tr.trim();
               savedKeys += 1;
+              unsavedCount += 1;
+              if (unsavedCount >= 8) {
+                unsavedCount = 0;
+                persistTranslationsCache();
+              }
             }
           },
           deadlineAt
@@ -5288,6 +5316,8 @@ Return strict JSON matching the schema.`;
     }
     setInterval(() => {
       void promoteDueScheduledArticles();
+      // 5-minute SLA guarantee: keep sweeping any recently published or incomplete articles across all 16 languages
+      warmExistingArticlesOnStartup();
       if (!autoState.autoSearchEnabled || autoState.isAutoScanning) return;
       const nextAt = autoState.nextAutoScanAt ? Date.parse(autoState.nextAutoScanAt) : 0;
       if (!nextAt || Date.now() >= nextAt) {
@@ -5886,7 +5916,7 @@ Return strict JSON matching the schema.`;
 ABSOLUTE ZERO-MIX RULES:
 - Leave ZERO untranslated English sentences, phrases, headlines, captions, tags, titles, or common words.
 - Never mix/fuse English letters inside native words (no "উদ্বandোধনী" or "Mentorsরা").
-- For Bengali (bn), Chinese (zh), Hindi (hi), and Arabic (ar), transliterate personal, author, city, country, and organization names cleanly into the native script.
+- For Bengali (bn), Chinese (zh), Hindi (hi), Arabic (ar), Russian (ru), Japanese (ja), Urdu (ur), and Korean (ko), transliterate personal, author, city, country, and organization names cleanly into the native script.
 - Preserve exact JSON keys, HTML tags, numbers, and paragraph breaks \\n\\n.
 Return valid JSON only with the exact same keys.
 ${JSON.stringify(payload)}`;
@@ -6078,6 +6108,19 @@ ${JSON.stringify(payload)}`;
     PT: 'pt',
     AO: 'pt',
     MZ: 'pt',
+    RU: 'ru',
+    BY: 'ru',
+    KZ: 'ru',
+    KG: 'ru',
+    JP: 'ja',
+    PK: 'ur',
+    DE: 'de',
+    AT: 'de',
+    CH: 'de',
+    IT: 'it',
+    TR: 'tr',
+    KR: 'ko',
+    ID: 'id',
     US: 'en',
     GB: 'en',
     CA: 'en',
@@ -6132,6 +6175,12 @@ ${JSON.stringify(payload)}`;
     'Europe/Madrid': 'es', 'America/Mexico_City': 'es', 'America/Argentina/Buenos_Aires': 'es', 'America/Bogota': 'es', 'America/Lima': 'es', 'America/Santiago': 'es', 'America/Caracas': 'es', 'America/Havana': 'es', 'America/Montevideo': 'es',
     'Asia/Shanghai': 'zh', 'Asia/Hong_Kong': 'zh', 'Asia/Macau': 'zh', 'Asia/Taipei': 'zh',
     'America/Sao_Paulo': 'pt', 'America/Fortaleza': 'pt', 'America/Recife': 'pt', 'America/Bahia': 'pt', 'Europe/Lisbon': 'pt',
+    'Europe/Moscow': 'ru', 'Asia/Yekaterinburg': 'ru', 'Asia/Novosibirsk': 'ru', 'Asia/Vladivostok': 'ru', 'Europe/Minsk': 'ru',
+    'Asia/Tokyo': 'ja',
+    'Asia/Karachi': 'ur',
+    'Europe/Berlin': 'de', 'Europe/Vienna': 'de', 'Europe/Zurich': 'de',
+    'Europe/Rome': 'it', 'Europe/Istanbul': 'tr', 'Asia/Seoul': 'ko',
+    'Asia/Jakarta': 'id', 'Asia/Makassar': 'id', 'Asia/Jayapura': 'id', 'Asia/Pontianak': 'id',
     'America/New_York': 'en', 'America/Chicago': 'en', 'America/Denver': 'en', 'America/Los_Angeles': 'en', 'America/Toronto': 'en', 'Europe/London': 'en', 'Australia/Sydney': 'en', 'Australia/Melbourne': 'en', 'Pacific/Auckland': 'en', 'Asia/Singapore': 'en', 'Europe/Dublin': 'en',
   };
 
@@ -6311,7 +6360,7 @@ ${JSON.stringify(payload)}`;
     const country = geo.country;
     const tz = String(req.query?.tz || '').trim();
 
-    const supported = new Set(['en', 'zh', 'hi', 'es', 'fr', 'ar', 'bn', 'pt', 'ru', 'ja', 'ur', 'it', 'de', 'tr', 'ko']);
+    const supported = new Set(['en', 'zh', 'hi', 'es', 'fr', 'ar', 'bn', 'pt', 'ru', 'ja', 'ur', 'it', 'de', 'tr', 'ko', 'id']);
     let language = country && COUNTRY_TO_LANG[country] ? COUNTRY_TO_LANG[country] : '';
     let detectedByCountry = Boolean(language);
 
@@ -6389,7 +6438,7 @@ ${JSON.stringify(payload)}`;
   app.get('/api/weather', async (req: Request, res: Response) => {
     const langHint = String(req.query.lang || '').toLowerCase();
     const langFallbackCountry: Record<string, string> = {
-      bn: 'BD', zh: 'CN', hi: 'IN', ar: 'SA', fr: 'FR', es: 'ES', pt: 'BR', en: 'BD',
+      bn: 'BD', zh: 'CN', hi: 'IN', ar: 'SA', fr: 'FR', es: 'ES', pt: 'BR', ru: 'RU', ja: 'JP', ur: 'PK', de: 'DE', it: 'IT', tr: 'TR', ko: 'KR', id: 'ID', en: 'BD',
     };
     const geo = await resolveVisitorGeo(req);
     const countryCode = geo.country || langFallbackCountry[langHint] || 'BD';
@@ -6860,12 +6909,12 @@ Return strict JSON matching the schema.`;
     );
 
     const ws = readJson<WorkspaceData>(WORKSPACE_FILE, DEFAULT_WORKSPACE);
-    const subId = `seo-8lang-${Date.now()}`;
+    const subId = `seo-16lang-${Date.now()}`;
     ws.seoSubmissions = {
       ...ws.seoSubmissions,
       [subId]: {
         id: subId,
-        channel: 'All 8 Languages (Google News + GSC + IndexNow + WebSub)',
+        channel: 'All 16 Languages (Google News + GSC + IndexNow + WebSub)',
         url: '/sitemap_index.xml',
         mode: 'manual',
         status: `${SSR_LANG_CODES.length} Langs (${urlList.length} URLs)`,
@@ -7051,7 +7100,7 @@ Return strict JSON matching the schema.`;
         `Headquarters: ${settings.officeAddress || 'New York & Dhaka'}`,
         '',
         '/* SITE */',
-        'Languages: 8 (en, bn, zh, hi, es, fr, ar, pt)',
+        'Languages: 16 (en, bn, zh, hi, es, fr, ar, pt, ru, ja, ur, de, it, tr, ko, id)',
         'Standards: HTML5, Schema.org NewsArticle, SpeakableSpecification, Google News Sitemap, Image Sitemap, Video Sitemap, WebSub, IndexNow, oEmbed, RSS 2.0, Atom 1.0, JSON Feed 1.1',
       ].join('\n') + '\n'
     );
@@ -7743,10 +7792,11 @@ ${itemsXml}
 
   function warmExistingArticlesOnStartup() {
     const allRecords = getAllMergedArticleRecords();
-    const wsIds = new Set(Object.keys(readJson<WorkspaceData>(WORKSPACE_FILE, DEFAULT_WORKSPACE).articles || {}));
     const cache = getTranslationsCache();
+    const nowMs = Date.now();
+    const FIVE_MIN_MS = 5 * 60_000;
     const missingArticles = allRecords.filter((r) => {
-      if (!wsIds.has(String(r.id || '')) || !isArticlePubliclyVisible(r as unknown as Article)) {
+      if (!isArticlePubliclyVisible(r as unknown as Article)) {
         return false;
       }
       const tText = String(r.title || '').trim();
@@ -7760,8 +7810,11 @@ ${itemsXml}
           (cText && !isValidTranslationEntry(lang, cText, cache[translationCacheKey(lang, cText)]))
       );
     });
+    // Prioritize brand-new posts (published within last 5 minutes) first so every new post finishes inside 5 minutes
     for (const rec of missingArticles) {
-      queueArticlePreTranslation(rec, false);
+      const pubMs = Date.parse(String(rec.publishedAt || rec.createdAt || ''));
+      const isFresh = !Number.isNaN(pubMs) && nowMs - pubMs <= FIVE_MIN_MS;
+      queueArticlePreTranslation(rec, isFresh);
     }
   }
 

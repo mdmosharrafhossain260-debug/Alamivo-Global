@@ -14,7 +14,7 @@ export interface OnPageSeoAudit {
 }
 
 export const ALL_SITE_LANG_CODES = [
-  'en', 'bn', 'zh', 'hi', 'es', 'fr', 'ar', 'pt',
+  'en', 'bn', 'zh', 'hi', 'es', 'fr', 'ar', 'pt', 'ru', 'ja', 'ur', 'de', 'it', 'tr', 'ko', 'id',
 ] as const;
 
 const SITE_LANG_SET = new Set<string>(ALL_SITE_LANG_CODES);

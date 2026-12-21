@@ -5,7 +5,7 @@
   --font-serif: "Fraunces", Georgia, serif;
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-  --font-brand: "Bodoni Moda", "Cinzel", Georgia, serif;
+  --font-brand: "Cinzel", "Playfair Display", Georgia, serif;
 }
 
 @layer base {
@@ -83,19 +83,20 @@
   html[lang^="pt"],
   html[lang^="de"],
   html[lang^="it"],
-  html[lang^="tr"] {
+  html[lang^="tr"],
+  html[lang^="id"] {
     --font-serif: "Fraunces", "Playfair Display", Georgia, serif;
     --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
-    --font-brand: "Bodoni Moda", "Cinzel", Georgia, serif;
+    --font-brand: "Cinzel", "Playfair Display", Georgia, serif;
   }
 }
 
 /* Per-language logo masthead font tuning (ONLY affects .font-brand; overrides utility font-black to prevent faux-bolding) */
 html .font-brand {
   font-family: var(--font-brand);
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  font-optical-sizing: auto;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 0.94;
 }
 
 html[lang^="bn"] .font-brand {
@@ -126,12 +127,46 @@ html[lang^="zh"] .font-brand {
   line-height: 1.05;
 }
 
+html[lang^="en"] .font-brand,
 html[lang^="es"] .font-brand,
 html[lang^="fr"] .font-brand,
-html[lang^="pt"] .font-brand {
-  font-family: "Bodoni Moda", "Cinzel", Georgia, serif;
-  font-weight: 900;
+html[lang^="pt"] .font-brand,
+html[lang^="de"] .font-brand,
+html[lang^="it"] .font-brand,
+html[lang^="tr"] .font-brand,
+html[lang^="id"] .font-brand {
+  font-family: "Cinzel", "Playfair Display", Georgia, serif;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 0.94;
+}
+
+html[lang^="ru"] .font-brand {
+  font-family: "Playfair Display", "Bodoni Moda", Georgia, serif;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1.05;
+}
+
+html[lang^="ja"] .font-brand {
+  font-family: "Shippori Mincho", "Noto Serif SC", serif;
+  font-weight: 800;
   letter-spacing: 0.04em;
+  line-height: 1.08;
+}
+
+html[lang^="ur"] .font-brand {
+  font-family: "Noto Nastaliq Urdu", "Amiri", Georgia, serif;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.5;
+}
+
+html[lang^="ko"] .font-brand {
+  font-family: "Noto Serif KR", "Cinzel", serif;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  line-height: 1.08;
 }
 
 @keyframes marqueeScroll {

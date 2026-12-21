@@ -105,8 +105,12 @@ function NotFoundView({ onHome, onLatest }: { onHome: () => void; onLatest: () =
 function PortalShell() {
   const {
     articles,
+    allArticles,
     categories,
     adSlots,
+    language,
+    langMeta,
+    setLanguage,
     route,
     routeParam,
     navigate,
@@ -205,6 +209,44 @@ function PortalShell() {
       const article = articles.find((a) => a.slug === routeParam || a.id === routeParam);
       if (!article) {
         if (!workspaceLoaded) return <LoadingSkeleton />;
+        const existsUntranslated =
+          language !== 'en' &&
+          allArticles.some((a) => a.slug === routeParam || a.id === routeParam);
+        if (existsUntranslated) {
+          return (
+            <div className="max-w-xl mx-auto px-4 py-16 text-center">
+              <div className="border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#171a21] rounded-sm p-8 space-y-4">
+                <p className="text-[11px] font-bold uppercase tracking-widest text-[#D92027]">
+                  {langMeta.nativeName}
+                </p>
+                <h1 className="font-serif text-2xl font-bold text-stone-900 dark:text-stone-100">
+                  {language === 'bn' ? 'অনুবাদ প্রক্রিয়াধীন রয়েছে' : 'Translation in progress'}
+                </h1>
+                <p className="text-sm text-stone-600 dark:text-stone-400">
+                  {language === 'bn'
+                    ? 'এই প্রতিবেদনটি এখনো বাংলায় অনুবাদ হয়নি। অনুবাদ সম্পন্ন হলে এখানে স্বয়ংক্রিয়ভাবে দেখাবে—ততক্ষণ ইংরেজি সংস্করণে পড়তে পারেন।'
+                    : `This report is not yet translated into ${langMeta.englishName}. Once translated, it will appear automatically here. You can read the original English edition now.`}
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setLanguage('en')}
+                    className="px-5 py-2.5 bg-[#D92027] text-white text-xs font-bold rounded-sm hover:bg-red-700 cursor-pointer"
+                  >
+                    Read in English
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate('home')}
+                    className="px-5 py-2.5 border border-stone-300 dark:border-stone-700 text-stone-800 dark:text-stone-200 text-xs font-bold rounded-sm hover:border-[#D92027] cursor-pointer"
+                  >
+                    {t.frontPage}
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        }
         return (
           <NotFoundView
             onHome={() => navigate('home')}

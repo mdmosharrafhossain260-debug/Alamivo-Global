@@ -891,6 +891,7 @@ export const SEED_ARTICLE_TRANSLATIONS: Record<NonEnLang, Record<string, Article
     'art-17': { title: '제때 내린 봄비에 실헷 차 농장들 풍년 수확 축하', excerpt: '차 경매 시장에서 최상급 찻잎 품질과 활발한 수출 입찰 기록.', content: '균형 잡힌 봄비 덕분에 모울비바자르와 실헷 계곡 차 농장이 계절 목표를 초과 달성했습니다.' },
     'art-18': { title: '대법원, 상사 분쟁 신속 심리를 위한 새 지침 발령', excerpt: '디지털 사건 추적 규칙으로 계약 및 지식재산 소송 기간 절반 단축 목표.', content: '상고심 재판부는 상사 법정의 자동 심리 일정 및 엄격한 기일 연기 제한을 명령했습니다.' },
   },
+  id: {},
 };
 
 export const SEED_BREAKING_TRANSLATIONS: Record<NonEnLang, Record<string, string>> = {
@@ -964,6 +965,7 @@ export const SEED_BREAKING_TRANSLATIONS: Record<NonEnLang, Record<string, string
     'bn-2': '야간 경기 마지막 오버 극적 승리… 타이거즈 시리즈 우승 임박',
     'bn-3': '의회, 공익 및 재정 투명성 강화 3대 개혁 법안 가결',
   },
+  id: {},
 };
 
 export const SEED_AFFILIATE_TRANSLATIONS: Record<NonEnLang, Record<string, AffiliateSeedTranslation>> = {
@@ -1036,6 +1038,11 @@ export const SEED_AFFILIATE_TRANSLATIONS: Record<NonEnLang, Record<string, Affil
     'aff-01': { title: '2026 글로벌 시장 인텔리전스 연차 보고서', badgeText: '에디터 추천', ctaText: '혜택 보기', customShareBody: 'ALAMIVO 애널리스트가 엄선한 거시경제 전망과 중앙은행 브리핑.' },
     'aff-02': { title: '클라우드 및 AI 아키텍처 실무 매뉴얼', badgeText: '한정 특가', ctaText: '가이드 받기', customShareBody: '분산 시스템과 보안을 위한 실전 엔지니어링 청사진.' },
     'aff-03': { title: 'ALAMIVO 디지털·지면 올액세스 패스', badgeText: '추천 상품', ctaText: '구독하기', customShareBody: '전 세계 지국 보도, 인터랙티브 E-페이퍼 및 심층 기획 무제한 열람.' },
+  },
+  id: {
+    'aff-01': { title: 'Laporan Tahunan Intelijen Pasar Global 2026', badgeText: 'Pilihan Editor', ctaText: 'Lihat Penawaran', customShareBody: 'Prospek makroekonomi dan ringkasan bank sentral yang dikurasi analis ALAMIVO.' },
+    'aff-02': { title: 'Panduan Praktis Arsitektur Cloud & AI', badgeText: 'Penawaran Terbatas', ctaText: 'Dapatkan Panduan', customShareBody: 'Cetak biru rekayasa praktis untuk sistem terdistribusi dan keamanan AI.' },
+    'aff-03': { title: 'Akses Penuh Digital & E-Paper ALAMIVO', badgeText: 'Unggulan', ctaText: 'Berlangganan', customShareBody: 'Akses tanpa batas ke biro global, E-Paper interaktif, dan laporan mendalam.' },
   },
 };
 
@@ -1236,6 +1243,11 @@ export const SEED_PERSON_NAMES: Record<NonEnLang, Record<string, string>> = {
     'ALAMIVO Reader': 'ALAMIVO 독자',
     'ALAMIVO Correspondent': 'ALAMIVO 특파원',
   },
+  id: {
+    'ALAMIVO Desk': 'Meja Redaksi ALAMIVO',
+    'ALAMIVO Reader': 'Pembaca ALAMIVO',
+    'ALAMIVO Correspondent': 'Koresponden ALAMIVO',
+  },
 };
 
 export const SEED_PHOTO_CREDITS: Record<NonEnLang, Record<string, string>> = {
@@ -1364,6 +1376,13 @@ export const SEED_PHOTO_CREDITS: Record<NonEnLang, Record<string, string>> = {
     'ALAMIVO Sports Desk': 'ALAMIVO 스포츠 데스크',
     'ALAMIVO Geneva Bureau': 'ALAMIVO 제네바 지국',
     'ALAMIVO Graphics Desk': 'ALAMIVO 그래픽 팀',
+  },
+  id: {
+    'ALAMIVO Photo Archive': 'Arsip Foto ALAMIVO',
+    'ALAMIVO Parliamentary Desk': 'Meja Parlemen ALAMIVO',
+    'ALAMIVO Sports Desk': 'Meja Olahraga ALAMIVO',
+    'ALAMIVO Geneva Bureau': 'Biro Jenewa ALAMIVO',
+    'ALAMIVO Graphics Desk': 'Meja Grafis ALAMIVO',
   },
 };
 
@@ -1494,6 +1513,7 @@ export const SEED_IMAGE_CAPTIONS: Record<NonEnLang, Record<string, string>> = {
     'art-06': '다자간 기후 기금 총회에 참석한 각국 대표단.',
     'art-07': '중소기업 유동성 정책을 정리한 보도 인포그래픽.',
   },
+  id: {},
 };
 
 export const SEED_SETTINGS_META: Record<
@@ -1583,6 +1603,12 @@ export const SEED_SETTINGS_META: Record<
     issue: '제318호',
     price: '$2.50',
     officeAddress: '뉴욕 메리디안 애비뉴 125번지 1400호 · 지역 지국: 다카 카르완 바자르 1215',
+  },
+  id: {
+    volume: 'Vol. 27',
+    issue: 'Edisi 318',
+    price: '$2.50',
+    officeAddress: '125 Meridian Avenue, Suite 1400, New York · Biro Regional: Karwan Bazar, Dhaka-1215',
   },
 };
 
@@ -2215,6 +2241,13 @@ export const SEED_TAG_TRANSLATIONS: Record<NonEnLang, Record<string, string>> = 
     'Video Report': '영상 리포트', 'Sylhet': '실헷', 'Tea Industry': '차 산업', 'Agriculture': '농업',
     'Law': '법률', 'Judiciary': '사법', 'Commercial Court': '상사법원', 'Rajshahi': '라지샤히', 'Architecture': '건축',
   },
+  id: {
+    'Technology': 'Teknologi', 'AI': 'AI', 'Economy': 'Ekonomi', 'Finance': 'Keuangan', 'Markets': 'Pasar',
+    'World': 'Dunia', 'Politics': 'Politik', 'Business': 'Bisnis', 'Sports': 'Olahraga', 'Science': 'Sains',
+    'Health': 'Kesehatan', 'Climate': 'Iklim', 'Culture': 'Budaya', 'Opinion': 'Opini', 'Education': 'Pendidikan',
+    'Energy': 'Energi', 'Bangladesh': 'Bangladesh', 'Dhaka': 'Dhaka', 'Global': 'Global', 'Breaking': 'Terkini',
+    'Analysis': 'Analisis', 'Law': 'Hukum', 'Judiciary': 'Peradilan', 'Agriculture': 'Pertanian', 'Architecture': 'Arsitektur',
+  },
 };
 
 export interface AdSlotSeedTranslation {
@@ -2549,6 +2582,13 @@ export const SEED_AD_TRANSLATIONS: Record<NonEnLang, Record<string, AdSlotSeedTr
     'AD-11': { name: '사이드바 피처 슬롯 01 — ALAMIVO', adText: '오늘의 디지털 E-페이퍼 읽기' },
     'AD-STICKY': { name: '하단 고정 파트너 바', adText: 'ALAMIVO와 함께 글로벌 브랜드 영향력을 넓히세요.' },
   },
+  id: {
+    'AD-01': { name: 'Ruang Mitra Masthead Utama ALAMIVO', adText: 'Ruang Mitra Masthead Utama ALAMIVO — Jangkau pembaca di seluruh dunia' },
+    'AD-02': { name: 'Sorotan Merek Global — Di Bawah Navigasi', adText: 'Sorotan Merek Global — Perluas jangkauan merek Anda bersama ALAMIVO' },
+    'AD-10': { name: 'Etalase Merek Native Dalam Artikel', adText: 'Berlangganan edisi broadsheet global ALAMIVO — dunia dalam genggaman.' },
+    'AD-11': { name: 'Slot Fitur Bilah Samping 01 — ALAMIVO', adText: 'Baca E-Paper Digital Hari Ini' },
+    'AD-STICKY': { name: 'Bilah Mitra Bawah Tetap', adText: 'Perluas jangkauan merek global Anda bersama ALAMIVO.' },
+  },
 };
 
 export const SEED_COMMENT_TRANSLATIONS: Record<NonEnLang, Record<string, string>> = {
@@ -2607,5 +2647,9 @@ export const SEED_COMMENT_TRANSLATIONS: Record<NonEnLang, Record<string, string>
   ko: {
     'cmt-1': '지선 버스와 통합된 스마트카드 연동이 도입되면 매일의 출퇴근이 훨씬 수월해질 것입니다.',
     'cmt-2': '조달 진행 내역을 14일 이내에 공개하도록 한 것은 투명성 제고의 핵심 조치입니다.',
+  },
+  id: {
+    'cmt-1': 'Integrasi kartu pintar dengan bus pengumpan akan sangat memudahkan perjalanan harian.',
+    'cmt-2': 'Kewajiban publikasi progres pengadaan dalam 14 hari adalah langkah penting untuk transparansi.',
   },
 };

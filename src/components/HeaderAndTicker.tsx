@@ -59,6 +59,7 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
     staffUser,
     language,
     setLanguage,
+    prefetchLanguageBundle,
     langMeta,
     languages,
     t,
@@ -105,6 +106,29 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
   const desktopLangRef = useRef<HTMLDivElement>(null);
   const stickySentinelRef = useRef<HTMLDivElement>(null);
   const closeHoverTimer = useRef<number | null>(null);
+  const closeLangTimer = useRef<number | null>(null);
+
+  const openLangHover = () => {
+    if (closeLangTimer.current) {
+      window.clearTimeout(closeLangTimer.current);
+      closeLangTimer.current = null;
+    }
+    setHoverMenu(null);
+    setLangOpen(true);
+  };
+
+  const scheduleCloseLang = () => {
+    if (closeLangTimer.current) window.clearTimeout(closeLangTimer.current);
+    closeLangTimer.current = window.setTimeout(() => {
+      setLangOpen(false);
+    }, 160);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (closeLangTimer.current) window.clearTimeout(closeLangTimer.current);
+    };
+  }, []);
 
   // Track when the sticky menubar sticks to top of viewport
   useEffect(() => {
@@ -292,8 +316,13 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
           : 'gap-0.5 sm:gap-1 ps-1.5 border-s border-stone-200 dark:border-stone-800'
       }`}
     >
-      {/* 1. Global Translate Dropdown (Top 8 World Languages) */}
-      <div ref={refObj} className="relative">
+      {/* 1. Global Translate Dropdown (Top 16 World Languages) */}
+      <div
+        ref={refObj}
+        className="relative"
+        onMouseEnter={openLangHover}
+        onMouseLeave={scheduleCloseLang}
+      >
         <button
           type="button"
           onClick={() => setLangOpen((v) => !v)}
@@ -313,12 +342,15 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
 
         {langOpen && (
           <div
-            role="listbox"
-            aria-label={t.topLanguagesLabel}
-            className={`absolute top-full mt-2 z-50 w-[min(22.5rem,calc(100vw-1rem))] sm:w-[360px] bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-md shadow-2xl overflow-hidden ${
+            className={`absolute top-full pt-2 z-50 w-[min(22.5rem,calc(100vw-1rem))] sm:w-[360px] ${
               langMeta.dir === 'rtl' ? 'left-0' : 'right-0'
             }`}
           >
+            <div
+              role="listbox"
+              aria-label={t.topLanguagesLabel}
+              className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-md shadow-2xl overflow-hidden"
+            >
             <div className="px-3.5 py-2 bg-stone-50 dark:bg-stone-800/80 border-b border-stone-200 dark:border-stone-700 flex items-center justify-between">
               <div className="flex items-center gap-2 text-xs font-bold text-stone-900 dark:text-white">
                 <Globe className="w-3.5 h-3.5 text-[#D92027] dark:text-rose-400" />
@@ -328,7 +360,7 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
                 {fmtNum(languages.length)}
               </span>
             </div>
-            <div className="grid grid-cols-2 gap-1.5 p-2">
+            <div className="grid grid-cols-2 gap-1 p-1.5">
               {languages.map((item) => {
                 const active = item.code === language;
                 return (
@@ -337,11 +369,13 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
                     type="button"
                     role="option"
                     aria-selected={active}
+                    onMouseEnter={() => prefetchLanguageBundle(item.code)}
+                    onFocus={() => prefetchLanguageBundle(item.code)}
                     onClick={() => {
                       setLanguage(item.code);
                       setLangOpen(false);
                     }}
-                    className={`w-full px-2.5 py-2 rounded border flex items-center justify-between gap-1.5 text-start transition-colors cursor-pointer min-w-0 ${
+                    className={`w-full px-2.5 py-1.5 rounded border flex items-center justify-between gap-1.5 text-start transition-colors cursor-pointer min-w-0 ${
                       active
                         ? 'border-[#D92027]/40 bg-rose-50/90 dark:bg-rose-950/40 text-[#D92027] dark:text-rose-300'
                         : 'border-stone-200/70 dark:border-stone-800 hover:bg-stone-50 dark:hover:bg-stone-800/60 hover:border-stone-300 dark:hover:border-stone-700 text-stone-800 dark:text-stone-200'
@@ -362,6 +396,7 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
                   </button>
                 );
               })}
+            </div>
             </div>
           </div>
         )}

@@ -378,7 +378,8 @@ export type LanguageCode =
   | 'it'
   | 'de'
   | 'tr'
-  | 'ko';
+  | 'ko'
+  | 'id';
 
 export interface LanguageMeta {
   code: LanguageCode;
