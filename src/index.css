@@ -5,7 +5,7 @@
   --font-serif: "Fraunces", Georgia, serif;
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-  --font-brand: "Cinzel", "Playfair Display", Georgia, serif;
+  --font-brand: "Fraunces", Georgia, serif;
 }
 
 @layer base {
@@ -87,16 +87,17 @@
   html[lang^="id"] {
     --font-serif: "Fraunces", "Playfair Display", Georgia, serif;
     --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
-    --font-brand: "Cinzel", "Playfair Display", Georgia, serif;
+    --font-brand: "Fraunces", Georgia, serif;
   }
 }
 
 /* Per-language logo masthead font tuning (ONLY affects .font-brand; overrides utility font-black to prevent faux-bolding) */
 html .font-brand {
   font-family: var(--font-brand);
-  font-weight: 700;
-  letter-spacing: 0.1em;
+  font-weight: 800;
+  letter-spacing: 0.02em;
   line-height: 0.94;
+  font-optical-sizing: auto;
 }
 
 html[lang^="bn"] .font-brand {
@@ -135,10 +136,11 @@ html[lang^="de"] .font-brand,
 html[lang^="it"] .font-brand,
 html[lang^="tr"] .font-brand,
 html[lang^="id"] .font-brand {
-  font-family: "Cinzel", "Playfair Display", Georgia, serif;
-  font-weight: 700;
-  letter-spacing: 0.1em;
+  font-family: "Fraunces", Georgia, serif;
+  font-weight: 800;
+  letter-spacing: 0.02em;
   line-height: 0.94;
+  font-optical-sizing: auto;
 }
 
 html[lang^="ru"] .font-brand {
