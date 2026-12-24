@@ -16,7 +16,7 @@
   "functions": {
     "api/index.ts": {
       "maxDuration": 60,
-      "includeFiles": "{data/**,api/_dist-index.html,index.html,firebase-applet-config.json}"
+      "includeFiles": "{data/*.json,api/_dist-index.html,index.html,firebase-applet-config.json}"
     }
   },
   "rewrites": [
@@ -25,7 +25,7 @@
       "destination": "/api/index.ts"
     },
     {
-      "source": "/((?!assets/|src/assets/|favicon\\.svg).*)",
+      "source": "/((?!assets/|src/assets/|uploads/|favicon\\.svg).*)",
       "destination": "/api/index.ts"
     }
   ]

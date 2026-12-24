@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { getRealArticleImage } from '../data/seedData';
 
 interface ResilientImageProps {
   src?: string;
@@ -13,8 +14,6 @@ interface ResilientImageProps {
   width?: number;
   height?: number;
 }
-
-const PHOTO_BACKUP_URL = '/src/assets/images/alamivo_global_horizon_1796729824789.jpg';
 
 function buildResolvePhotoUrl(alt: string, articleId?: string, categoryId?: string): string {
   const params = new URLSearchParams();
@@ -57,7 +56,7 @@ export function ResilientImage({
     }
     if (attempt === 1) {
       setAttempt(2);
-      setCurrentSrc(PHOTO_BACKUP_URL);
+      setCurrentSrc(getRealArticleImage(articleId || alt || 'alamivo', categoryId || 'international'));
     }
   };
 

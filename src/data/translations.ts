@@ -636,7 +636,7 @@ export interface UiStrings {
 const EN_UI: UiStrings = {
   globalTranslate: 'Translate',
   selectLanguage: 'Global Language Edition',
-  topLanguagesLabel: 'Top 16 World Languages',
+  topLanguagesLabel: 'Translate',
   epaper: 'E-Paper',
   newsletter: 'Newsletter',
   latest: 'Latest',
@@ -826,7 +826,7 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UiStrings> = {
   bn: {
     globalTranslate: 'ভাষা',
     selectLanguage: 'বৈশ্বিক ভাষা সংস্করণ',
-    topLanguagesLabel: 'বিশ্বের শীর্ষ ১৬টি ভাষা',
+    topLanguagesLabel: 'অনুবাদ করুন',
     epaper: 'ই-পেপার',
     newsletter: 'নিউজলেটার',
     latest: 'সর্বশেষ',
@@ -1013,7 +1013,7 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UiStrings> = {
   hi: {
     globalTranslate: 'भाषा',
     selectLanguage: 'वैश्विक भाषा संस्करण',
-    topLanguagesLabel: 'विश्व की शीर्ष १६ भाषाएँ',
+    topLanguagesLabel: 'अनुवाद करें',
     epaper: 'ई-पेपर',
     newsletter: 'न्यूज़लेटर',
     latest: 'ताज़ा',
@@ -1200,7 +1200,7 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UiStrings> = {
   es: {
     globalTranslate: 'Idioma',
     selectLanguage: 'Edición Global por Idioma',
-    topLanguagesLabel: '16 Idiomas Principales del Mundo',
+    topLanguagesLabel: 'Traducir',
     epaper: 'Edición Impresa',
     newsletter: 'Boletín',
     latest: 'Últimas',
@@ -1387,7 +1387,7 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UiStrings> = {
   fr: {
     globalTranslate: 'Langue',
     selectLanguage: 'Édition Linguistique Mondiale',
-    topLanguagesLabel: '16 Langues Principales du Monde',
+    topLanguagesLabel: 'Traduire',
     epaper: 'Journal Numérique',
     newsletter: 'Infolettre',
     latest: 'À la Une',
@@ -1574,7 +1574,7 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UiStrings> = {
   ar: {
     globalTranslate: 'اللغة',
     selectLanguage: 'النسخة العالمية للغات',
-    topLanguagesLabel: 'أهم ١٦ لغة في العالم',
+    topLanguagesLabel: 'ترجم',
     epaper: 'النسخة الورقية',
     newsletter: 'النشرة البريدية',
     latest: 'الأحدث',
@@ -1761,7 +1761,7 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UiStrings> = {
   zh: {
     globalTranslate: '语言',
     selectLanguage: '全球语言版本',
-    topLanguagesLabel: '全球十六大主要语言',
+    topLanguagesLabel: '翻译',
     epaper: '电子报',
     newsletter: '每日简报',
     latest: '最新',
@@ -1948,7 +1948,7 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UiStrings> = {
   pt: {
     globalTranslate: 'Idioma',
     selectLanguage: 'Edição Global de Idiomas',
-    topLanguagesLabel: '16 Principais Idiomas do Mundo',
+    topLanguagesLabel: 'Traduzir',
     epaper: 'Jornal Digital',
     newsletter: 'Boletim',
     latest: 'Últimas',
@@ -2135,7 +2135,7 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UiStrings> = {
   ru: {
     globalTranslate: 'Язык',
     selectLanguage: 'Мировая языковая версия',
-    topLanguagesLabel: '16 главных языков мира',
+    topLanguagesLabel: 'Перевести',
     epaper: 'Е-газета',
     newsletter: 'Рассылка',
     latest: 'Свежее',
@@ -2322,7 +2322,7 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UiStrings> = {
   ja: {
     globalTranslate: '言語',
     selectLanguage: 'グローバル言語版',
-    topLanguagesLabel: '世界の主要16言語',
+    topLanguagesLabel: '翻訳',
     epaper: '電子版新聞',
     newsletter: 'ニュースレター',
     latest: '最新',
@@ -2509,7 +2509,7 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UiStrings> = {
   ur: {
     globalTranslate: 'زبان',
     selectLanguage: 'عالمی زبان کا ایڈیشن',
-    topLanguagesLabel: 'دنیا کی سرفہرست ۱۶ زبانیں',
+    topLanguagesLabel: 'ترجمہ کریں',
     epaper: 'ای پیپر',
     newsletter: 'نیوز لیٹر',
     latest: 'تازہ ترین',
@@ -2697,7 +2697,7 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UiStrings> = {
     ...EN_UI,
     globalTranslate: 'Lingua',
     selectLanguage: 'Edizione Lingua Globale',
-    topLanguagesLabel: 'Le 16 Lingue Principali',
+    topLanguagesLabel: 'Traduci',
     epaper: 'E-Paper',
     newsletter: 'Newsletter',
     latest: 'Ultime',
@@ -2745,7 +2745,7 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UiStrings> = {
   de: {
     globalTranslate: 'Sprache',
     selectLanguage: 'Globale Sprachausgabe',
-    topLanguagesLabel: 'Top 16 Weltsprachen',
+    topLanguagesLabel: 'Übersetzen',
     epaper: 'E-Paper',
     newsletter: 'Newsletter',
     latest: 'Aktuell',
@@ -2933,7 +2933,7 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UiStrings> = {
     ...EN_UI,
     globalTranslate: 'Dil',
     selectLanguage: 'Küresel Dil Edisyonu',
-    topLanguagesLabel: 'Dünyanın En Çok Konuşulan 16 Dili',
+    topLanguagesLabel: 'Çevir',
     epaper: 'E-Gazete',
     newsletter: 'Bülten',
     latest: 'Son Dakika',
@@ -2982,7 +2982,7 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UiStrings> = {
     ...EN_UI,
     globalTranslate: '언어',
     selectLanguage: '글로벌 언어판',
-    topLanguagesLabel: '세계 주요 16개 언어',
+    topLanguagesLabel: '번역',
     epaper: '전자신문',
     newsletter: '뉴스레터',
     latest: '최신',
@@ -3031,7 +3031,7 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UiStrings> = {
     ...EN_UI,
     globalTranslate: 'Bahasa',
     selectLanguage: 'Edisi Bahasa Global',
-    topLanguagesLabel: '16 Bahasa Utama Dunia',
+    topLanguagesLabel: 'Terjemahkan',
     epaper: 'E-Paper',
     newsletter: 'Buletin',
     latest: 'Terbaru',

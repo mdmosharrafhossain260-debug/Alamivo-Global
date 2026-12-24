@@ -1,13 +1,13 @@
 {
-  "totalRequests": 371,
-  "totalInputTokens": 168126,
-  "totalOutputTokens": 169017,
-  "estimatedCostUsd": 0.063315,
+  "totalRequests": 387,
+  "totalInputTokens": 178388,
+  "totalOutputTokens": 175131,
+  "estimatedCostUsd": 0.065921,
   "byOperation": {
     "translate_batch": {
-      "requests": 196,
-      "tokens": 226135,
-      "costUsd": 0.045402
+      "requests": 212,
+      "tokens": 242511,
+      "costUsd": 0.048008
     },
     "translate_live": {
       "requests": 155,
@@ -20,5 +20,5 @@
       "costUsd": 0.000729
     }
   },
-  "updatedAt": "2026-12-21T11:13:37.186Z"
+  "updatedAt": "2026-12-24T08:55:49.057Z"
 }

@@ -104,7 +104,9 @@ export function HomePage() {
           <button
             type="button"
             onClick={() => navigate('photo-gallery')}
-            className="inline-flex items-center gap-1 text-[15px] font-bold text-rose-400 hover:underline whitespace-nowrap cursor-pointer"
+            className={`inline-flex items-center gap-1 text-[15px] font-bold hover:underline whitespace-nowrap cursor-pointer ${
+              darkBg ? 'text-rose-400' : 'text-[#D92027] dark:text-rose-400'
+            }`}
           >
             <span>{t.openArchive}</span>
             <ArrowRight className="w-4 h-4" />
@@ -143,20 +145,20 @@ export function HomePage() {
       if (!lead) return null;
 
       return (
-        <section key={sec.id} className="space-y-2.5">
+        <section key={sec.id} className="space-y-1.5">
           {/* 3-Column Broadsheet Front Page Lead Grid (Left 3 + Center 6 + Right 3) */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-y-3 lg:gap-0 lg:divide-x divide-stone-200 dark:divide-stone-800 border-b border-stone-200 dark:border-stone-800 pb-3.5">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-y-2 lg:gap-0 lg:divide-x divide-stone-200 dark:divide-stone-800 border-b border-stone-200 dark:border-stone-800 pb-2.5">
             {/* Left Column: Stacked Dispatches + Bottom Left Sidebar Ad */}
-            <div className="lg:col-span-3 lg:pr-3.5 flex flex-col justify-between space-y-3 order-2 lg:order-1">
-              <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3 lg:gap-0 divide-y sm:divide-y-0 lg:divide-y divide-stone-200 dark:divide-stone-800">
+            <div className="lg:col-span-3 lg:pr-3 flex flex-col justify-between space-y-2 order-2 lg:order-1">
+              <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-2 lg:gap-0 divide-y sm:divide-y-0 lg:divide-y divide-stone-200 dark:divide-stone-800">
                 {leftStack.map((art, idx) => (
                   <article
                     key={art.id}
                     onClick={() => navigate('article', art.slug)}
-                    className="py-2 first:pt-0 last:pb-0 sm:py-0 lg:py-2 lg:first:pt-0 lg:last:pb-0 group cursor-pointer space-y-1.5"
+                    className="py-1.5 first:pt-0 last:pb-0 sm:py-0 lg:py-1.5 lg:first:pt-0 lg:last:pb-0 group cursor-pointer space-y-1"
                   >
                     {idx === 0 ? (
-                      <div className="aspect-[16/10] w-full overflow-hidden rounded-sm bg-stone-100 dark:bg-stone-800">
+                      <div className="aspect-[16/9] max-h-[145px] w-full overflow-hidden rounded-sm bg-stone-100 dark:bg-stone-800">
                         <ResilientImage
                           src={art.featuredImage}
                           alt={art.imageAlt || art.title}
@@ -220,12 +222,12 @@ export function HomePage() {
             </div>
 
             {/* Center Column: Dominant Lead + 2 Sub-Leads */}
-            <div className="lg:col-span-6 lg:px-4 flex flex-col justify-between order-1 lg:order-2">
+            <div className="lg:col-span-6 lg:px-3.5 flex flex-col justify-between order-1 lg:order-2">
               <article
                 onClick={() => navigate('article', lead.slug)}
-                className="group cursor-pointer space-y-2"
+                className="group cursor-pointer space-y-1.5"
               >
-                <div className="aspect-[16/9] max-h-[340px] w-full overflow-hidden rounded-sm bg-stone-200 dark:bg-stone-800">
+                <div className="aspect-[2/1] max-h-[250px] w-full overflow-hidden rounded-sm bg-stone-200 dark:bg-stone-800">
                   <ResilientImage
                     src={lead.featuredImage}
                     alt={lead.imageAlt || lead.title}
@@ -260,14 +262,14 @@ export function HomePage() {
               </article>
 
               {subLeads.length > 0 && (
-                <div className="mt-3 pt-2.5 border-t border-stone-200 dark:border-stone-800 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:divide-x divide-stone-200 dark:divide-stone-800">
+                <div className="mt-2 pt-2 border-t border-stone-200 dark:border-stone-800 grid grid-cols-1 sm:grid-cols-2 gap-2 sm:divide-x divide-stone-200 dark:divide-stone-800">
                   {subLeads.map((sub, i) => (
                     <article
                       key={sub.id}
                       onClick={() => navigate('article', sub.slug)}
-                      className={`group cursor-pointer space-y-1.5 ${i === 1 ? 'sm:pl-3' : ''}`}
+                      className={`group cursor-pointer space-y-1 ${i === 1 ? 'sm:pl-2.5' : ''}`}
                     >
-                      <div className="aspect-[16/10] w-full overflow-hidden rounded-sm bg-stone-100 dark:bg-stone-800">
+                      <div className="aspect-[16/9] max-h-[135px] w-full overflow-hidden rounded-sm bg-stone-100 dark:bg-stone-800">
                         <ResilientImage
                           src={sub.featuredImage}
                           alt={sub.imageAlt || sub.title}
@@ -297,7 +299,7 @@ export function HomePage() {
             </div>
 
             {/* Right Column: Latest / Most Read Tabs + AD-11 */}
-            <aside className="lg:col-span-3 lg:pl-3.5 flex flex-col justify-between space-y-3 order-3">
+            <aside className="lg:col-span-3 lg:pl-3 flex flex-col justify-between space-y-2 order-3">
               <div>
                 <div className="flex items-center border-b border-stone-200 dark:border-stone-800">
                   <button
@@ -329,7 +331,7 @@ export function HomePage() {
                     <article
                       key={art.id}
                       onClick={() => navigate('article', art.slug)}
-                      className="py-2.5 group cursor-pointer flex items-start gap-2"
+                      className="py-1.5 group cursor-pointer flex items-start gap-2"
                     >
                       <span className="w-4 shrink-0 font-serif text-lg font-extrabold text-stone-300 dark:text-stone-600 group-hover:text-[#D92027] tabular-nums leading-none pt-0.5 transition-colors">
                         {fmtDigits(String(index + 1))}
@@ -358,16 +360,6 @@ export function HomePage() {
                   ))}
                 </div>
 
-                <div className="pt-2 border-t border-stone-200 dark:border-stone-800 text-right">
-                  <button
-                    type="button"
-                    onClick={() => navigate('latest')}
-                    className="inline-flex items-center gap-1 text-[15px] font-bold text-[#D92027] dark:text-rose-400 hover:underline cursor-pointer"
-                  >
-                    <span>{t.allStories}</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                </div>
               </div>
 
               <AdBanner slotId="AD-11" adSlots={adSlots} variant="sidebar" />
@@ -405,15 +397,15 @@ export function HomePage() {
     // 1. BANGLADESH: Asymmetric 3-Column Broadsheet Split
     if (key === 'bangladesh') {
       return (
-        <section key={sec.id} className="space-y-2">
+        <section key={sec.id} className="space-y-1.5">
           {sectionAdTop}
           {renderSectionHeader(sec)}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 lg:gap-0 lg:divide-x divide-stone-200 dark:divide-stone-800">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 lg:gap-0 lg:divide-x divide-stone-200 dark:divide-stone-800">
             <article
               onClick={() => navigate('article', list[0].slug)}
-              className="lg:col-span-5 lg:pr-3.5 group cursor-pointer space-y-1.5"
+              className="lg:col-span-5 lg:pr-3 group cursor-pointer space-y-1"
             >
-              <div className="aspect-[16/10] w-full overflow-hidden rounded-sm bg-stone-100 dark:bg-stone-800">
+              <div className="aspect-[16/9] max-h-[165px] w-full overflow-hidden rounded-sm bg-stone-100 dark:bg-stone-800">
                 <ResilientImage
                   src={list[0].featuredImage}
                   alt={list[0].imageAlt || list[0].title}
@@ -436,12 +428,12 @@ export function HomePage() {
               </p>
             </article>
 
-            <div className="lg:col-span-4 lg:px-3.5 divide-y divide-stone-200 dark:divide-stone-800">
+            <div className="lg:col-span-4 lg:px-3 divide-y divide-stone-200 dark:divide-stone-800">
               {list.slice(1, 3).map((art) => (
                 <article
                   key={art.id}
                   onClick={() => navigate('article', art.slug)}
-                  className="py-2.5 first:pt-0 last:pb-0 group cursor-pointer flex items-start gap-2.5"
+                  className="py-2 first:pt-0 last:pb-0 group cursor-pointer flex items-start gap-2.5"
                 >
                   <div className="w-24 aspect-[4/3] overflow-hidden rounded-sm bg-stone-100 dark:bg-stone-800 shrink-0">
                     <ResilientImage
@@ -465,12 +457,12 @@ export function HomePage() {
               ))}
             </div>
 
-            <div className="lg:col-span-3 lg:pl-3.5 divide-y divide-stone-200 dark:divide-stone-800">
+            <div className="lg:col-span-3 lg:pl-3 divide-y divide-stone-200 dark:divide-stone-800">
               {list.slice(3, 5).map((art) => (
                 <article
                   key={art.id}
                   onClick={() => navigate('article', art.slug)}
-                  className="py-2.5 first:pt-0 last:pb-0 group cursor-pointer space-y-1"
+                  className="py-2 first:pt-0 last:pb-0 group cursor-pointer space-y-1"
                 >
                   <span className="text-sm font-semibold text-[#D92027] dark:text-rose-400">
                     {art.authorName} · {rel(art.publishedAt)}
@@ -492,15 +484,15 @@ export function HomePage() {
     // 2. POLITICS: Horizontal 12-Col Feature Banner + 4-Col Editorial Grid Below
     if (key === 'politics') {
       return (
-        <section key={sec.id} className="space-y-2">
+        <section key={sec.id} className="space-y-1.5">
           {sectionAdTop}
           {renderSectionHeader(sec, 'border-rose-700')}
-          <div className="space-y-3">
+          <div className="space-y-2">
             <article
               onClick={() => navigate('article', list[0].slug)}
               className="grid grid-cols-1 md:grid-cols-12 items-stretch bg-[#FAF8F4] dark:bg-stone-900/80 border border-stone-200 dark:border-stone-800 rounded-sm overflow-hidden group cursor-pointer"
             >
-              <div className="md:col-span-5 min-h-[190px] aspect-[16/10] md:aspect-auto w-full overflow-hidden bg-stone-200 dark:bg-stone-800">
+              <div className="md:col-span-5 min-h-[120px] max-h-[165px] aspect-[16/9] md:aspect-auto w-full overflow-hidden bg-stone-200 dark:bg-stone-800">
                 <ResilientImage
                   src={list[0].featuredImage}
                   alt={list[0].imageAlt || list[0].title}
@@ -510,7 +502,7 @@ export function HomePage() {
                   className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
                 />
               </div>
-              <div className="md:col-span-7 p-3.5 sm:p-4 flex flex-col justify-center space-y-1.5">
+              <div className="md:col-span-7 p-2.5 sm:p-3 flex flex-col justify-center space-y-1">
                 <div className="flex items-center gap-2 text-sm font-bold text-rose-700 dark:text-rose-400">
                   <span>{list[0].categoryName}</span>
                   <span>·</span>
@@ -528,7 +520,7 @@ export function HomePage() {
               </div>
             </article>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
               {list.slice(1, 5).map((art) => (
                 <article
                   key={art.id}
@@ -536,7 +528,7 @@ export function HomePage() {
                   className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 hover:border-[#D92027]/60 rounded-sm overflow-hidden group cursor-pointer flex flex-col justify-between transition-colors"
                 >
                   <div>
-                    <div className="aspect-[16/10] w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
+                    <div className="aspect-[16/9] max-h-[120px] w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
                       <ResilientImage
                         src={art.featuredImage}
                         alt={art.imageAlt || art.title}
@@ -546,7 +538,7 @@ export function HomePage() {
                         className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                       />
                     </div>
-                    <div className="p-2.5 sm:p-3 space-y-1">
+                    <div className="p-2 sm:p-2.5 space-y-1">
                       <h4 className="font-serif text-[18px] font-bold leading-snug text-stone-900 dark:text-stone-100 group-hover:text-[#D92027] dark:group-hover:text-rose-400 line-clamp-2 editorial-justify">
                         {art.title}
                       </h4>
@@ -569,11 +561,11 @@ export function HomePage() {
     // 3. ECONOMY: 2 Asymmetric Visual Cards Left + 3 Numbered Financial Ledger Rows Right
     if (key === 'economy') {
       return (
-        <section key={sec.id} className="space-y-2">
+        <section key={sec.id} className="space-y-1.5">
           {sectionAdTop}
           {renderSectionHeader(sec, 'border-emerald-700')}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
-            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 items-stretch">
+            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-2">
               {list.slice(0, 2).map((art) => (
                 <article
                   key={art.id}
@@ -581,7 +573,7 @@ export function HomePage() {
                   className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm overflow-hidden group cursor-pointer flex flex-col justify-between"
                 >
                   <div>
-                    <div className="aspect-[16/10] w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
+                    <div className="aspect-[16/9] max-h-[145px] w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
                       <ResilientImage
                         src={art.featuredImage}
                         alt={art.imageAlt || art.title}
@@ -591,7 +583,7 @@ export function HomePage() {
                         className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                       />
                     </div>
-                    <div className="p-3 space-y-1.5">
+                    <div className="p-2.5 space-y-1">
                       <span className="text-sm font-bold text-emerald-700 dark:text-emerald-400">
                         {art.categoryName} · {rel(art.publishedAt)}
                       </span>
@@ -603,7 +595,7 @@ export function HomePage() {
                       </p>
                     </div>
                   </div>
-                  <div className="px-3 py-1.5 border-t border-stone-200/70 dark:border-stone-800 text-sm text-stone-500 dark:text-stone-400 flex justify-between">
+                  <div className="px-2.5 py-1.5 border-t border-stone-200/70 dark:border-stone-800 text-sm text-stone-500 dark:text-stone-400 flex justify-between">
                     <span>{art.authorName}</span>
                     <span className="tabular-nums">{fmtNum(art.readingTimeMinutes)} {t.minRead}</span>
                   </div>
@@ -611,12 +603,12 @@ export function HomePage() {
               ))}
             </div>
 
-            <div className="lg:col-span-5 bg-[#FAF8F4] dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm divide-y divide-stone-200 dark:divide-stone-800 px-3">
+            <div className="lg:col-span-5 bg-[#FAF8F4] dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm divide-y divide-stone-200 dark:divide-stone-800 px-2.5">
               {list.slice(2, 5).map((art, i) => (
                 <article
                   key={art.id}
                   onClick={() => navigate('article', art.slug)}
-                  className="py-2.5 group cursor-pointer flex items-center gap-3"
+                  className="py-2 group cursor-pointer flex items-center gap-2.5"
                 >
                   <span className="font-mono text-xl font-extrabold text-emerald-700/50 dark:text-emerald-500/50 group-hover:text-emerald-700 tabular-nums shrink-0">
                     {fmtDigits(`0${i + 1}`)}
@@ -647,19 +639,19 @@ export function HomePage() {
       );
     }
 
-    // 4. INTERNATIONAL: Deep Slate Global Bureau Band
+    // 4. INTERNATIONAL: Clean White Global Bureau Band
     if (key === 'international') {
       return (
-        <section key={sec.id} className="space-y-2">
+        <section key={sec.id} className="space-y-1.5">
           {sectionAdTop}
-          <div className="bg-slate-900 text-white rounded-sm p-3 sm:p-4 space-y-3">
-            {renderSectionHeader(sec, 'border-sky-400', true)}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-950 dark:text-white rounded-sm p-2.5 sm:p-3 space-y-2">
+            {renderSectionHeader(sec, 'border-sky-600 dark:border-sky-400')}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 items-stretch">
               <article
                 onClick={() => navigate('article', list[0].slug)}
-                className="lg:col-span-5 group cursor-pointer flex flex-col justify-between bg-slate-800/70 rounded-sm overflow-hidden border border-slate-700/60"
+                className="lg:col-span-5 group cursor-pointer flex flex-col justify-between bg-white dark:bg-stone-800/70 rounded-sm overflow-hidden border border-stone-200 dark:border-slate-700/60"
               >
-                <div className="aspect-[16/10] w-full overflow-hidden bg-slate-800">
+                <div className="aspect-[16/9] max-h-[160px] w-full overflow-hidden bg-stone-100 dark:bg-slate-800">
                   <ResilientImage
                     src={list[0].featuredImage}
                     alt={list[0].imageAlt || list[0].title}
@@ -669,25 +661,25 @@ export function HomePage() {
                     className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
                   />
                 </div>
-                <div className="p-3 space-y-1.5">
-                  <span className="text-sm font-bold text-sky-400">
+                <div className="p-2.5 space-y-1">
+                  <span className="text-sm font-bold text-sky-700 dark:text-sky-400">
                     {list[0].categoryName} · {rel(list[0].publishedAt)}
                   </span>
-                  <h3 className="font-serif text-xl sm:text-[1.45rem] font-bold leading-snug text-white group-hover:text-sky-300 line-clamp-2 editorial-justify">
+                  <h3 className="font-serif text-xl sm:text-[1.45rem] font-bold leading-snug text-stone-950 dark:text-white group-hover:text-sky-700 dark:group-hover:text-sky-300 line-clamp-2 editorial-justify">
                     {list[0].title}
                   </h3>
-                  <p className="text-base text-slate-300 line-clamp-2 leading-relaxed editorial-justify">{list[0].excerpt}</p>
+                  <p className="text-base text-stone-600 dark:text-slate-300 line-clamp-2 leading-relaxed editorial-justify">{list[0].excerpt}</p>
                 </div>
               </article>
 
-              <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {list.slice(1, 5).map((art) => (
                   <article
                     key={art.id}
                     onClick={() => navigate('article', art.slug)}
-                    className="bg-slate-800/50 hover:bg-slate-800 border border-slate-700/50 rounded-sm p-2.5 group cursor-pointer flex items-start gap-2.5 transition-colors"
+                    className="bg-white dark:bg-slate-800/50 hover:bg-stone-50 dark:hover:bg-slate-800 border border-stone-200 dark:border-slate-700/50 rounded-sm p-2 group cursor-pointer flex items-start gap-2.5 transition-colors"
                   >
-                    <div className="w-24 aspect-[4/3] overflow-hidden rounded-sm bg-slate-700 shrink-0">
+                    <div className="w-24 aspect-[4/3] overflow-hidden rounded-sm bg-stone-100 dark:bg-slate-700 shrink-0">
                       <ResilientImage
                         src={art.featuredImage}
                         alt={art.imageAlt || art.title}
@@ -698,10 +690,10 @@ export function HomePage() {
                       />
                     </div>
                     <div className="min-w-0 space-y-1">
-                      <h4 className="font-serif text-[17.5px] font-bold leading-snug text-slate-100 group-hover:text-sky-300 line-clamp-2 editorial-justify">
+                      <h4 className="font-serif text-[17.5px] font-bold leading-snug text-stone-900 dark:text-slate-100 group-hover:text-sky-700 dark:group-hover:text-sky-300 line-clamp-2 editorial-justify">
                         {art.title}
                       </h4>
-                      <span className="block text-sm text-slate-400">
+                      <span className="block text-sm text-stone-500 dark:text-slate-400">
                         {art.authorName} · {rel(art.publishedAt)}
                       </span>
                     </div>
@@ -717,18 +709,18 @@ export function HomePage() {
     // 5. SPORTS: Clean Gallery Surface (Top 2 Feature Split + Bottom 3 Crisp Match Cards)
     if (key === 'sports') {
       return (
-        <section key={sec.id} className="space-y-2">
+        <section key={sec.id} className="space-y-1.5">
           {sectionAdTop}
           {renderSectionHeader(sec, 'border-emerald-700')}
-          <div className="bg-[#FAF8F4] dark:bg-stone-900/70 border border-stone-200 dark:border-stone-800 rounded-sm p-3 sm:p-3.5 space-y-3">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="bg-[#FAF8F4] dark:bg-stone-900/70 border border-stone-200 dark:border-stone-800 rounded-sm p-2.5 space-y-2">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
               {list.slice(0, 2).map((art) => (
                 <article
                   key={art.id}
                   onClick={() => navigate('article', art.slug)}
                   className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm overflow-hidden group cursor-pointer grid grid-cols-1 sm:grid-cols-12 items-stretch"
                 >
-                  <div className="sm:col-span-5 aspect-[16/10] sm:aspect-auto min-h-[140px] w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
+                  <div className="sm:col-span-5 aspect-[16/9] sm:aspect-auto min-h-[115px] max-h-[145px] w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
                     <ResilientImage
                       src={art.featuredImage}
                       alt={art.imageAlt || art.title}
@@ -738,7 +730,7 @@ export function HomePage() {
                       className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                     />
                   </div>
-                  <div className="sm:col-span-7 p-3 flex flex-col justify-center space-y-1">
+                  <div className="sm:col-span-7 p-2.5 flex flex-col justify-center space-y-1">
                     <span className="text-sm font-bold text-emerald-700 dark:text-emerald-400">
                       {art.categoryName} · {rel(art.publishedAt)}
                     </span>
@@ -753,12 +745,12 @@ export function HomePage() {
               ))}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2.5 border-t border-stone-200 dark:border-stone-800">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2 pt-2 border-t border-stone-200 dark:border-stone-800">
               {list.slice(2, 5).map((art) => (
                 <article
                   key={art.id}
                   onClick={() => navigate('article', art.slug)}
-                  className="bg-white dark:bg-stone-900 p-2.5 rounded-sm border border-stone-200 dark:border-stone-800 group cursor-pointer flex items-center gap-2.5"
+                  className="bg-white dark:bg-stone-900 p-2 rounded-sm border border-stone-200 dark:border-stone-800 group cursor-pointer flex items-center gap-2.5"
                 >
                   <div className="w-22 aspect-[4/3] overflow-hidden rounded-sm bg-stone-100 dark:bg-stone-800 shrink-0">
                     <ResilientImage
@@ -791,18 +783,18 @@ export function HomePage() {
       const leadPhoto = list[0];
       const otherPhotos = list.slice(1, 5);
       return (
-        <section key={sec.id} className="space-y-2">
+        <section key={sec.id} className="space-y-1.5">
           {sectionAdTop}
-          <div className="bg-[#16181d] text-white rounded-sm p-3 sm:p-4 space-y-3">
-            {renderSectionHeader(sec, 'border-[#D92027]', true)}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
+          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-950 dark:text-white rounded-sm p-2.5 sm:p-3 space-y-2">
+            {renderSectionHeader(sec, 'border-[#D92027]')}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-stretch">
               {leadPhoto && (
                 <article
                   onClick={() => navigate('article', leadPhoto.slug)}
-                  className="lg:col-span-6 group cursor-pointer flex flex-col justify-between space-y-2"
+                  className="lg:col-span-6 group cursor-pointer flex flex-col justify-between space-y-1.5"
                 >
-                  <div className="space-y-2">
-                    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-sm bg-stone-800">
+                  <div className="space-y-1.5">
+                    <div className="relative aspect-[16/9] max-h-[210px] w-full overflow-hidden rounded-sm bg-stone-100 dark:bg-stone-800">
                       <ResilientImage
                         src={leadPhoto.featuredImage}
                         alt={leadPhoto.imageAlt || leadPhoto.title}
@@ -811,28 +803,28 @@ export function HomePage() {
                         categoryId={leadPhoto.categoryId}
                         className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
                       />
-                      <span className="absolute bottom-3 right-3 p-2 rounded-sm bg-black/75 text-white">
+                      <span className="absolute bottom-2.5 right-2.5 p-1.5 rounded-sm bg-black/75 text-white">
                         <Camera className="w-4 h-4" />
                       </span>
                     </div>
-                    <h3 className="font-serif text-2xl sm:text-[1.7rem] font-bold leading-snug text-white group-hover:text-rose-300 transition-colors line-clamp-2 editorial-justify">
+                    <h3 className="font-serif text-2xl sm:text-[1.7rem] font-bold leading-snug text-stone-950 dark:text-white group-hover:text-[#D92027] dark:group-hover:text-rose-400 transition-colors line-clamp-2 editorial-justify">
                       {leadPhoto.title}
                     </h3>
-                    <p className="text-base text-stone-300 line-clamp-2 leading-relaxed editorial-justify">{leadPhoto.excerpt}</p>
+                    <p className="text-base text-stone-600 dark:text-stone-300 line-clamp-2 leading-relaxed editorial-justify">{leadPhoto.excerpt}</p>
                   </div>
-                  <span className="text-sm text-stone-400">
+                  <span className="text-sm text-stone-500 dark:text-stone-400">
                     {leadPhoto.categoryName} · {rel(leadPhoto.publishedAt)}
                   </span>
                 </article>
               )}
-              <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {otherPhotos.map((art) => (
                   <article
                     key={art.id}
                     onClick={() => navigate('article', art.slug)}
-                    className="group cursor-pointer space-y-1.5"
+                    className="group cursor-pointer space-y-1"
                   >
-                    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-sm bg-stone-800">
+                    <div className="relative aspect-[16/9] max-h-[120px] w-full overflow-hidden rounded-sm bg-stone-100 dark:bg-stone-800">
                       <ResilientImage
                         src={art.featuredImage}
                         alt={art.imageAlt || art.title}
@@ -845,7 +837,7 @@ export function HomePage() {
                         <Camera className="w-3.5 h-3.5" />
                       </span>
                     </div>
-                    <h4 className="font-serif text-[17.5px] font-bold leading-snug text-stone-100 group-hover:text-rose-300 transition-colors line-clamp-2 editorial-justify">
+                    <h4 className="font-serif text-[17.5px] font-bold leading-snug text-stone-900 dark:text-stone-100 group-hover:text-[#D92027] dark:group-hover:text-rose-400 transition-colors line-clamp-2 editorial-justify">
                       {art.title}
                     </h4>
                   </article>
@@ -857,30 +849,30 @@ export function HomePage() {
       );
     }
 
-    // 7. VIDEO GALLERY: Mirrors Photo Gallery Dark Cinema Mosaic with Dead-Center Play Buttons
+    // 7. VIDEO GALLERY: Clean White Cinema Mosaic with Dead-Center Play Buttons
     if (sec.type === 'video' || key === 'video') {
       const leadVideo = list[0];
       const otherVideos = list.slice(1, 5);
       return (
-        <section key={sec.id} className="space-y-2">
+        <section key={sec.id} className="space-y-1.5">
           {sectionAdTop}
-          <div className="bg-[#16181d] text-white rounded-sm p-3 sm:p-4 space-y-3">
-            {renderSectionHeader(sec, 'border-[#D92027]', true)}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
+          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-950 dark:text-white rounded-sm p-2.5 sm:p-3 space-y-2">
+            {renderSectionHeader(sec, 'border-[#D92027]')}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-stretch">
               {leadVideo && (
                 <article
                   onClick={() => navigate('article', leadVideo.slug)}
-                  className="lg:col-span-6 group cursor-pointer flex flex-col justify-between space-y-2"
+                  className="lg:col-span-6 group cursor-pointer flex flex-col justify-between space-y-1.5"
                 >
-                  <div className="space-y-2">
-                    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-sm bg-stone-800">
+                  <div className="space-y-1.5">
+                    <div className="relative aspect-[16/9] max-h-[210px] w-full overflow-hidden rounded-sm bg-stone-100 dark:bg-stone-800">
                       <ResilientImage
                         src={leadVideo.featuredImage}
                         alt={leadVideo.imageAlt || leadVideo.title}
                         title={leadVideo.imageTitle || leadVideo.title}
                         articleId={leadVideo.id}
                         categoryId={leadVideo.categoryId}
-                        className="w-full h-full object-cover opacity-90 group-hover:scale-[1.02] transition-transform duration-300"
+                        className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
                       />
                       <span className="absolute inset-0 bg-black/20 flex items-center justify-center">
                         <span className="w-14 h-14 rounded-full bg-[#D92027]/95 text-white flex items-center justify-center shadow-2xl ring-4 ring-white/20 group-hover:scale-110 transition-transform">
@@ -888,34 +880,34 @@ export function HomePage() {
                         </span>
                       </span>
                     </div>
-                    <h3 className="font-serif text-2xl sm:text-[1.7rem] font-bold leading-snug text-white group-hover:text-rose-300 transition-colors line-clamp-2 editorial-justify">
+                    <h3 className="font-serif text-2xl sm:text-[1.7rem] font-bold leading-snug text-stone-950 dark:text-white group-hover:text-[#D92027] dark:group-hover:text-rose-400 transition-colors line-clamp-2 editorial-justify">
                       {leadVideo.title}
                     </h3>
-                    <p className="text-base text-stone-300 line-clamp-2 leading-relaxed editorial-justify">
+                    <p className="text-base text-stone-600 dark:text-stone-300 line-clamp-2 leading-relaxed editorial-justify">
                       {leadVideo.excerpt}
                     </p>
                   </div>
-                  <span className="text-sm text-stone-400">
+                  <span className="text-sm text-stone-500 dark:text-stone-400">
                     {leadVideo.categoryName} · {rel(leadVideo.publishedAt)}
                   </span>
                 </article>
               )}
 
-              <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {otherVideos.map((art) => (
                   <article
                     key={art.id}
                     onClick={() => navigate('article', art.slug)}
-                    className="group cursor-pointer space-y-1.5"
+                    className="group cursor-pointer space-y-1"
                   >
-                    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-sm bg-stone-800">
+                    <div className="relative aspect-[16/9] max-h-[120px] w-full overflow-hidden rounded-sm bg-stone-100 dark:bg-stone-800">
                       <ResilientImage
                         src={art.featuredImage}
                         alt={art.imageAlt || art.title}
                         title={art.imageTitle || art.title}
                         articleId={art.id}
                         categoryId={art.categoryId}
-                        className="w-full h-full object-cover opacity-90 group-hover:scale-[1.03] transition-transform duration-200"
+                        className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                       />
                       <span className="absolute inset-0 bg-black/20 flex items-center justify-center">
                         <span className="w-11 h-11 rounded-full bg-[#D92027]/95 text-white flex items-center justify-center shadow-lg ring-2 ring-white/25 group-hover:scale-110 transition-transform">
@@ -923,10 +915,10 @@ export function HomePage() {
                         </span>
                       </span>
                     </div>
-                    <h4 className="font-serif text-[17.5px] font-bold leading-snug text-stone-100 group-hover:text-rose-300 transition-colors line-clamp-2 editorial-justify">
+                    <h4 className="font-serif text-[17.5px] font-bold leading-snug text-stone-900 dark:text-stone-100 group-hover:text-[#D92027] dark:group-hover:text-rose-400 transition-colors line-clamp-2 editorial-justify">
                       {art.title}
                     </h4>
-                    <span className="block text-sm text-stone-400">
+                    <span className="block text-sm text-stone-500 dark:text-stone-400">
                       {art.categoryName} · {rel(art.publishedAt)}
                     </span>
                   </article>
@@ -941,18 +933,18 @@ export function HomePage() {
     // 8. TECHNOLOGY: Clean 2 Top Split Cards + 3 Crisp Visual Tech Briefs Below
     if (key === 'technology') {
       return (
-        <section key={sec.id} className="space-y-2">
+        <section key={sec.id} className="space-y-1.5">
           {sectionAdTop}
           {renderSectionHeader(sec, 'border-indigo-700')}
-          <div className="space-y-2.5">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="space-y-2">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
               {list.slice(0, 2).map((art) => (
                 <article
                   key={art.id}
                   onClick={() => navigate('article', art.slug)}
                   className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 hover:border-indigo-600/60 rounded-sm overflow-hidden group cursor-pointer grid grid-cols-1 sm:grid-cols-12 items-stretch transition-colors"
                 >
-                  <div className="sm:col-span-5 aspect-[16/10] sm:aspect-auto min-h-[140px] w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
+                  <div className="sm:col-span-5 aspect-[16/9] sm:aspect-auto min-h-[115px] max-h-[145px] w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
                     <ResilientImage
                       src={art.featuredImage}
                       alt={art.imageAlt || art.title}
@@ -962,7 +954,7 @@ export function HomePage() {
                       className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                     />
                   </div>
-                  <div className="sm:col-span-7 p-3 flex flex-col justify-center space-y-1">
+                  <div className="sm:col-span-7 p-2.5 flex flex-col justify-center space-y-1">
                     <span className="text-sm font-bold text-indigo-700 dark:text-indigo-400">
                       {art.categoryName} · {rel(art.publishedAt)}
                     </span>
@@ -977,12 +969,12 @@ export function HomePage() {
               ))}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
               {list.slice(2, 5).map((art) => (
                 <article
                   key={art.id}
                   onClick={() => navigate('article', art.slug)}
-                  className="p-2.5 border border-stone-200 dark:border-stone-800 rounded-sm bg-white dark:bg-stone-900 hover:border-indigo-600/60 group cursor-pointer flex items-start gap-2.5 transition-colors"
+                  className="p-2 border border-stone-200 dark:border-stone-800 rounded-sm bg-white dark:bg-stone-900 hover:border-indigo-600/60 group cursor-pointer flex items-start gap-2.5 transition-colors"
                 >
                   <div className="w-22 aspect-[4/3] overflow-hidden rounded-sm bg-stone-100 dark:bg-stone-800 shrink-0">
                     <ResilientImage
@@ -1013,15 +1005,15 @@ export function HomePage() {
     // 9. ENTERTAINMENT: 5 Magazine Overlay Portrait Cards
     if (key === 'entertainment') {
       return (
-        <section key={sec.id} className="space-y-2">
+        <section key={sec.id} className="space-y-1.5">
           {sectionAdTop}
           {renderSectionHeader(sec, 'border-pink-600')}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
             {list.map((art) => (
               <article
                 key={art.id}
                 onClick={() => navigate('article', art.slug)}
-                className="relative aspect-[3/4] max-h-68 w-full overflow-hidden rounded-sm bg-stone-900 group cursor-pointer"
+                className="relative aspect-[4/3] max-h-[200px] w-full overflow-hidden rounded-sm bg-stone-900 group cursor-pointer"
               >
                 <ResilientImage
                   src={art.featuredImage}
@@ -1031,7 +1023,7 @@ export function HomePage() {
                   categoryId={art.categoryId}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-transparent p-3 flex flex-col justify-end space-y-1">
+                <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-transparent p-2.5 flex flex-col justify-end space-y-1">
                   <span className="text-[13px] font-bold uppercase tracking-wide text-pink-300">
                     {art.categoryName}
                   </span>
@@ -1049,16 +1041,16 @@ export function HomePage() {
     // 10. EDUCATION: Left Numbered Academic Index on Warm Archival Paper + Right 2 Campus Cards
     if (key === 'education') {
       return (
-        <section key={sec.id} className="space-y-2">
+        <section key={sec.id} className="space-y-1.5">
           {sectionAdTop}
           {renderSectionHeader(sec, 'border-sky-700')}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
-            <div className="lg:col-span-5 bg-[#FAF8F4] dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm divide-y divide-stone-200 dark:divide-stone-800 px-3">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 items-stretch">
+            <div className="lg:col-span-5 bg-[#FAF8F4] dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm divide-y divide-stone-200 dark:divide-stone-800 px-2.5">
               {list.slice(0, 3).map((art, i) => (
                 <article
                   key={art.id}
                   onClick={() => navigate('article', art.slug)}
-                  className="py-2.5 group cursor-pointer flex items-start gap-2.5"
+                  className="py-2 group cursor-pointer flex items-start gap-2.5"
                 >
                   <span className="font-serif text-2xl font-extrabold text-sky-700/60 dark:text-sky-400/60 tabular-nums leading-none pt-0.5 shrink-0">
                     {fmtDigits(String(i + 1))}
@@ -1075,7 +1067,7 @@ export function HomePage() {
               ))}
             </div>
 
-            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-2">
               {list.slice(3, 5).map((art) => (
                 <article
                   key={art.id}
@@ -1083,7 +1075,7 @@ export function HomePage() {
                   className="border border-stone-200 dark:border-stone-800 rounded-sm overflow-hidden bg-white dark:bg-stone-900 group cursor-pointer flex flex-col justify-between"
                 >
                   <div>
-                    <div className="aspect-[16/10] w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
+                    <div className="aspect-[16/9] max-h-[140px] w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
                       <ResilientImage
                         src={art.featuredImage}
                         alt={art.imageAlt || art.title}
@@ -1093,7 +1085,7 @@ export function HomePage() {
                         className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                       />
                     </div>
-                    <div className="p-3 space-y-1.5">
+                    <div className="p-2.5 space-y-1">
                       <span className="text-sm font-bold text-sky-700 dark:text-sky-400">
                         {art.authorName} · {rel(art.publishedAt)}
                       </span>
@@ -1119,16 +1111,16 @@ export function HomePage() {
     // 11. LIFESTYLE: Asymmetric Magazine Spotlight (Left Visual Hero + Right 2x2 Photo Grid)
     if (key === 'lifestyle') {
       return (
-        <section key={sec.id} className="space-y-2">
+        <section key={sec.id} className="space-y-1.5">
           {sectionAdTop}
           {renderSectionHeader(sec, 'border-violet-700')}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 items-stretch">
             <article
               onClick={() => navigate('article', list[0].slug)}
               className="lg:col-span-6 bg-[#FAF8F4] dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm overflow-hidden group cursor-pointer flex flex-col justify-between"
             >
               <div>
-                <div className="aspect-[16/10] w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
+                <div className="aspect-[16/9] max-h-[195px] w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
                   <ResilientImage
                     src={list[0].featuredImage}
                     alt={list[0].imageAlt || list[0].title}
@@ -1138,7 +1130,7 @@ export function HomePage() {
                     className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
                   />
                 </div>
-                <div className="p-3 sm:p-3.5 space-y-1.5">
+                <div className="p-2.5 space-y-1">
                   <span className="inline-block text-sm font-bold uppercase tracking-wider text-violet-700 dark:text-violet-400">
                     {list[0].categoryName} · {rel(list[0].publishedAt)}
                   </span>
@@ -1150,13 +1142,13 @@ export function HomePage() {
                   </p>
                 </div>
               </div>
-              <div className="px-3.5 py-2 border-t border-stone-200 dark:border-stone-800 text-sm text-stone-500 dark:text-stone-400 flex justify-between">
+              <div className="px-2.5 py-1.5 border-t border-stone-200 dark:border-stone-800 text-sm text-stone-500 dark:text-stone-400 flex justify-between">
                 <span>{t.by} {list[0].authorName}</span>
                 <span className="tabular-nums">{fmtNum(list[0].readingTimeMinutes)} {t.minRead}</span>
               </div>
             </article>
 
-            <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-2">
               {list.slice(1, 5).map((art) => (
                 <article
                   key={art.id}
@@ -1164,7 +1156,7 @@ export function HomePage() {
                   className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm overflow-hidden group cursor-pointer flex flex-col justify-between"
                 >
                   <div>
-                    <div className="aspect-[16/10] w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
+                    <div className="aspect-[16/9] max-h-[120px] w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
                       <ResilientImage
                         src={art.featuredImage}
                         alt={art.imageAlt || art.title}
@@ -1174,7 +1166,7 @@ export function HomePage() {
                         className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                       />
                     </div>
-                    <div className="p-2.5 sm:p-3 space-y-1">
+                    <div className="p-2 sm:p-2.5 space-y-1">
                       <h4 className="font-serif text-[18px] font-bold leading-snug text-stone-950 dark:text-stone-100 group-hover:text-violet-700 dark:group-hover:text-violet-400 line-clamp-2 editorial-justify">
                         {art.title}
                       </h4>
@@ -1194,15 +1186,15 @@ export function HomePage() {
     // 12. HEALTH: Clean Gallery Wellness Briefing (1 Horizontal Feature + 2x2 Crisp Briefing Cards)
     if (key === 'health') {
       return (
-        <section key={sec.id} className="space-y-2">
+        <section key={sec.id} className="space-y-1.5">
           {sectionAdTop}
           {renderSectionHeader(sec, 'border-teal-700')}
-          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm p-3 sm:p-3.5 space-y-3">
+          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm p-2.5 space-y-2">
             <article
               onClick={() => navigate('article', list[0].slug)}
-              className="grid grid-cols-1 sm:grid-cols-12 items-stretch gap-3 pb-3 border-b border-stone-200 dark:border-stone-800 group cursor-pointer"
+              className="grid grid-cols-1 sm:grid-cols-12 items-stretch gap-2.5 pb-2 border-b border-stone-200 dark:border-stone-800 group cursor-pointer"
             >
-              <div className="sm:col-span-4 aspect-[16/10] w-full overflow-hidden rounded-sm bg-stone-100 dark:bg-stone-800">
+              <div className="sm:col-span-4 aspect-[16/9] max-h-[145px] w-full overflow-hidden rounded-sm bg-stone-100 dark:bg-stone-800">
                 <ResilientImage
                   src={list[0].featuredImage}
                   alt={list[0].imageAlt || list[0].title}
@@ -1212,7 +1204,7 @@ export function HomePage() {
                   className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
                 />
               </div>
-              <div className="sm:col-span-8 flex flex-col justify-center space-y-1.5">
+              <div className="sm:col-span-8 flex flex-col justify-center space-y-1">
                 <span className="text-sm font-bold text-teal-700 dark:text-teal-400">
                   {list[0].categoryName} · {rel(list[0].publishedAt)}
                 </span>
@@ -1225,12 +1217,12 @@ export function HomePage() {
               </div>
             </article>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
               {list.slice(1, 5).map((art) => (
                 <article
                   key={art.id}
                   onClick={() => navigate('article', art.slug)}
-                  className="bg-[#FAF8F4] dark:bg-stone-900/70 p-2.5 rounded-sm border border-stone-200 dark:border-stone-800 flex items-center gap-2.5 group cursor-pointer"
+                  className="bg-[#FAF8F4] dark:bg-stone-900/70 p-2 rounded-sm border border-stone-200 dark:border-stone-800 flex items-center gap-2.5 group cursor-pointer"
                 >
                   <div className="w-24 aspect-[4/3] overflow-hidden rounded-sm bg-stone-100 dark:bg-stone-800 shrink-0">
                     <ResilientImage
@@ -1261,18 +1253,18 @@ export function HomePage() {
     // 13. CRIME & LAW: Clean Investigative Dossier (Zero Left-Accent Bars)
     if (key === 'crime') {
       return (
-        <section key={sec.id} className="space-y-2">
+        <section key={sec.id} className="space-y-1.5">
           {sectionAdTop}
           {renderSectionHeader(sec, 'border-rose-800')}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
-            <div className="lg:col-span-7 space-y-2.5">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 items-stretch">
+            <div className="lg:col-span-7 space-y-2">
               {list.slice(0, 2).map((art) => (
                 <article
                   key={art.id}
                   onClick={() => navigate('article', art.slug)}
-                  className="bg-[#FAF8F4] dark:bg-stone-900/80 border border-stone-200 dark:border-stone-800 p-3 rounded-sm flex flex-col sm:flex-row items-start gap-3 group cursor-pointer"
+                  className="bg-[#FAF8F4] dark:bg-stone-900/80 border border-stone-200 dark:border-stone-800 p-2.5 rounded-sm flex flex-col sm:flex-row items-start gap-2.5 group cursor-pointer"
                 >
-                  <div className="w-full sm:w-44 aspect-[16/10] sm:aspect-[4/3] overflow-hidden rounded-sm bg-stone-200 dark:bg-stone-800 shrink-0">
+                  <div className="w-full sm:w-36 aspect-[16/9] max-h-[135px] sm:aspect-[4/3] overflow-hidden rounded-sm bg-stone-200 dark:bg-stone-800 shrink-0">
                     <ResilientImage
                       src={art.featuredImage}
                       alt={art.imageAlt || art.title}
@@ -1297,12 +1289,12 @@ export function HomePage() {
               ))}
             </div>
 
-            <div className="lg:col-span-5 border border-stone-200 dark:border-stone-800 rounded-sm divide-y divide-stone-200 dark:divide-stone-800 px-3 bg-white dark:bg-stone-900">
+            <div className="lg:col-span-5 border border-stone-200 dark:border-stone-800 rounded-sm divide-y divide-stone-200 dark:divide-stone-800 px-2.5 bg-white dark:bg-stone-900">
               {list.slice(2, 5).map((art) => (
                 <article
                   key={art.id}
                   onClick={() => navigate('article', art.slug)}
-                  className="py-2.5 group cursor-pointer flex items-center gap-3"
+                  className="py-2 group cursor-pointer flex items-center gap-2.5"
                 >
                   <div className="w-20 aspect-[4/3] overflow-hidden rounded-sm bg-stone-100 dark:bg-stone-800 shrink-0">
                     <ResilientImage
@@ -1334,11 +1326,11 @@ export function HomePage() {
     // 14. NATIONAL: 2 Top Visual Feature Cards + 3 Regional Hairline Dispatch Cards Below
     if (key === 'national') {
       return (
-        <section key={sec.id} className="space-y-2">
+        <section key={sec.id} className="space-y-1.5">
           {sectionAdTop}
           {renderSectionHeader(sec)}
-          <div className="space-y-3">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          <div className="space-y-2">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
               {list.slice(0, 2).map((art) => (
                 <article
                   key={art.id}
@@ -1346,7 +1338,7 @@ export function HomePage() {
                   className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm overflow-hidden group cursor-pointer flex flex-col justify-between"
                 >
                   <div>
-                    <div className="aspect-[16/9] w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
+                    <div className="aspect-[16/9] max-h-[175px] w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
                       <ResilientImage
                         src={art.featuredImage}
                         alt={art.imageAlt || art.title}
@@ -1356,7 +1348,7 @@ export function HomePage() {
                         className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
                       />
                     </div>
-                    <div className="p-3 space-y-1.5">
+                    <div className="p-2.5 space-y-1">
                       <div className="flex items-center gap-2 text-sm text-stone-500 dark:text-stone-400">
                         <span className="font-bold text-[#D92027] dark:text-rose-400">{art.categoryName}</span>
                         <span>·</span>
@@ -1370,7 +1362,7 @@ export function HomePage() {
                       </p>
                     </div>
                   </div>
-                  <div className="px-3 py-1.5 border-t border-stone-100 dark:border-stone-800 text-sm text-stone-500 dark:text-stone-400 flex justify-between">
+                  <div className="px-2.5 py-1.5 border-t border-stone-100 dark:border-stone-800 text-sm text-stone-500 dark:text-stone-400 flex justify-between">
                     <span>{art.authorName}</span>
                     <span>{fmtNum(art.readingTimeMinutes)} {t.minRead}</span>
                   </div>
@@ -1379,12 +1371,12 @@ export function HomePage() {
             </div>
 
             {list.length > 2 && (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                 {list.slice(2, 5).map((art) => (
                   <article
                     key={art.id}
                     onClick={() => navigate('article', art.slug)}
-                    className="bg-[#FAF8F4] dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm p-2.5 group cursor-pointer flex items-center gap-2.5"
+                    className="bg-[#FAF8F4] dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm p-2 group cursor-pointer flex items-center gap-2.5"
                   >
                     <div className="w-24 aspect-[4/3] overflow-hidden rounded-sm bg-stone-100 dark:bg-stone-800 shrink-0">
                       <ResilientImage
@@ -1416,15 +1408,15 @@ export function HomePage() {
     // 15. JOBS & CAREER: Clean Opportunity Spotlight + 3 Practical Career Grids
     if (key === 'jobs') {
       return (
-        <section key={sec.id} className="space-y-2">
+        <section key={sec.id} className="space-y-1.5">
           {sectionAdTop}
           {renderSectionHeader(sec, 'border-amber-700')}
-          <div className="space-y-3">
+          <div className="space-y-2">
             <article
               onClick={() => navigate('article', list[0].slug)}
               className="grid grid-cols-1 md:grid-cols-12 items-stretch bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm overflow-hidden group cursor-pointer"
             >
-              <div className="md:col-span-5 min-h-[180px] aspect-[16/10] md:aspect-auto w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
+              <div className="md:col-span-5 min-h-[120px] max-h-[160px] aspect-[16/9] md:aspect-auto w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
                 <ResilientImage
                   src={list[0].featuredImage}
                   alt={list[0].imageAlt || list[0].title}
@@ -1434,7 +1426,7 @@ export function HomePage() {
                   className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
                 />
               </div>
-              <div className="md:col-span-7 p-3.5 sm:p-4 flex flex-col justify-center space-y-1.5">
+              <div className="md:col-span-7 p-2.5 sm:p-3 flex flex-col justify-center space-y-1">
                 <span className="text-sm font-bold text-amber-700 dark:text-amber-400">
                   {list[0].categoryName} · {rel(list[0].publishedAt)}
                 </span>
@@ -1450,7 +1442,7 @@ export function HomePage() {
               </div>
             </article>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
               {list.slice(1, 4).map((art) => (
                 <article
                   key={art.id}
@@ -1458,7 +1450,7 @@ export function HomePage() {
                   className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm overflow-hidden group cursor-pointer flex flex-col justify-between"
                 >
                   <div>
-                    <div className="aspect-[16/10] w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
+                    <div className="aspect-[16/9] max-h-[125px] w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
                       <ResilientImage
                         src={art.featuredImage}
                         alt={art.imageAlt || art.title}
@@ -1468,7 +1460,7 @@ export function HomePage() {
                         className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                       />
                     </div>
-                    <div className="p-3 space-y-1">
+                    <div className="p-2.5 space-y-1">
                       <h4 className="font-serif text-[18.5px] font-bold leading-snug text-stone-950 dark:text-stone-100 group-hover:text-amber-700 dark:group-hover:text-amber-400 line-clamp-2 editorial-justify">
                         {art.title}
                       </h4>
@@ -1491,17 +1483,17 @@ export function HomePage() {
     // 16. FAITH & HERITAGE (RELIGION): Warm Archival Broadsheet Feature
     if (key === 'religion') {
       return (
-        <section key={sec.id} className="space-y-2">
+        <section key={sec.id} className="space-y-1.5">
           {sectionAdTop}
           {renderSectionHeader(sec, 'border-emerald-800')}
-          <div className="bg-[#FAF8F4] dark:bg-stone-900/70 border border-stone-200 dark:border-stone-800 rounded-sm p-3 sm:p-3.5">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
+          <div className="bg-[#FAF8F4] dark:bg-stone-900/70 border border-stone-200 dark:border-stone-800 rounded-sm p-2.5">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-stretch">
               <article
                 onClick={() => navigate('article', list[0].slug)}
                 className="lg:col-span-5 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm overflow-hidden group cursor-pointer flex flex-col justify-between"
               >
                 <div>
-                  <div className="aspect-[16/10] w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
+                  <div className="aspect-[16/9] max-h-[155px] w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
                     <ResilientImage
                       src={list[0].featuredImage}
                       alt={list[0].imageAlt || list[0].title}
@@ -1511,7 +1503,7 @@ export function HomePage() {
                       className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
                     />
                   </div>
-                  <div className="p-3 space-y-1.5">
+                  <div className="p-2.5 space-y-1">
                     <span className="text-sm font-bold text-emerald-800 dark:text-emerald-400">
                       {list[0].categoryName} · {rel(list[0].publishedAt)}
                     </span>
@@ -1523,17 +1515,17 @@ export function HomePage() {
                     </p>
                   </div>
                 </div>
-                <div className="px-3 py-1.5 border-t border-stone-100 dark:border-stone-800 text-sm text-stone-500 dark:text-stone-400">
+                <div className="px-2.5 py-1.5 border-t border-stone-100 dark:border-stone-800 text-sm text-stone-500 dark:text-stone-400">
                   {t.by} {list[0].authorName}
                 </div>
               </article>
 
-              <div className="lg:col-span-7 divide-y divide-stone-200 dark:divide-stone-800 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm px-3">
+              <div className="lg:col-span-7 divide-y divide-stone-200 dark:divide-stone-800 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm px-2.5">
                 {list.slice(1, 4).map((art) => (
                   <article
                     key={art.id}
                     onClick={() => navigate('article', art.slug)}
-                    className="py-2.5 group cursor-pointer flex items-center gap-3"
+                    className="py-2 group cursor-pointer flex items-center gap-2.5"
                   >
                     <div className="w-28 aspect-[4/3] overflow-hidden rounded-sm bg-stone-100 dark:bg-stone-800 shrink-0">
                       <ResilientImage
@@ -1565,20 +1557,20 @@ export function HomePage() {
       );
     }
 
-    // 17. SPECIAL REPORTS: Deep Charcoal Documentary Showcase
+    // 17. SPECIAL REPORTS: Clean White Documentary Showcase
     if (key === 'special') {
       return (
-        <section key={sec.id} className="space-y-2">
+        <section key={sec.id} className="space-y-1.5">
           {sectionAdTop}
-          <div className="bg-[#1c1b18] text-white rounded-sm p-3 sm:p-4 space-y-3">
-            {renderSectionHeader(sec, 'border-amber-400', true)}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
+          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-950 dark:text-white rounded-sm p-2.5 sm:p-3 space-y-2">
+            {renderSectionHeader(sec, 'border-amber-600 dark:border-amber-400')}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-stretch">
               <article
                 onClick={() => navigate('article', list[0].slug)}
-                className="lg:col-span-6 bg-stone-900 border border-stone-700/70 rounded-sm overflow-hidden group cursor-pointer flex flex-col justify-between"
+                className="lg:col-span-6 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700/70 rounded-sm overflow-hidden group cursor-pointer flex flex-col justify-between"
               >
                 <div>
-                  <div className="aspect-[16/10] w-full overflow-hidden bg-stone-800">
+                  <div className="aspect-[16/9] max-h-[195px] w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
                     <ResilientImage
                       src={list[0].featuredImage}
                       alt={list[0].imageAlt || list[0].title}
@@ -1588,32 +1580,32 @@ export function HomePage() {
                       className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
                     />
                   </div>
-                  <div className="p-3 sm:p-3.5 space-y-1.5">
-                    <span className="text-sm font-bold text-amber-400">
+                  <div className="p-2.5 space-y-1">
+                    <span className="text-sm font-bold text-amber-700 dark:text-amber-400">
                       {list[0].categoryName} · {rel(list[0].publishedAt)}
                     </span>
-                    <h3 className="font-serif text-2xl sm:text-[1.7rem] font-bold leading-snug text-white group-hover:text-amber-300 line-clamp-2 editorial-justify">
+                    <h3 className="font-serif text-2xl sm:text-[1.7rem] font-bold leading-snug text-stone-950 dark:text-white group-hover:text-amber-700 dark:group-hover:text-amber-300 line-clamp-2 editorial-justify">
                       {list[0].title}
                     </h3>
-                    <p className="text-base text-stone-300 line-clamp-2 leading-relaxed editorial-justify">
+                    <p className="text-base text-stone-600 dark:text-stone-300 line-clamp-2 leading-relaxed editorial-justify">
                       {list[0].excerpt}
                     </p>
                   </div>
                 </div>
-                <div className="px-3.5 py-2 border-t border-stone-800 text-sm text-stone-400">
+                <div className="px-2.5 py-1.5 border-t border-stone-200 dark:border-stone-800 text-sm text-stone-500 dark:text-stone-400">
                   {t.by} {list[0].authorName} · {fmtNum(list[0].readingTimeMinutes)} {t.minRead}
                 </div>
               </article>
 
-              <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {list.slice(1, 5).map((art) => (
                   <article
                     key={art.id}
                     onClick={() => navigate('article', art.slug)}
-                    className="bg-stone-900/70 hover:bg-stone-900 border border-stone-700/60 rounded-sm overflow-hidden group cursor-pointer flex flex-col justify-between transition-colors"
+                    className="bg-white dark:bg-stone-900/70 hover:bg-stone-50 dark:hover:bg-stone-900 border border-stone-200 dark:border-stone-700/60 rounded-sm overflow-hidden group cursor-pointer flex flex-col justify-between transition-colors"
                   >
                     <div>
-                      <div className="aspect-[16/10] w-full overflow-hidden bg-stone-800">
+                      <div className="aspect-[16/9] max-h-[120px] w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
                         <ResilientImage
                           src={art.featuredImage}
                           alt={art.imageAlt || art.title}
@@ -1623,11 +1615,11 @@ export function HomePage() {
                           className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                         />
                       </div>
-                      <div className="p-2.5 sm:p-3 space-y-1">
-                        <h4 className="font-serif text-[17.5px] font-bold leading-snug text-stone-100 group-hover:text-amber-300 line-clamp-2 editorial-justify">
+                      <div className="p-2 sm:p-2.5 space-y-1">
+                        <h4 className="font-serif text-[17.5px] font-bold leading-snug text-stone-900 dark:text-stone-100 group-hover:text-amber-700 dark:group-hover:text-amber-300 line-clamp-2 editorial-justify">
                           {art.title}
                         </h4>
-                        <span className="block text-sm text-stone-400">
+                        <span className="block text-sm text-stone-500 dark:text-stone-400">
                           {art.authorName} · {rel(art.publishedAt)}
                         </span>
                       </div>
@@ -1644,20 +1636,20 @@ export function HomePage() {
     // 18. OPINION: Warm Broadsheet Editorial Columns (Author Monograms + Generous Serif Titles)
     if (sec.type === 'opinion' || key === 'opinion') {
       return (
-        <section key={sec.id} className="space-y-2">
+        <section key={sec.id} className="space-y-1.5">
           {sectionAdTop}
           {renderSectionHeader(sec, 'border-amber-700')}
-          <div className="bg-[#FAF8F4] dark:bg-stone-900/60 border border-stone-200 dark:border-stone-800 rounded-sm p-3 sm:p-3.5">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 lg:gap-0 lg:divide-x divide-stone-200 dark:divide-stone-800">
+          <div className="bg-[#FAF8F4] dark:bg-stone-900/60 border border-stone-200 dark:border-stone-800 rounded-sm p-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 lg:gap-0 lg:divide-x divide-stone-200 dark:divide-stone-800">
               {list.slice(0, 4).map((art, i, arr) => (
                 <article
                   key={art.id}
                   onClick={() => navigate('article', art.slug)}
-                  className={`group cursor-pointer flex flex-col justify-between space-y-2 ${
-                    i === 0 ? 'lg:pr-3.5' : i === arr.length - 1 ? 'lg:pl-3.5' : 'lg:px-3.5'
+                  className={`group cursor-pointer flex flex-col justify-between space-y-1.5 ${
+                    i === 0 ? 'lg:pr-3' : i === arr.length - 1 ? 'lg:pl-3' : 'lg:px-3'
                   }`}
                 >
-                  <div className="space-y-1.5">
+                  <div className="space-y-1">
                     <span className="text-sm font-bold text-[#D92027] dark:text-rose-400">
                       {t.editorialCommentary}
                     </span>
@@ -1689,18 +1681,18 @@ export function HomePage() {
 
     // 19. BUSINESS & DEFAULT GRID: Top 2 Large Editorial Leads + Bottom 3 Divided Cards (Readable Spacing)
     return (
-      <section key={sec.id} className="space-y-2">
+      <section key={sec.id} className="space-y-1.5">
         {sectionAdTop}
         {renderSectionHeader(sec)}
-        <div className="space-y-3">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        <div className="space-y-2">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
             {list.slice(0, 2).map((art) => (
               <article
                 key={art.id}
                 onClick={() => navigate('article', art.slug)}
                 className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm overflow-hidden group cursor-pointer grid grid-cols-1 sm:grid-cols-12 items-stretch"
               >
-                <div className="sm:col-span-5 aspect-[16/10] sm:aspect-auto min-h-[145px] w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
+                <div className="sm:col-span-5 aspect-[16/9] sm:aspect-auto min-h-[115px] max-h-[145px] w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
                   <ResilientImage
                     src={art.featuredImage}
                     alt={art.imageAlt || art.title}
@@ -1710,7 +1702,7 @@ export function HomePage() {
                     className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                   />
                 </div>
-                <div className="sm:col-span-7 p-3 flex flex-col justify-center space-y-1.5">
+                <div className="sm:col-span-7 p-2.5 flex flex-col justify-center space-y-1">
                   <div className="flex items-center gap-1.5 text-sm text-stone-500 dark:text-stone-400">
                     <span className="font-bold text-[#D92027] dark:text-rose-400">{art.categoryName}</span>
                     <span aria-hidden="true">·</span>
@@ -1728,17 +1720,17 @@ export function HomePage() {
           </div>
 
           {list.length > 2 && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 lg:gap-0 lg:divide-x divide-stone-200 dark:divide-stone-800 border-t border-stone-200 dark:border-stone-800 pt-3">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2 lg:gap-0 lg:divide-x divide-stone-200 dark:divide-stone-800 border-t border-stone-200 dark:border-stone-800 pt-2">
               {list.slice(2, 5).map((art, idx, arr) => (
                 <article
                   key={art.id}
                   onClick={() => navigate('article', art.slug)}
-                  className={`group cursor-pointer flex flex-col justify-between space-y-2 ${
-                    idx === 0 ? 'lg:pr-3.5' : idx === arr.length - 1 ? 'lg:pl-3.5' : 'lg:px-3.5'
+                  className={`group cursor-pointer flex flex-col justify-between space-y-1.5 ${
+                    idx === 0 ? 'lg:pr-3' : idx === arr.length - 1 ? 'lg:pl-3' : 'lg:px-3'
                   }`}
                 >
-                  <div className="space-y-1.5">
-                    <div className="aspect-[16/10] w-full overflow-hidden rounded-sm bg-stone-100 dark:bg-stone-800">
+                  <div className="space-y-1">
+                    <div className="aspect-[16/9] max-h-[130px] w-full overflow-hidden rounded-sm bg-stone-100 dark:bg-stone-800">
                       <ResilientImage
                         src={art.featuredImage}
                         alt={art.imageAlt || art.title}
@@ -1847,11 +1839,11 @@ export function HomePage() {
   );
 
   return (
-    <div className="max-w-[1280px] mx-auto px-3 sm:px-5 py-2.5 sm:py-3.5 space-y-4">
+    <div className="max-w-[1280px] mx-auto px-3 sm:px-5 py-2 space-y-2.5">
       {enabledSections.map((sec, secIdx) => renderSection(sec, secIdx))}
 
       {articles.length > 0 && (
-        <section className="space-y-3 pt-3.5 border-t-2 border-stone-900 dark:border-stone-700">
+        <section className="space-y-2 pt-2.5 border-t-2 border-stone-900 dark:border-stone-700">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 dark:border-stone-800 pb-1.5">
             <div className="flex items-center gap-2.5 border-b-2 border-[#D92027] pb-1.5 -mb-[7px]">
               <h2 className="font-serif text-2xl sm:text-[1.75rem] font-extrabold text-stone-950 dark:text-white">
@@ -1868,7 +1860,7 @@ export function HomePage() {
             </button>
           </div>
 
-          <div className="space-y-3.5">
+          <div className="space-y-2.5">
             {chronologicalChunks.map((group, cIdx) => {
               const chronoSlotId =
                 activeBannerPool.length > 0
@@ -1878,7 +1870,7 @@ export function HomePage() {
                 cIdx < chronologicalChunks.length - 1 || (group.length >= 8 && hasMoreChronological);
               return (
                 <Fragment key={`chrono-chunk-${cIdx}`}>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
                     {group.map((art) => (
                       <article
                         key={`chrono-${art.id}`}
@@ -1886,7 +1878,7 @@ export function HomePage() {
                         className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm overflow-hidden group cursor-pointer flex flex-col justify-between"
                       >
                         <div>
-                          <div className="aspect-[16/10] w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
+                          <div className="aspect-[16/9] max-h-[125px] w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
                             <ResilientImage
                               src={art.featuredImage}
                               alt={art.imageAlt || art.title}
@@ -1896,7 +1888,7 @@ export function HomePage() {
                               className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                             />
                           </div>
-                          <div className="p-2.5 sm:p-3 space-y-1.5">
+                          <div className="p-2 sm:p-2.5 space-y-1">
                             <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm text-stone-500 dark:text-stone-400">
                               <span className="font-bold text-[#D92027] dark:text-rose-400">
                                 {art.categoryName}

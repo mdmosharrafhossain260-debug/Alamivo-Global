@@ -25,6 +25,12 @@ export default defineConfig(() => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
+          const dataUploadsAuto = path.resolve(__dirname, 'data/uploads/auto');
+          const distUploadsAuto = path.resolve(distDir, 'uploads/auto');
+          if (fs.existsSync(distDir) && fs.existsSync(dataUploadsAuto)) {
+            fs.mkdirSync(distUploadsAuto, {recursive: true});
+            fs.cpSync(dataUploadsAuto, distUploadsAuto, {recursive: true, force: true});
+          }
           const distIndex = path.join(distDir, 'index.html');
           const apiDir = path.resolve(__dirname, 'api');
           if (fs.existsSync(distIndex)) {

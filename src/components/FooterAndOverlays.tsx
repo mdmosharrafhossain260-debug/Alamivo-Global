@@ -384,7 +384,7 @@ export function PortalFooter({ onOpenAuth }: { onOpenAuth: () => void }) {
 
         {/* Global Top 16 Languages Quick Switcher — Centered Across All Viewports */}
         <div className="flex flex-wrap items-center justify-center text-center gap-x-3 gap-y-1.5 text-sm pb-2.5 border-b border-stone-300/80 dark:border-stone-800">
-          <span className="font-bold text-stone-900 dark:text-stone-200">{t.topLanguagesLabel}:</span>
+          <span className="font-bold text-stone-900 dark:text-stone-200">{t.topLanguagesLabel}</span>
           {languages.map((lang) => (
             <button
               key={lang.code}

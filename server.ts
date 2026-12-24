@@ -1754,6 +1754,10 @@ export async function createApp(): Promise<express.Express> {
       };
 
       if (recSourceImg && (await tryStreamRemote(recSourceImg))) return;
+      if (recSourceImg && isSafePublicHttpUrl(recSourceImg) && !isSuspiciousGenericImageUrl(recSourceImg)) {
+        res.redirect(302, recSourceImg);
+        return;
+      }
       if (recSourceUrl && isSafePublicHttpUrl(recSourceUrl)) {
         const pageRes = await fetchTextSafe(recSourceUrl, 3200);
         if (pageRes.ok) {
@@ -1765,6 +1769,10 @@ export async function createApp(): Promise<express.Express> {
       const seedHash = safeFile.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
       const wikiUrl = await fetchUniqueWikimediaUrlOnly(recTitle, recCat, seedHash);
       if (wikiUrl && (await tryStreamRemote(wikiUrl))) return;
+      if (wikiUrl && isSafePublicHttpUrl(wikiUrl) && !isSuspiciousGenericImageUrl(wikiUrl)) {
+        res.redirect(302, wikiUrl);
+        return;
+      }
 
       res.redirect(302, pickServerRealPhoto(recCat, seedHash));
     } catch {
@@ -1811,6 +1819,10 @@ export async function createApp(): Promise<express.Express> {
       };
 
       if (recSourceImg && (await tryStream(recSourceImg))) return;
+      if (recSourceImg && isSafePublicHttpUrl(recSourceImg) && !isSuspiciousGenericImageUrl(recSourceImg)) {
+        res.redirect(302, recSourceImg);
+        return;
+      }
       if (recSourceUrl && isSafePublicHttpUrl(recSourceUrl)) {
         const htmlRes = await fetchTextSafe(recSourceUrl, 3000);
         if (htmlRes.ok) {
@@ -1822,6 +1834,10 @@ export async function createApp(): Promise<express.Express> {
       const seedHash = (id || effTitle).split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
       const wikiUrl = await fetchUniqueWikimediaUrlOnly(effTitle, effCat, seedHash);
       if (wikiUrl && (await tryStream(wikiUrl))) return;
+      if (wikiUrl && isSafePublicHttpUrl(wikiUrl) && !isSuspiciousGenericImageUrl(wikiUrl)) {
+        res.redirect(302, wikiUrl);
+        return;
+      }
       res.redirect(302, pickServerRealPhoto(effCat, seedHash));
     } catch {
       res.redirect(302, pickServerRealPhoto('international', 0));
@@ -3356,14 +3372,101 @@ ${JSON.stringify(groupPayload)}`;
     crime: '/src/assets/images/law_justice_courthouse_1796899491904.jpg',
   };
 
+  const SERVER_REAL_PHOTO_POOLS: Record<string, string[]> = {
+    bangladesh: [
+      SERVER_REAL_PHOTOS.bangladesh,
+      SERVER_REAL_PHOTOS.lifestyle,
+      SERVER_REAL_PHOTOS.business,
+      SERVER_REAL_PHOTOS.crime,
+      SERVER_REAL_PHOTOS.politics,
+    ],
+    national: [
+      SERVER_REAL_PHOTOS.bangladesh,
+      SERVER_REAL_PHOTOS.crime,
+      SERVER_REAL_PHOTOS.education,
+      SERVER_REAL_PHOTOS.lifestyle,
+    ],
+    politics: [
+      SERVER_REAL_PHOTOS.politics,
+      SERVER_REAL_PHOTOS.crime,
+      SERVER_REAL_PHOTOS.international,
+      SERVER_REAL_PHOTOS.bangladesh,
+    ],
+    economy: [
+      SERVER_REAL_PHOTOS.economy,
+      SERVER_REAL_PHOTOS.business,
+      SERVER_REAL_PHOTOS.bangladesh,
+      SERVER_REAL_PHOTOS.international,
+    ],
+    business: [
+      SERVER_REAL_PHOTOS.business,
+      SERVER_REAL_PHOTOS.economy,
+      SERVER_REAL_PHOTOS.technology,
+      SERVER_REAL_PHOTOS.bangladesh,
+    ],
+    international: [
+      SERVER_REAL_PHOTOS.international,
+      SERVER_REAL_PHOTOS.economy,
+      SERVER_REAL_PHOTOS.crime,
+      SERVER_REAL_PHOTOS.bangladesh,
+    ],
+    sports: [
+      SERVER_REAL_PHOTOS.sports,
+      SERVER_REAL_PHOTOS.education,
+      SERVER_REAL_PHOTOS.bangladesh,
+    ],
+    technology: [
+      SERVER_REAL_PHOTOS.technology,
+      SERVER_REAL_PHOTOS.education,
+      SERVER_REAL_PHOTOS.economy,
+      SERVER_REAL_PHOTOS.business,
+    ],
+    entertainment: [
+      SERVER_REAL_PHOTOS.entertainment,
+      SERVER_REAL_PHOTOS.lifestyle,
+      SERVER_REAL_PHOTOS.bangladesh,
+    ],
+    education: [
+      SERVER_REAL_PHOTOS.education,
+      SERVER_REAL_PHOTOS.technology,
+      SERVER_REAL_PHOTOS.lifestyle,
+      SERVER_REAL_PHOTOS.bangladesh,
+    ],
+    lifestyle: [
+      SERVER_REAL_PHOTOS.lifestyle,
+      SERVER_REAL_PHOTOS.entertainment,
+      SERVER_REAL_PHOTOS.bangladesh,
+    ],
+    health: [
+      SERVER_REAL_PHOTOS.health,
+      SERVER_REAL_PHOTOS.education,
+      SERVER_REAL_PHOTOS.technology,
+      SERVER_REAL_PHOTOS.lifestyle,
+    ],
+    crime: [
+      SERVER_REAL_PHOTOS.crime,
+      SERVER_REAL_PHOTOS.politics,
+      SERVER_REAL_PHOTOS.technology,
+      SERVER_REAL_PHOTOS.bangladesh,
+    ],
+    opinion: [
+      SERVER_REAL_PHOTOS.politics,
+      SERVER_REAL_PHOTOS.education,
+      SERVER_REAL_PHOTOS.lifestyle,
+      SERVER_REAL_PHOTOS.economy,
+      SERVER_REAL_PHOTOS.crime,
+    ],
+  };
+
   const SERVER_PHOTO_LIST = Object.values(SERVER_REAL_PHOTOS);
 
   function pickServerRealPhoto(categoryRaw: string, seedIndex = 0): string {
     const key = categoryRaw.trim().toLowerCase();
-    for (const [k, url] of Object.entries(SERVER_REAL_PHOTOS)) {
-      if (key.includes(k)) return url;
-    }
-    return SERVER_PHOTO_LIST[Math.abs(seedIndex) % SERVER_PHOTO_LIST.length] || SERVER_REAL_PHOTOS.bangladesh;
+    const matchedPool =
+      SERVER_REAL_PHOTO_POOLS[key] ||
+      Object.entries(SERVER_REAL_PHOTO_POOLS).find(([k]) => key.includes(k))?.[1] ||
+      SERVER_PHOTO_LIST;
+    return matchedPool[Math.abs(seedIndex) % matchedPool.length] || SERVER_REAL_PHOTOS.bangladesh;
   }
 
   function getGeminiClient(): GoogleGenAI | null {
@@ -4038,6 +4141,16 @@ ${JSON.stringify(groupPayload)}`;
 
   const resolvedSourceImageByArticleId = new Map<string, string>();
 
+  function looksLikeDirectImageUrl(url: string): boolean {
+    if (!url || !isSafePublicHttpUrl(url) || isSuspiciousGenericImageUrl(url)) return false;
+    return (
+      /\.(jpe?g|png|webp)(\?|$)/i.test(url) ||
+      /upload\.wikimedia\.org|images\.unsplash\.com|images\.pexels\.com|static\.reuters\.com|ichef\.bbci\.co\.uk|media\.guim\.co\.uk|cdn\.cnn\.com|npr\.org|aljazeera\.com\/wp-content|cloudfront\.net|akamaized\.net|imgix\.net/i.test(
+        url
+      )
+    );
+  }
+
   async function tryDownloadUniqueImage(
     candidateUrl: string,
     articleId: string,
@@ -4048,16 +4161,30 @@ ${JSON.stringify(groupPayload)}`;
     if (!candidateUrl || tracker.usedSourceUrls.has(canon) || !isSafePublicHttpUrl(candidateUrl) || isSuspiciousGenericImageUrl(candidateUrl)) {
       return null;
     }
+    const isVercel = process.env.VERCEL === '1';
     try {
       const imgRes = await fetch(candidateUrl, {
         headers: { 'User-Agent': 'Mozilla/5.0 (compatible; ALAMIVO-MediaFetcher/2.0)' },
         redirect: 'follow',
-        signal: AbortSignal.timeout(4500),
+        signal: AbortSignal.timeout(isVercel ? 2500 : 4500),
       });
       if (imgRes.url && !isSafePublicHttpUrl(imgRes.url)) return null;
       const finalUrl = imgRes.url || candidateUrl;
       const ct = (imgRes.headers.get('content-type') || '').toLowerCase();
-      if (!imgRes.ok || !ct.startsWith('image/') || ct.includes('svg')) return null;
+      if (!imgRes.ok || !ct.startsWith('image/') || ct.includes('svg')) {
+        if (
+          isVercel &&
+          candidateUrl.length <= 1800 &&
+          !tracker.usedPaths.has(candidateUrl) &&
+          looksLikeDirectImageUrl(candidateUrl)
+        ) {
+          resolvedSourceImageByArticleId.set(articleId, candidateUrl.slice(0, 1800));
+          tracker.usedPaths.add(candidateUrl);
+          tracker.usedSourceUrls.add(canon);
+          return candidateUrl;
+        }
+        return null;
+      }
       const buf = Buffer.from(await imgRes.arrayBuffer());
       if (buf.length < 5120 || buf.length > 8_000_000) return null;
       const imgHash = crypto.createHash('sha256').update(buf).digest('hex');
@@ -4066,7 +4193,7 @@ ${JSON.stringify(groupPayload)}`;
       resolvedSourceImageByArticleId.set(articleId, finalUrl.slice(0, 1800));
 
       // On ephemeral serverless Vercel Lambdas, NEVER persist volatile /tmp '/uploads/auto/...' paths when durable HTTPS URL works
-      if (process.env.VERCEL === '1' && finalUrl.length <= 1800 && !tracker.usedPaths.has(finalUrl)) {
+      if (isVercel && finalUrl.length <= 1800 && !tracker.usedPaths.has(finalUrl)) {
         tracker.usedHashes.add(imgHash);
         tracker.usedPaths.add(finalUrl);
         tracker.usedSourceUrls.add(canon);
@@ -4086,6 +4213,17 @@ ${JSON.stringify(groupPayload)}`;
       tracker.usedSourceUrls.add(canon);
       return localPath;
     } catch {
+      if (
+        isVercel &&
+        candidateUrl.length <= 1800 &&
+        !tracker.usedPaths.has(candidateUrl) &&
+        looksLikeDirectImageUrl(candidateUrl)
+      ) {
+        resolvedSourceImageByArticleId.set(articleId, candidateUrl.slice(0, 1800));
+        tracker.usedPaths.add(candidateUrl);
+        tracker.usedSourceUrls.add(canon);
+        return candidateUrl;
+      }
       return null;
     }
   }
@@ -5112,9 +5250,9 @@ Return strict JSON matching the schema.`;
 
     const isVercel = process.env.VERCEL === '1';
     const fRes = await Promise.race([
-      fetchTextSafe(portal.feedUrl, isVercel ? 1050 : 1600),
+      fetchTextSafe(portal.feedUrl, isVercel ? 2800 : 1800),
       new Promise<{ ok: false; text: string; contentType: string; finalUrl: string }>((resolve) =>
-        setTimeout(() => resolve({ ok: false, text: '', contentType: '', finalUrl: portal.feedUrl }), isVercel ? 1250 : 2000)
+        setTimeout(() => resolve({ ok: false, text: '', contentType: '', finalUrl: portal.feedUrl }), isVercel ? 3200 : 2200)
       ),
     ]);
     if (fRes.ok && (fRes.text.includes('<item') || fRes.text.includes('<entry') || fRes.text.includes('<urlset'))) {
@@ -5148,7 +5286,7 @@ Return strict JSON matching the schema.`;
       latestMinutesAgo: null,
       error: 'Feed unavailable or timed out',
     };
-    feedScanCache.set(cacheKey, { expiresAt: Date.now() + 60_000, result: fallbackOut });
+    feedScanCache.set(cacheKey, { expiresAt: Date.now() + 5_000, result: fallbackOut });
     return fallbackOut;
   }
 
@@ -5171,6 +5309,44 @@ Return strict JSON matching the schema.`;
     return results;
   }
 
+  const GOOGLE_NEWS_TOPIC_FEEDS = [
+    { name: 'Google News World', category: 'International', url: 'https://news.google.com/rss/headlines/section/topic/WORLD?hl=en-US&gl=US&ceid=US:en' },
+    { name: 'Google News Business', category: 'Business', url: 'https://news.google.com/rss/headlines/section/topic/BUSINESS?hl=en-US&gl=US&ceid=US:en' },
+    { name: 'Google News Technology', category: 'Technology', url: 'https://news.google.com/rss/headlines/section/topic/TECHNOLOGY?hl=en-US&gl=US&ceid=US:en' },
+    { name: 'Google News Sports', category: 'Sports', url: 'https://news.google.com/rss/headlines/section/topic/SPORTS?hl=en-US&gl=US&ceid=US:en' },
+    { name: 'Google News Health', category: 'Health', url: 'https://news.google.com/rss/headlines/section/topic/HEALTH?hl=en-US&gl=US&ceid=US:en' },
+    { name: 'Google News Science', category: 'Technology', url: 'https://news.google.com/rss/headlines/section/topic/SCIENCE?hl=en-US&gl=US&ceid=US:en' },
+  ];
+
+  async function scanGoogleNewsFallback(withinMinutes: number): Promise<ScannedPostItem[]> {
+    const out: ScannedPostItem[] = [];
+    const seen = new Set<string>();
+    const results = await Promise.all(
+      GOOGLE_NEWS_TOPIC_FEEDS.map(async (feed) => {
+        const res = await fetchTextSafe(feed.url, 3200);
+        if (!res.ok || !res.text.includes('<item')) return [];
+        const parsed = parseXmlFeedItems(
+          res.text,
+          feed.name,
+          'news.google.com',
+          feed.category,
+          'US',
+          withinMinutes
+        );
+        return parsed.recent;
+      })
+    );
+    for (const batch of results) {
+      for (const it of batch) {
+        if (!seen.has(it.link)) {
+          seen.add(it.link);
+          out.push(it);
+        }
+      }
+    }
+    return out;
+  }
+
   async function scanAllPortalsWithin(withinMinutes = 30, countryCode?: string) {
     const isVercel = process.env.VERCEL === '1';
     let targetPortals: HighCpmPortal[];
@@ -5180,7 +5356,7 @@ Return strict JSON matching the schema.`;
       targetPortals =
         HIGH_CPM_COUNTRY_GROUPS.find((g) => g.countryCode === countryCode.toUpperCase())?.portals ||
         TOP_20_HIGH_CPM_PORTALS.slice(0, 20);
-      poolConcurrency = 20;
+      poolConcurrency = isVercel ? 16 : 20;
     } else {
       // Interleave round-robin across all 100 countries so every country & language is scanned first
       const roundRobin: HighCpmPortal[] = [];
@@ -5191,10 +5367,10 @@ Return strict JSON matching the schema.`;
         }
       }
       targetPortals = roundRobin.length > 0 ? roundRobin : TOP_20_HIGH_CPM_PORTALS;
-      poolConcurrency = isVercel ? 220 : 180;
+      poolConcurrency = isVercel ? 32 : 80;
     }
 
-    const deadlineAt = Date.now() + (countryCode ? (isVercel ? 15_000 : 30_000) : isVercel ? 12_000 : 45_000);
+    const deadlineAt = Date.now() + (countryCode ? (isVercel ? 15_000 : 30_000) : isVercel ? 18_000 : 40_000);
     const results = await runBoundedPool(
       targetPortals,
       poolConcurrency,
@@ -5234,6 +5410,17 @@ Return strict JSON matching the schema.`;
         error: r.error,
       };
     });
+
+    if (!countryCode && items.length < 6) {
+      const fallbackItems = await scanGoogleNewsFallback(Math.max(withinMinutes, 180));
+      for (const it of fallbackItems) {
+        if (!seenLink.has(it.link)) {
+          seenLink.add(it.link);
+          items.push(it);
+        }
+      }
+    }
+
     items.sort((a, b) => a.minutesAgo - b.minutesAgo);
     return {
       items,
@@ -5416,8 +5603,12 @@ Return strict JSON matching the schema.`;
       if (isVercel) {
         autoState.isAutoScanning = true;
         try {
-          const { items } = await scanAllPortalsWithin(30);
-          const fresh = items.filter((i) => !i.alreadyPublished);
+          let { items } = await scanAllPortalsWithin(30);
+          let fresh = items.filter((i) => !i.alreadyPublished);
+          if (fresh.length === 0) {
+            ({ items } = await scanAllPortalsWithin(180));
+            fresh = items.filter((i) => !i.alreadyPublished);
+          }
           autoState.lastAutoScanAt = new Date().toISOString();
           autoState.lastScanFoundCount = fresh.length;
           scannedItems = fresh.slice(0, 30);
@@ -5470,6 +5661,8 @@ Return strict JSON matching the schema.`;
     const sourceUrl = String(req.body?.sourceUrl || '');
     const rawCountryCode = String(req.body?.countryCode || '').trim().toUpperCase();
     const imageUrl = String(req.body?.imageUrl || '');
+    const skipBlockingTranslation = req.body?.skipBlockingTranslation === true;
+    const isVercel = process.env.VERCEL === '1';
 
     let matchedPortal: HighCpmPortal | undefined;
     if (sourceUrl) {
@@ -5501,30 +5694,38 @@ Return strict JSON matching the schema.`;
       sourceUrl || undefined,
       cat.id,
       draftImgId,
-      0,
+      Math.floor(Math.random() * 997),
       rewritten.title || title
     );
     const verifiedSourceImageUrl = resolvedSourceImageByArticleId.get(draftImgId) || imageUrl || undefined;
 
-    const previewArticleForTr: Record<string, unknown> = {
-      id: `preview-${Date.now()}`,
-      title: rewritten.title,
-      excerpt: rewritten.excerpt,
-      content: rewritten.content,
-      imageCaption: rewritten.imageCaption,
-      imageAlt: rewritten.imageAlt,
-      seoTitle: rewritten.seoTitle,
-      seoDescription: rewritten.seoDescription,
-      focusKeyword: rewritten.focusKeyword,
-      authorName: 'ALAMIVO Global Desk',
-      authorDesignation: resolvedCode ? `${resolvedCode} Wire Bureau` : 'Global Wire Bureau',
-      tags: Array.from(new Set([...(rewritten.tags || []), 'ALAMIVO', cat.name, sourceName].filter(Boolean))).slice(0, 9),
-    };
-    const trResult = await preTranslateArticleToAllLanguages(previewArticleForTr, true, 24_000).catch(() => ({
-      savedKeys: 0,
-      rateLimited: false,
-      translationsByLang: buildArticleTranslationBundle(previewArticleForTr),
-    }));
+    let translationsByLang: Record<string, Record<string, unknown>> = {};
+    if (!skipBlockingTranslation) {
+      const previewArticleForTr: Record<string, unknown> = {
+        id: `preview-${Date.now()}`,
+        title: rewritten.title,
+        excerpt: rewritten.excerpt,
+        content: rewritten.content,
+        imageCaption: rewritten.imageCaption,
+        imageAlt: rewritten.imageAlt,
+        seoTitle: rewritten.seoTitle,
+        seoDescription: rewritten.seoDescription,
+        focusKeyword: rewritten.focusKeyword,
+        authorName: 'ALAMIVO Global Desk',
+        authorDesignation: resolvedCode ? `${resolvedCode} Wire Bureau` : 'Global Wire Bureau',
+        tags: Array.from(new Set([...(rewritten.tags || []), 'ALAMIVO', cat.name, sourceName].filter(Boolean))).slice(0, 9),
+      };
+      const trResult = await preTranslateArticleToAllLanguages(
+        previewArticleForTr,
+        true,
+        isVercel ? 10_000 : 24_000
+      ).catch(() => ({
+        savedKeys: 0,
+        rateLimited: false,
+        translationsByLang: buildArticleTranslationBundle(previewArticleForTr),
+      }));
+      translationsByLang = trResult?.translationsByLang || {};
+    }
 
     res.json({
       ...rewritten,
@@ -5535,7 +5736,7 @@ Return strict JSON matching the schema.`;
       sourceUrl: sourceUrl || undefined,
       sourceCountry: matchedGroup?.countryName || matchedPortal?.countryName || undefined,
       sourceCountryCode: resolvedCode || undefined,
-      translationsByLang: trResult?.translationsByLang || {},
+      translationsByLang,
     });
   });
 
@@ -5564,7 +5765,11 @@ Return strict JSON matching the schema.`;
       res.status(400).json({ error: 'Article payload is required' });
       return;
     }
-    const trRes = await preTranslateArticleToAllLanguages(art, true, 36_000).catch(() => ({
+    const trRes = await preTranslateArticleToAllLanguages(
+      art,
+      true,
+      process.env.VERCEL === '1' ? 24_000 : 36_000
+    ).catch(() => ({
       savedKeys: 0,
       rateLimited: false,
       translationsByLang: buildArticleTranslationBundle(art),

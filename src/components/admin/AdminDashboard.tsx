@@ -749,6 +749,7 @@ export function AdminDashboard({
               countryCode: item.countryCode,
               imageUrl: item.imageUrl,
               category: item.category,
+              skipBlockingTranslation: true,
             }),
           });
           if (!res.ok) {
@@ -913,14 +914,27 @@ export function AdminDashboard({
       setAutoStatus((prev) => ({ ...prev, isAutoScanning: true }));
       try {
         const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
-        const res = await fetch('/api/news/scan-all', {
+        let res = await fetch('/api/news/scan-all', {
           method: 'POST',
           headers,
           body: JSON.stringify({ withinMinutes: 30 }),
         });
         if (!res.ok) return;
-        const d = await res.json();
-        const fresh: WireItem[] = (d.items || []).filter((w: WireItem) => !w.alreadyPublished);
+        let d = await res.json();
+        let fresh: WireItem[] = (d.items || []).filter((w: WireItem) => !w.alreadyPublished);
+        let usedWindow = 30;
+        if (fresh.length === 0) {
+          res = await fetch('/api/news/scan-all', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ withinMinutes: 180 }),
+          });
+          if (res.ok) {
+            d = await res.json();
+            fresh = (d.items || []).filter((w: WireItem) => !w.alreadyPublished);
+            usedWindow = 180;
+          }
+        }
         const nowIso = new Date().toISOString();
         const nextIso = new Date(Date.now() + 30 * 60_000).toISOString();
         saveStoredAutoMeta({
@@ -938,7 +952,9 @@ export function AdminDashboard({
         }));
         if (fresh.length > 0) {
           setWireItems(fresh.slice(0, 30));
-          setScanSummaryLabel(`30m Auto Search found ${fresh.length} fresh post(s)`);
+          setScanSummaryLabel(
+            `${usedWindow}m Auto Search found ${fresh.length} fresh post(s)`
+          );
           await runServerlessBatchRef.current(fresh.slice(0, 5), true);
         }
       } catch {
@@ -1007,14 +1023,30 @@ export function AdminDashboard({
     setScanningAllPortals(true);
     try {
       const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
-      const res = await fetch('/api/news/scan-all', {
+      let res = await fetch('/api/news/scan-all', {
         method: 'POST',
         headers,
         body: JSON.stringify({ withinMinutes: 30, countryCode }),
       });
       if (res.ok) {
-        const d = await res.json();
-        const items: WireItem[] = d.items || [];
+        let d = await res.json();
+        let items: WireItem[] = d.items || [];
+        let windowUsed = 30;
+        if (items.length === 0) {
+          const retryRes = await fetch('/api/news/scan-all', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ withinMinutes: 180, countryCode }),
+          });
+          if (retryRes.ok) {
+            const retryData = await retryRes.json();
+            if ((retryData.items || []).length > 0) {
+              d = retryData;
+              items = retryData.items || [];
+              windowUsed = 180;
+            }
+          }
+        }
         setWireItems(items);
         const countryObj = countryCode
           ? HIGH_CPM_COUNTRY_GROUPS.find((g) => g.countryCode === countryCode)
@@ -1023,17 +1055,18 @@ export function AdminDashboard({
           ? `${countryObj?.countryName || countryCode} Top ${d.totalPortalsScanned || 20} News Portals`
           : `All ${d.totalPortalsScanned || 2000} Portals across ${d.totalCountries || HIGH_CPM_COUNTRY_GROUPS.length} Countries (20 Portals/Country)`;
         setScanSummaryLabel(
-          `${scopeLabel}: ${items.length} post${items.length === 1 ? '' : 's'} published in the last 30 minutes`
+          `${scopeLabel}: ${items.length} post${items.length === 1 ? '' : 's'} published in the last ${windowUsed} minutes`
         );
         showToast(
-          `Scanned ${d.totalPortalsScanned || 2000} portals — found ${items.length} posts from the last 30 minutes`
+          `Scanned ${d.totalPortalsScanned || 2000} portals — found ${items.length} posts from the last ${windowUsed} minutes`
         );
       } else {
         const err = (await res.json().catch(() => ({}))) as { error?: string };
         showToast(err.error || `All-portal scan failed (${res.status})`);
       }
-    } catch {
-      showToast('Could not complete all-portal scan');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      showToast(msg ? `Could not complete scan: ${msg}` : 'Could not complete all-portal scan');
     } finally {
       setScanningAllPortals(false);
     }
