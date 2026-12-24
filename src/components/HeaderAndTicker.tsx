@@ -6,7 +6,6 @@ import {
   Check,
   CloudSun,
   ExternalLink,
-  Globe,
   Menu,
   Moon,
   Radio,
@@ -41,6 +40,33 @@ interface HoverMenuState {
   top: number;
 }
 
+function GlobalTranslateIcon({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+    >
+      <circle cx="12" cy="12" r="9.25" fill="currentColor" fillOpacity="0.08" stroke="currentColor" strokeWidth="1.6" />
+      <ellipse cx="12" cy="12" rx="4" ry="9.25" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M2.85 12h18.3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      <path
+        d="M5.1 7.35c2.1 1.05 4.45 1.55 6.9 1.55s4.8-.5 6.9-1.55"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+      />
+      <path
+        d="M5.1 16.65c2.1-1.05 4.45-1.55 6.9-1.55s4.8.5 6.9 1.55"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 export function PortalHeader({ onOpenAuth }: HeaderProps) {
   const {
     categories,
@@ -65,7 +91,6 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
     t,
     fmtNum,
     fmtDigits,
-    isTranslating,
   } = useNews();
 
   const [searchOpen, setSearchOpen] = useState(false);
@@ -330,14 +355,14 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
           aria-expanded={langOpen}
           aria-label={t.selectLanguage}
           title={t.selectLanguage}
-          className={`inline-flex items-center gap-1 px-1.5 py-1 text-[10.5px] font-semibold border rounded-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+          className={`inline-flex items-center gap-1.5 px-2 py-1 text-[10.5px] font-semibold border rounded-md shadow-2xs transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
             language !== 'en'
-              ? 'border-[#D92027]/40 bg-rose-50 dark:bg-rose-950/40 text-[#D92027] dark:text-rose-300'
-              : 'border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-900 text-stone-800 dark:text-stone-200 hover:border-stone-500'
+              ? 'border-[#D92027]/35 bg-rose-50/90 dark:bg-rose-950/45 text-[#D92027] dark:text-rose-300 hover:border-[#D92027]/60'
+              : 'border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-800 dark:text-stone-200 hover:border-stone-400 dark:hover:border-stone-500 hover:bg-stone-50 dark:hover:bg-stone-800/80'
           }`}
         >
-          <Globe className={`w-3.5 h-3.5 shrink-0 ${isTranslating ? 'animate-spin' : ''}`} />
-          <span className="font-mono font-bold">{langMeta.shortCode}</span>
+          <GlobalTranslateIcon className="w-[15px] h-[15px] shrink-0" />
+          <span className="font-mono font-bold tracking-tight leading-none">{langMeta.shortCode}</span>
         </button>
 
         {langOpen && (
@@ -353,7 +378,7 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
             >
             <div className="px-3.5 py-2 bg-stone-50 dark:bg-stone-800/80 border-b border-stone-200 dark:border-stone-700 flex items-center justify-between">
               <div className="flex items-center gap-2 text-xs font-bold text-stone-900 dark:text-white">
-                <Globe className="w-3.5 h-3.5 text-[#D92027] dark:text-rose-400" />
+                <GlobalTranslateIcon className="w-4 h-4 text-[#D92027] dark:text-rose-400 shrink-0" />
                 <span>{t.topLanguagesLabel}</span>
               </div>
               <span className="text-[10px] font-mono text-stone-500 dark:text-stone-400">
