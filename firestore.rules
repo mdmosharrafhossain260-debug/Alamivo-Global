@@ -283,7 +283,7 @@ service cloud.firestore {
 
     match /article_translations/{articleId} {
       allow get: if isValidId(articleId);
-      allow list: if existing().articleId is string || isAdmin();
+      allow list: if true;
       allow create: if isValidId(articleId) && isValidArticleTranslationBundle(incoming()) && isAdmin() && incoming().articleId == articleId;
       allow update: if isValidId(articleId) && isValidArticleTranslationBundle(incoming()) && isAdmin() && incoming().articleId == existing().articleId;
       allow delete: if isValidId(articleId) && isAdmin();

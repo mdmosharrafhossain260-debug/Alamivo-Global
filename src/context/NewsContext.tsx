@@ -57,6 +57,8 @@ import {
   SEED_SETTINGS_META,
   SEED_TAG_TRANSLATIONS,
 } from '../data/seedTranslations';
+import { lookupDictionaryExact } from '../data/languageDictionaries';
+import { translateBatchInBrowserFallback } from '../utils/clientTranslator';
 import {
   ALL_SITE_LANG_CODES,
   buildAutoSeoForArticle,
@@ -1334,17 +1336,27 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
         dyn[`art:${art.id}:imagePhotographer`] ||
         pickCloud('imagePhotographer', art.imagePhotographer) ||
         (art.imagePhotographer &&
-          (creditDict[art.imagePhotographer] || personDict[art.imagePhotographer])) ||
+          (lookupDictionaryExact(language, art.imagePhotographer) ||
+            creditDict[art.imagePhotographer] ||
+            personDict[art.imagePhotographer])) ||
         art.imagePhotographer;
       const rawAuthor =
-        dyn[`art:${art.id}:authorName`] || pickCloud('authorName', art.authorName) || personDict[art.authorName] || art.authorName;
+        dyn[`art:${art.id}:authorName`] ||
+        pickCloud('authorName', art.authorName) ||
+        lookupDictionaryExact(language, art.authorName) ||
+        personDict[art.authorName] ||
+        art.authorName;
       const rawDesig =
         dyn[`art:${art.id}:authorDesignation`] ||
         pickCloud('authorDesignation', art.authorDesignation) ||
         seedTr?.authorDesignation ||
-        (art.authorDesignation && personDict[art.authorDesignation]) ||
+        (art.authorDesignation &&
+          (lookupDictionaryExact(language, art.authorDesignation) ||
+            personDict[art.authorDesignation])) ||
         art.authorDesignation;
-      const localizedTags = (art.tags || []).map((tg) => tagDict[tg] || cloudTags[tg] || dyn[`tag:${tg}`] || tg);
+      const localizedTags = (art.tags || []).map(
+        (tg) => lookupDictionaryExact(language, tg) || tagDict[tg] || cloudTags[tg] || dyn[`tag:${tg}`] || tg
+      );
       const locTitle = localizeDigits(rawTitle, language);
       const locExcerpt = localizeDigits(rawExcerpt, language);
       const brandLabel = LANGUAGE_MAP[language]?.brandName || 'ALAMIVO';
@@ -1838,23 +1850,38 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    for (const a of orderedArticles) {
+    for (let artIdx = 0; artIdx < orderedArticles.length; artIdx += 1) {
+      const a = orderedArticles[artIdx];
       const isActiveArticle =
         route === 'article' && Boolean(routeParam) && (a.slug === routeParam || a.id === routeParam);
+      const isTopNewestBatch = artIdx < 16;
       const matchesSeed = seedTitleById.get(a.id) === a.title && Boolean(artDict[a.id]);
       const cloudTr = cloudTranslations[a.id]?.[reqLang] as Record<string, unknown> | undefined;
       const hasCloud = (field: string, src?: string) =>
         Boolean(src && typeof cloudTr?.[field] === 'string' && isCleanDynamicTranslation(reqLang, String(cloudTr[field]), src));
 
-      if (!personDict[a.authorName] && !hasCloud('authorName', a.authorName)) {
+      if (
+        !lookupDictionaryExact(reqLang, a.authorName) &&
+        !personDict[a.authorName] &&
+        !hasCloud('authorName', a.authorName)
+      ) {
         enqueueInto(priorityMap, `art:${a.id}:authorName`, a.authorName);
       }
       if (!matchesSeed) {
+        // Prioritize title + excerpt + content together for active & top 16 newest articles
+        // so the strict per-language visibility gate unlocks the newest posts rapidly on every language click.
         if (!hasCloud('title', a.title)) enqueueInto(priorityMap, `art:${a.id}:title`, a.title);
         if (!hasCloud('excerpt', a.excerpt)) enqueueInto(priorityMap, `art:${a.id}:excerpt`, a.excerpt);
-        if (isActiveArticle) {
+        if (isActiveArticle || isTopNewestBatch) {
           if (!hasCloud('content', a.content)) enqueueInto(priorityMap, `art:${a.id}:content`, a.content);
-          if (a.authorDesignation && !personDict[a.authorDesignation] && !hasCloud('authorDesignation', a.authorDesignation)) {
+        }
+        if (isActiveArticle) {
+          if (
+            a.authorDesignation &&
+            !lookupDictionaryExact(reqLang, a.authorDesignation) &&
+            !personDict[a.authorDesignation] &&
+            !hasCloud('authorDesignation', a.authorDesignation)
+          ) {
             enqueueInto(priorityMap, `art:${a.id}:authorDesignation`, a.authorDesignation);
           }
           if (a.imageCaption && !captionDict[a.id] && !hasCloud('imageCaption', a.imageCaption)) {
@@ -1922,7 +1949,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
           enqueueInto(secondaryMap, `art:${a.id}:imagePhotographer`, a.imagePhotographer);
         }
         for (const tg of a.tags || []) {
-          if (tg && !tagDict[tg] && !cloudTags[tg]) {
+          if (tg && !lookupDictionaryExact(reqLang, tg) && !tagDict[tg] && !cloudTags[tg]) {
             enqueueInto(secondaryMap, `tag:${tg}`, tg);
           }
         }
@@ -1969,10 +1996,11 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
           }
           return r.json();
         })
-        .then((data) => {
-          if (!data || activeLanguageRef.current !== reqLang) return;
-          const returned = (data?.translations || {}) as Record<string, string>;
+        .then(async (data) => {
+          if (activeLanguageRef.current !== reqLang) return;
+          const returned = ((data?.translations || {}) as Record<string, string>) || {};
           const cleanReturned: Record<string, string> = {};
+          const missingForBrowser: Array<{ key: string; text: string }> = [];
           for (const item of batch) {
             const v = returned[item.key];
             if (isCleanDynamicTranslation(reqLang, v, item.text)) {
@@ -1982,11 +2010,34 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
               delete retryAfter[item.key];
               returnedCount += 1;
             } else {
-              const nextAttempt = (attempts[item.key] || 0) + 1;
-              attempts[item.key] = nextAttempt;
-              retryAfter[item.key] = Date.now() + (nextAttempt >= 3 ? 45_000 : 8_000);
+              missingForBrowser.push(item);
             }
           }
+
+          if (missingForBrowser.length > 0) {
+            // Instant 0ms dictionary + visitor-IP neural MT fallback (works even when server Gemini quota hits 429)
+            const fallbackRes = await translateBatchInBrowserFallback(
+              reqLang,
+              missingForBrowser.slice(0, 20),
+              4
+            );
+            if (activeLanguageRef.current !== reqLang) return;
+            for (const item of missingForBrowser) {
+              const fbVal = fallbackRes[item.key];
+              if (isCleanDynamicTranslation(reqLang, fbVal, item.text)) {
+                cleanReturned[item.key] = fbVal;
+                returnedKeys.add(item.key);
+                attempts[item.key] = 0;
+                delete retryAfter[item.key];
+                returnedCount += 1;
+              } else {
+                const nextAttempt = (attempts[item.key] || 0) + 1;
+                attempts[item.key] = nextAttempt;
+                retryAfter[item.key] = Date.now() + (nextAttempt >= 3 ? 45_000 : 8_000);
+              }
+            }
+          }
+
           if (returnedCount > 0) {
             setDynamicTranslations((prev) => ({
               ...prev,
@@ -2024,8 +2075,8 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
         });
     };
 
-    if (p1Batch.length > 0) sendManagedBatch(p1Batch, 750);
-    if (p2Batch.length > 0) sendManagedBatch(p2Batch, 1100);
+    if (p1Batch.length > 0) sendManagedBatch(p1Batch, 280);
+    if (p2Batch.length > 0) sendManagedBatch(p2Batch, 600);
   }, [
     language,
     bundleHydrationReadyLang,

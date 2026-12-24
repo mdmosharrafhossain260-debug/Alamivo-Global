@@ -93,6 +93,10 @@ import {
   SEED_PERSON_NAMES,
   SEED_TAG_TRANSLATIONS,
 } from './src/data/seedTranslations.ts';
+import {
+  buildGlossaryPromptHints,
+  lookupDictionaryExact,
+} from './src/data/languageDictionaries.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
 const ADMIN_EMAIL = 'mdmosharrafhossain260@gmail.com';
@@ -2008,6 +2012,11 @@ export async function createApp(): Promise<express.Express> {
       const first = await tryCandidatePass();
       if (first) return first;
     } catch (err) {
+      const msg = String((err as { message?: string })?.message || err || '');
+      if (msg.includes('exceeded your current quota') || msg.includes('PerDay')) {
+        geminiQuotaCooldownUntil = Date.now() + 3 * 60_000;
+        throw err;
+      }
       if (isTransientGeminiError(err)) {
         await new Promise((r) => setTimeout(r, 1100));
         // Retry fast model once more after short backoff (handles 503 demand spikes cleanly)
@@ -2447,15 +2456,30 @@ export async function createApp(): Promise<express.Express> {
         ...(focusKeyword ? [{ field: 'focusKeyword', text: focusKeyword.slice(0, 120) }] : []),
       ];
 
-      // Seed local cache from existing Firestore bundle if available
+      // Seed local cache from existing Firestore bundle and instant 0ms newsroom dictionary
       for (const lang of ALL_TARGET_LANGS) {
         const bLang = existingBundle?.[lang];
-        if (!bLang) continue;
         for (const f of fields) {
           if (!f.text) continue;
           const ck = translationCacheKey(lang, f.text);
-          if (!isValidTranslationEntry(lang, f.text, cache[ck]) && isValidTranslationEntry(lang, f.text, bLang[f.field])) {
-            cache[ck] = String(bLang[f.field]).trim();
+          if (!isValidTranslationEntry(lang, f.text, cache[ck])) {
+            const dictHit = lookupDictionaryExact(lang, f.text);
+            if (dictHit && isValidTranslationEntry(lang, f.text, dictHit)) {
+              cache[ck] = dictHit;
+              continue;
+            }
+            if (bLang && isValidTranslationEntry(lang, f.text, bLang[f.field])) {
+              cache[ck] = String(bLang[f.field]).trim();
+            }
+          }
+        }
+        for (const tg of tags) {
+          const ck = translationCacheKey(lang, tg);
+          if (!isValidTranslationEntry(lang, tg, cache[ck])) {
+            const dictHit = lookupDictionaryExact(lang, tg);
+            if (dictHit && isValidTranslationEntry(lang, tg, dictHit)) {
+              cache[ck] = dictHit;
+            }
           }
         }
       }
@@ -2486,8 +2510,8 @@ export async function createApp(): Promise<express.Express> {
       let rateLimited = false;
 
       if (ai) {
-        // Keep payload bounded per Gemini call so JSON output never exceeds limits or hits 20s timeout
-        const includeContentInline = content.length <= 2800;
+        // Inline body up to 4500 chars so title + excerpt + content finish in ONE fast Gemini call per language
+        const includeContentInline = content.length <= 4500;
         // Translate strictly 1 language per Gemini call across the 15 target editions for ZERO cross-language mixing
         const scriptBuckets: Array<Array<(typeof ALL_TARGET_LANGS)[number]>> = [
           ['bn'],
@@ -2532,23 +2556,27 @@ export async function createApp(): Promise<express.Express> {
           if (Object.keys(groupPayload).length === 0) return;
 
           try {
+            const glossaryHints = buildGlossaryPromptHints(
+              group[0],
+              Object.values(groupPayload).map((v) => (Array.isArray(v) ? v.join(' ') : String(v || '')))
+            );
             const prompt = `You are a senior native newsroom editor translating English journalism into PURE, publication-grade ${group
               .map((l) => `${LANG_NAMES[l]} (${l})`)
               .join(', ')}.
 ABSOLUTE ZERO-MIX RULES:
 1. EVERY headline, excerpt, paragraph, caption, photo credit, author designation, SEO field, and tag MUST be written 100% in natural, accurate ${group.map((l) => LANG_NAMES[l]).join('/')} — NEVER leave English sentences, clauses, phrases, titles, or common words untranslated.
 2. NEVER fuse English letters inside native words (no "উদ্বandোধনী" or "Mentorsরা") and NEVER insert stray hyphens inside words.
-3. For Bengali (bn), Chinese (zh), Hindi (hi), Arabic (ar), Russian (ru), Japanese (ja), and Urdu (ur), transliterate personal names, cities, countries, organizations, and author names cleanly into the native script (only keep universal acronyms like UN, EU, AI, GDP, WHO if natural).
-4. For Spanish (es), French (fr), Portuguese (pt), and German (de), write idiomatic journalistic Spanish/French/Portuguese/German with zero English prose remnants.
+3. For Bengali (bn), Chinese (zh), Hindi (hi), Arabic (ar), Russian (ru), Japanese (ja), Urdu (ur), and Korean (ko), transliterate personal names, cities, countries, organizations, and author names cleanly into the native script (only keep universal acronyms like UN, EU, AI, GDP, WHO if natural).
+4. For Spanish (es), French (fr), Portuguese (pt), German (de), Italian (it), Turkish (tr), and Indonesian (id), write idiomatic journalistic prose with zero English remnants.
 5. Preserve exact HTML tags (<p>, </p>), numbers, and paragraph breaks \\n\\n.
-Return ONE valid JSON object keyed by (${group.join(', ')}), each mapping to the exact same keys as Input JSON.
+${glossaryHints ? `${glossaryHints}\n` : ''}Return ONE valid JSON object keyed by (${group.join(', ')}), each mapping to the exact same keys as Input JSON.
 Input JSON:
 ${JSON.stringify(groupPayload)}`;
             const response = await generateTextWithFallback(ai, {
               contents: prompt,
               responseMimeType: 'application/json',
               thinkingLevel: ThinkingLevel.MINIMAL,
-              timeoutMs: 28_000,
+              timeoutMs: 18_000,
             });
             recordAiUsage('translate_batch', prompt, response.text || '', response.modelUsed);
             const parsed = extractJsonObjectFromModelText<Record<string, Record<string, unknown>>>(
@@ -2592,18 +2620,19 @@ ${JSON.stringify(groupPayload)}`;
           }
         };
 
-        await runBoundedPool(langGroups, 2, (group) => processGroup(group, true), deadlineAt);
+        await runBoundedPool(langGroups, 4, (group) => processGroup(group, true), deadlineAt);
+        if (savedKeys > 0) persistTranslationsCache();
 
-        // Translate long content (>2800 chars) cleanly via paragraph chunks per language so ZERO articles skip body translation
+        // Translate long content (>4500 chars) cleanly via paragraph chunks per language so ZERO articles skip body translation
         if (!includeContentInline && content && Date.now() < deadlineAt - 2000) {
-          const contentParts = splitLongTextForTranslation(content, 2400);
+          const contentParts = splitLongTextForTranslation(content, 2600);
           const sep = content.includes('</p>') ? '\n' : '\n\n';
           const langsNeedingContent = missingLangs.filter(
             (l) => !isValidTranslationEntry(l, content, cache[translationCacheKey(l, content)])
           );
           await runBoundedPool(
             langsNeedingContent,
-            2,
+            3,
             async (lang) => {
               const outParts: string[] = [];
               for (const part of contentParts) {
@@ -2614,12 +2643,13 @@ ${JSON.stringify(groupPayload)}`;
                   continue;
                 }
                 try {
-                  const cPrompt = `Translate this English news body passage 100% into PURE natural journalistic ${LANG_NAMES[lang]} with ZERO English sentences or stray words left untranslated. Transliterate personal/place names into ${LANG_NAMES[lang]} script when writing Bengali, Chinese, Hindi, or Arabic. Preserve HTML tags (<p>, </p>), numbers, and paragraph breaks. Return JSON {"text":"..."}.\n${JSON.stringify({ text: part })}`;
+                  const gHint = buildGlossaryPromptHints(lang, [part]);
+                  const cPrompt = `Translate this English news body passage 100% into PURE natural journalistic ${LANG_NAMES[lang]} with ZERO English sentences or stray words left untranslated. Transliterate personal/place names into ${LANG_NAMES[lang]} script when writing Bengali, Chinese, Hindi, Arabic, Urdu, Russian, Japanese, or Korean. Preserve HTML tags (<p>, </p>), numbers, and paragraph breaks.\n${gHint ? `${gHint}\n` : ''}Return JSON {"text":"..."}.\n${JSON.stringify({ text: part })}`;
                   const cRes = await generateTextWithFallback(ai, {
                     contents: cPrompt,
                     responseMimeType: 'application/json',
                     thinkingLevel: ThinkingLevel.MINIMAL,
-                    timeoutMs: 24_000,
+                    timeoutMs: 18_000,
                   });
                   recordAiUsage('translate_batch', cPrompt, cRes.text || '', cRes.modelUsed);
                   const cParsed = extractJsonObjectFromModelText<{ text?: string }>(cRes.text || '{}', {});
@@ -2672,12 +2702,16 @@ ${JSON.stringify(groupPayload)}`;
               if (Object.keys(singleReq).length === 0) return;
 
               try {
-                const singlePrompt = `Translate every single field in this JSON 100% into PURE natural journalistic ${LANG_NAMES[lang]} (${lang}). ZERO English sentences, common words, or mixed scripts allowed. Transliterate personal/organization names into native script for Bengali, Chinese, Hindi, and Arabic. Keep exact JSON keys and array order.\n${JSON.stringify(singleReq)}`;
+                const rHint = buildGlossaryPromptHints(
+                  lang,
+                  Object.values(singleReq).map((v) => (Array.isArray(v) ? v.join(' ') : String(v || '')))
+                );
+                const singlePrompt = `Translate every single field in this JSON 100% into PURE natural journalistic ${LANG_NAMES[lang]} (${lang}). ZERO English sentences, common words, or mixed scripts allowed. Transliterate personal/organization names into native script for Bengali, Chinese, Hindi, Arabic, Urdu, Russian, Japanese, and Korean. Keep exact JSON keys and array order.\n${rHint ? `${rHint}\n` : ''}${JSON.stringify(singleReq)}`;
                 const sRes = await generateTextWithFallback(ai, {
                   contents: singlePrompt,
                   responseMimeType: 'application/json',
                   thinkingLevel: ThinkingLevel.MINIMAL,
-                  timeoutMs: 22_000,
+                  timeoutMs: 18_000,
                 });
                 recordAiUsage('translate_repair', singlePrompt, sRes.text || '', sRes.modelUsed);
                 const sParsed = extractJsonObjectFromModelText<Record<string, unknown>>(sRes.text || '{}', {});
@@ -4448,13 +4482,13 @@ ${JSON.stringify(groupPayload)}`;
         signal: AbortSignal.timeout(5000),
       });
       if (res.status === 429) {
-        clients5CooldownUntil = Date.now() + 90_000;
+        clients5CooldownUntil = Date.now() + 5 * 60_000;
         return '';
       }
       if (!res.ok) return '';
       const rawBody = await res.text();
       if (!rawBody || rawBody.trim().startsWith('<')) {
-        clients5CooldownUntil = Date.now() + 90_000;
+        clients5CooldownUntil = Date.now() + 5 * 60_000;
         return '';
       }
       const data = JSON.parse(rawBody) as unknown;
@@ -4507,7 +4541,7 @@ ${JSON.stringify(groupPayload)}`;
         signal: AbortSignal.timeout(5500),
       });
       if (res.status === 429) {
-        myMemoryCooldownUntil = Date.now() + 60_000;
+        myMemoryCooldownUntil = Date.now() + 5 * 60_000;
         return '';
       }
       if (!res.ok) return '';
@@ -4516,7 +4550,7 @@ ${JSON.stringify(groupPayload)}`;
         responseData?: { translatedText?: string };
       };
       if (data?.responseStatus === 429) {
-        myMemoryCooldownUntil = Date.now() + 60_000;
+        myMemoryCooldownUntil = Date.now() + 5 * 60_000;
         return '';
       }
       const tr = String(data?.responseData?.translatedText || '').trim();
@@ -4556,13 +4590,13 @@ ${JSON.stringify(groupPayload)}`;
         signal: AbortSignal.timeout(4500),
       });
       if (res.status === 429) {
-        gtxCooldownUntil = Date.now() + 90_000;
+        gtxCooldownUntil = Date.now() + 5 * 60_000;
         return '';
       }
       if (!res.ok) return '';
       const rawBody = await res.text();
       if (!rawBody || rawBody.trim().startsWith('<')) {
-        gtxCooldownUntil = Date.now() + 90_000;
+        gtxCooldownUntil = Date.now() + 5 * 60_000;
         return '';
       }
       const data = JSON.parse(rawBody) as unknown;
@@ -6056,6 +6090,12 @@ Return strict JSON matching the schema.`;
 
     for (const item of items) {
       const cleanText = item.text.trim();
+      const dictHit = lookupDictionaryExact(targetLang, cleanText);
+      if (dictHit && isValidTranslationEntry(targetLang, cleanText, dictHit)) {
+        result[item.key] = dictHit;
+        cache[translationCacheKey(targetLang, cleanText)] = dictHit;
+        continue;
+      }
       const fullCacheId = translationCacheKey(targetLang, cleanText);
       const cached = cache[fullCacheId];
       if (isValidTranslationEntry(targetLang, cleanText, cached)) {
@@ -6097,10 +6137,10 @@ Return strict JSON matching the schema.`;
           let currentChars = 0;
 
           for (const m of missing) {
-            const isLongBody = m.text.length > 1000;
+            const isLongBody = m.text.length > 1200;
             if (
-              currentChunk.length >= (isLongBody ? 1 : 12) ||
-              (currentChunk.length > 0 && currentChars + m.text.length > 2600)
+              currentChunk.length >= (isLongBody ? 1 : 16) ||
+              (currentChunk.length > 0 && currentChars + m.text.length > 3400)
             ) {
               chunks.push(currentChunk);
               currentChunk = [];
@@ -6117,19 +6157,23 @@ Return strict JSON matching the schema.`;
           ): Promise<void> => {
             try {
               const payload = Object.fromEntries(chunk.map((m) => [m.key, m.text]));
+              const glossaryHints = buildGlossaryPromptHints(
+                targetLang,
+                chunk.map((m) => m.text)
+              );
               const prompt = `You are a senior native newsroom editor translating EVERY value in this JSON object 100% into PURE, idiomatic, publication-grade ${LANG_NAMES[targetLang]} (${targetLang}).
 ABSOLUTE ZERO-MIX RULES:
 - Leave ZERO untranslated English sentences, phrases, headlines, captions, tags, titles, or common words.
 - Never mix/fuse English letters inside native words (no "উদ্বandোধনী" or "Mentorsরা").
 - For Bengali (bn), Chinese (zh), Hindi (hi), Arabic (ar), Russian (ru), Japanese (ja), Urdu (ur), and Korean (ko), transliterate personal, author, city, country, and organization names cleanly into the native script.
 - Preserve exact JSON keys, HTML tags, numbers, and paragraph breaks \\n\\n.
-Return valid JSON only with the exact same keys.
+${glossaryHints ? `${glossaryHints}\n` : ''}Return valid JSON only with the exact same keys.
 ${JSON.stringify(payload)}`;
               const response = await generateTextWithFallback(ai, {
                 contents: prompt,
                 responseMimeType: 'application/json',
                 thinkingLevel: ThinkingLevel.MINIMAL,
-                timeoutMs: 24_000,
+                timeoutMs: 18_000,
               });
               recordAiUsage('translate_live', prompt, response.text || '', response.modelUsed);
               const parsed = extractJsonObjectFromModelText<Record<string, string>>(response.text || '{}', {});
@@ -6171,7 +6215,7 @@ ${JSON.stringify(payload)}`;
             }
           };
 
-          await runBoundedPool(chunks, 3, (c) => translateChunk(c, 0));
+          await runBoundedPool(chunks, 4, (c) => translateChunk(c, 0));
         } else {
           mtFallbackItems.push(...missing);
         }
