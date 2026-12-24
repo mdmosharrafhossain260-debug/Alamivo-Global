@@ -49,6 +49,8 @@ import {
   buildLocalizedPath,
   computeOnPageSeoAudit,
   getEligibleLangCodesForArticle,
+  inferCountryCodeFromUrl,
+  resolveEditionLangForCountry,
 } from '../../utils/seo';
 import { sanitizeArticleForFirestore } from '../../utils/firestoreSanitize';
 import {
@@ -579,9 +581,17 @@ export function AdminDashboard({
         status,
         approvalStatus: status === 'published' ? 'approved' : existingArt?.approvalStatus,
         scheduledAt: parsedScheduleIso,
-        newsScope,
-        editionLang: newsScope === 'regional' ? editionLang : 'en',
-        targetCountry: newsScope === 'regional' ? targetCountry.trim() || undefined : undefined,
+        newsScope: 'regional',
+        editionLang: (() => {
+          const cc = sourceCountryCode.trim() || inferCountryCodeFromUrl(sourceUrl.trim());
+          return cc ? resolveEditionLangForCountry(cc) : newsScope === 'regional' ? editionLang : 'en';
+        })(),
+        targetCountry:
+          targetCountry.trim() ||
+          sourceCountry.trim() ||
+          sourceCountryCode.trim() ||
+          inferCountryCodeFromUrl(sourceUrl.trim()) ||
+          undefined,
         canonicalOverride: /^https?:\/\//i.test(cleanCanonical) ? cleanCanonical : undefined,
         isBreaking,
         isFeatured,
@@ -787,8 +797,19 @@ export function AdminDashboard({
             imagePhotographer: item.sourceName ? `${item.sourceName} / ALAMIVO Archive` : 'ALAMIVO Photo Archive',
             status: directAutoPublish ? 'published' : 'draft',
             approvalStatus: directAutoPublish ? 'approved' : 'pending_review',
-            newsScope: 'international',
-            editionLang: 'en',
+            newsScope: 'regional',
+            editionLang:
+              (d.editionLang as LanguageCode | undefined) ||
+              resolveEditionLangForCountry(
+                d.sourceCountryCode || item.countryCode || inferCountryCodeFromUrl(d.sourceUrl || item.link)
+              ),
+            targetCountry:
+              d.targetCountry ||
+              d.sourceCountry ||
+              d.sourceCountryCode ||
+              item.countryCode ||
+              inferCountryCodeFromUrl(d.sourceUrl || item.link) ||
+              undefined,
             isBreaking: directAutoPublish,
             isFeatured: false,
             isTrending: directAutoPublish,
@@ -1205,12 +1226,22 @@ export function AdminDashboard({
         setSourceName(d.sourceName || item.sourceName || '');
         setSourceUrl(d.sourceUrl || item.link || '');
         setSourceImageUrl(d.sourceImageUrl || item.imageUrl || '');
-        const itemCountryCode = (item.countryCode || '').toUpperCase();
+        const itemCountryCode = (
+          d.sourceCountryCode ||
+          item.countryCode ||
+          inferCountryCodeFromUrl(d.sourceUrl || item.link) ||
+          ''
+        ).toUpperCase();
         const fallbackGroup = itemCountryCode
           ? HIGH_CPM_COUNTRY_GROUPS.find((g) => g.countryCode === itemCountryCode)
           : undefined;
         setSourceCountry(d.sourceCountry || fallbackGroup?.countryName || '');
-        setSourceCountryCode(d.sourceCountryCode || fallbackGroup?.countryCode || item.countryCode || '');
+        setSourceCountryCode(itemCountryCode || fallbackGroup?.countryCode || '');
+        setNewsScope('regional');
+        setEditionLang(
+          (d.editionLang as LanguageCode | undefined) || resolveEditionLangForCountry(itemCountryCode)
+        );
+        setTargetCountry(d.targetCountry || d.sourceCountry || fallbackGroup?.countryName || itemCountryCode || '');
         setRewrittenTranslations(
           d.translationsByLang && typeof d.translationsByLang === 'object'
             ? (d.translationsByLang as Record<string, Record<string, unknown>>)

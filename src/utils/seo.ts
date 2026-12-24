@@ -1,4 +1,4 @@
-import type { Article } from '../types';
+import type { Article, LanguageCode } from '../types';
 
 export interface OnPageSeoCheck {
   key: string;
@@ -18,6 +18,384 @@ export const ALL_SITE_LANG_CODES = [
 ] as const;
 
 const SITE_LANG_SET = new Set<string>(ALL_SITE_LANG_CODES);
+
+export const COUNTRY_CODE_TO_EDITION_LANG: Record<string, LanguageCode> = {
+  BD: 'bn',
+  IN: 'hi',
+  SA: 'ar',
+  AE: 'ar',
+  EG: 'ar',
+  IQ: 'ar',
+  JO: 'ar',
+  KW: 'ar',
+  QA: 'ar',
+  OM: 'ar',
+  BH: 'ar',
+  LB: 'ar',
+  SY: 'ar',
+  YE: 'ar',
+  LY: 'ar',
+  TN: 'ar',
+  DZ: 'ar',
+  MA: 'ar',
+  SD: 'ar',
+  PS: 'ar',
+  MR: 'ar',
+  ES: 'es',
+  MX: 'es',
+  AR: 'es',
+  CO: 'es',
+  PE: 'es',
+  VE: 'es',
+  CL: 'es',
+  EC: 'es',
+  GT: 'es',
+  CU: 'es',
+  BO: 'es',
+  DO: 'es',
+  HN: 'es',
+  PY: 'es',
+  SV: 'es',
+  NI: 'es',
+  CR: 'es',
+  PA: 'es',
+  UY: 'es',
+  GQ: 'es',
+  FR: 'fr',
+  MC: 'fr',
+  SN: 'fr',
+  CI: 'fr',
+  ML: 'fr',
+  BF: 'fr',
+  NE: 'fr',
+  TG: 'fr',
+  BJ: 'fr',
+  GN: 'fr',
+  CD: 'fr',
+  CG: 'fr',
+  GA: 'fr',
+  CM: 'fr',
+  MG: 'fr',
+  HT: 'fr',
+  BE: 'fr',
+  LU: 'fr',
+  CN: 'zh',
+  HK: 'zh',
+  MO: 'zh',
+  TW: 'zh',
+  BR: 'pt',
+  PT: 'pt',
+  AO: 'pt',
+  MZ: 'pt',
+  CV: 'pt',
+  GW: 'pt',
+  ST: 'pt',
+  TL: 'pt',
+  RU: 'ru',
+  BY: 'ru',
+  KZ: 'ru',
+  KG: 'ru',
+  JP: 'ja',
+  PK: 'ur',
+  DE: 'de',
+  AT: 'de',
+  CH: 'de',
+  LI: 'de',
+  IT: 'it',
+  SM: 'it',
+  VA: 'it',
+  TR: 'tr',
+  KR: 'ko',
+  ID: 'id',
+  US: 'en',
+  GB: 'en',
+  CA: 'en',
+  AU: 'en',
+  NZ: 'en',
+  IE: 'en',
+  SG: 'en',
+  ZA: 'en',
+  NG: 'en',
+  KE: 'en',
+  GH: 'en',
+  PH: 'en',
+  JM: 'en',
+  TT: 'en',
+  BZ: 'en',
+  GY: 'en',
+  MT: 'en',
+};
+
+const KNOWN_DOMAIN_COUNTRY_MAP: Record<string, string> = {
+  'theguardian.com': 'GB',
+  'cityam.com': 'GB',
+  'bbc.com': 'GB',
+  'bbc.co.uk': 'GB',
+  'ft.com': 'GB',
+  'independent.co.uk': 'GB',
+  'telegraph.co.uk': 'GB',
+  'reuters.com': 'GB',
+  'nytimes.com': 'US',
+  'washingtonpost.com': 'US',
+  'wsj.com': 'US',
+  'cnn.com': 'US',
+  'npr.org': 'US',
+  'bloomberg.com': 'US',
+  'cnbc.com': 'US',
+  'usatoday.com': 'US',
+  'latimes.com': 'US',
+  'winnipegfreepress.com': 'CA',
+  'theglobeandmail.com': 'CA',
+  'cbc.ca': 'CA',
+  'afr.com': 'AU',
+  'smh.com.au': 'AU',
+  'abc.net.au': 'AU',
+  'bazonline.ch': 'CH',
+  'nzz.ch': 'CH',
+  'zeit.de': 'DE',
+  'spiegel.de': 'DE',
+  'faz.net': 'DE',
+  'sueddeutsche.de': 'DE',
+  'ouest-france.fr': 'FR',
+  'lemonde.fr': 'FR',
+  'lefigaro.fr': 'FR',
+  'is.fi': 'FI',
+  'aamulehti.fi': 'FI',
+  'gp.se': 'SE',
+  'thedailystar.net': 'BD',
+  'dhakatribune.com': 'BD',
+  'prothomalo.com': 'BD',
+  'en.prothomalo.com': 'BD',
+  'bdnews24.com': 'BD',
+  'tbsnews.net': 'BD',
+  'newagebd.net': 'BD',
+  'daily-sun.com': 'BD',
+  'financialexpress.com.bd': 'BD',
+  'observerbd.com': 'BD',
+  'bssnews.net': 'BD',
+  'risingbd.com': 'BD',
+  'jugantor.com': 'BD',
+  'kalerkantho.com': 'BD',
+  'samakal.com': 'BD',
+  'ittefaq.com.bd': 'BD',
+  'banglatribune.com': 'BD',
+  'jagonews24.com': 'BD',
+  'somoynews.tv': 'BD',
+  'jamuna.tv': 'BD',
+};
+
+const CCTLD_TO_COUNTRY_CODE: Record<string, string> = {
+  bd: 'BD',
+  in: 'IN',
+  pk: 'PK',
+  cn: 'CN',
+  hk: 'HK',
+  tw: 'TW',
+  mo: 'MO',
+  jp: 'JP',
+  kr: 'KR',
+  id: 'ID',
+  sg: 'SG',
+  my: 'MY',
+  th: 'TH',
+  ph: 'PH',
+  vn: 'VN',
+  au: 'AU',
+  nz: 'NZ',
+  gb: 'GB',
+  uk: 'GB',
+  ie: 'IE',
+  fr: 'FR',
+  de: 'DE',
+  at: 'AT',
+  ch: 'CH',
+  li: 'LI',
+  it: 'IT',
+  es: 'ES',
+  pt: 'PT',
+  br: 'BR',
+  mx: 'MX',
+  ar: 'AR',
+  cl: 'CL',
+  pe: 'PE',
+  uy: 'UY',
+  ru: 'RU',
+  by: 'BY',
+  kz: 'KZ',
+  kg: 'KG',
+  tr: 'TR',
+  sa: 'SA',
+  ae: 'AE',
+  eg: 'EG',
+  jo: 'JO',
+  lb: 'LB',
+  qa: 'QA',
+  kw: 'KW',
+  om: 'OM',
+  bh: 'BH',
+  iq: 'IQ',
+  dz: 'DZ',
+  ma: 'MA',
+  tn: 'TN',
+  ca: 'CA',
+  za: 'ZA',
+  ng: 'NG',
+  ke: 'KE',
+  gh: 'GH',
+  nl: 'NL',
+  be: 'BE',
+  lu: 'LU',
+  pl: 'PL',
+  ro: 'RO',
+  hu: 'HU',
+  fi: 'FI',
+  se: 'SE',
+  dk: 'DK',
+  no: 'NO',
+  rs: 'RS',
+  mk: 'MK',
+  hr: 'HR',
+  ba: 'BA',
+  si: 'SI',
+  ee: 'EE',
+  lv: 'LV',
+  cy: 'CY',
+  uz: 'UZ',
+  md: 'MD',
+  mu: 'MU',
+};
+
+const COUNTRY_NAME_TO_CODE: Record<string, string> = {
+  bangladesh: 'BD',
+  india: 'IN',
+  pakistan: 'PK',
+  china: 'CN',
+  'hong kong': 'HK',
+  taiwan: 'TW',
+  japan: 'JP',
+  'south korea': 'KR',
+  korea: 'KR',
+  indonesia: 'ID',
+  germany: 'DE',
+  austria: 'AT',
+  switzerland: 'CH',
+  france: 'FR',
+  belgium: 'BE',
+  luxembourg: 'LU',
+  italy: 'IT',
+  spain: 'ES',
+  mexico: 'MX',
+  argentina: 'AR',
+  colombia: 'CO',
+  chile: 'CL',
+  peru: 'PE',
+  portugal: 'PT',
+  brazil: 'BR',
+  russia: 'RU',
+  turkey: 'TR',
+  turkiye: 'TR',
+  'saudi arabia': 'SA',
+  'united arab emirates': 'AE',
+  uae: 'AE',
+  egypt: 'EG',
+  jordan: 'JO',
+  lebanon: 'LB',
+  algeria: 'DZ',
+  morocco: 'MA',
+  qatar: 'QA',
+  kuwait: 'KW',
+  oman: 'OM',
+  bahrain: 'BH',
+  iraq: 'IQ',
+  'united states': 'US',
+  usa: 'US',
+  'united kingdom': 'GB',
+  uk: 'GB',
+  canada: 'CA',
+  australia: 'AU',
+  'new zealand': 'NZ',
+  ireland: 'IE',
+  singapore: 'SG',
+};
+
+export function inferCountryCodeFromUrl(rawUrl?: string): string | undefined {
+  const value = String(rawUrl || '').trim();
+  if (!value) return undefined;
+  try {
+    const host = new URL(value).hostname.replace(/^www\./i, '').toLowerCase();
+    if (KNOWN_DOMAIN_COUNTRY_MAP[host]) return KNOWN_DOMAIN_COUNTRY_MAP[host];
+    for (const [domain, code] of Object.entries(KNOWN_DOMAIN_COUNTRY_MAP)) {
+      if (host.endsWith(`.${domain}`)) return code;
+    }
+    const labels = host.split('.').filter(Boolean);
+    const tld = labels[labels.length - 1] || '';
+    if (tld.length === 2 && CCTLD_TO_COUNTRY_CODE[tld]) {
+      return CCTLD_TO_COUNTRY_CODE[tld];
+    }
+  } catch {
+    return undefined;
+  }
+  return undefined;
+}
+
+function normalizeIsoCountryCode(raw?: string): string | undefined {
+  const clean = String(raw || '').trim();
+  if (!clean) return undefined;
+  const upper = clean.toUpperCase();
+  if (/^[A-Z]{2}$/.test(upper) && upper !== 'XX' && upper !== 'ZZ') return upper;
+  const prefixMatch = upper.match(/^([A-Z]{2})-[A-Z0-9]+$/);
+  if (prefixMatch) return prefixMatch[1];
+  return COUNTRY_NAME_TO_CODE[clean.toLowerCase()];
+}
+
+export function resolveEditionLangForCountry(countryCode?: string): LanguageCode {
+  const norm = normalizeIsoCountryCode(countryCode);
+  if (!norm) return 'en';
+  return COUNTRY_CODE_TO_EDITION_LANG[norm] || 'en';
+}
+
+export function resolveArticleCountryCode(
+  article: Partial<Article> | null | undefined
+): string | undefined {
+  if (!article) return undefined;
+  const direct = normalizeIsoCountryCode(article.sourceCountryCode);
+  if (direct) return direct;
+  const fromSrcName = normalizeIsoCountryCode(article.sourceCountry);
+  if (fromSrcName) return fromSrcName;
+  const fromTarget = normalizeIsoCountryCode(article.targetCountry);
+  if (fromTarget) return fromTarget;
+  const fromUrl = inferCountryCodeFromUrl(article.sourceUrl);
+  if (fromUrl) return fromUrl;
+  const fromGeoRegion = normalizeIsoCountryCode(article.geoRegion);
+  if (fromGeoRegion) return fromGeoRegion;
+  if (String(article.categoryId || '').trim().toLowerCase() === 'bangladesh') {
+    return 'BD';
+  }
+  return undefined;
+}
+
+export function resolveArticleEditionLang(
+  article: Partial<Article> | null | undefined
+): LanguageCode {
+  if (!article) return 'en';
+  const cc = resolveArticleCountryCode(article);
+  if (cc) {
+    return resolveEditionLangForCountry(cc);
+  }
+  if (article.newsScope === 'regional') {
+    const edLang = String(article.editionLang || 'en').trim().toLowerCase();
+    return SITE_LANG_SET.has(edLang) ? (edLang as LanguageCode) : 'en';
+  }
+  return 'en';
+}
+
+export function doesArticleBelongToEdition(
+  article: Partial<Article> | null | undefined,
+  lang: string
+): boolean {
+  const target = String(lang || 'en').trim().toLowerCase();
+  return resolveArticleEditionLang(article) === (SITE_LANG_SET.has(target) ? target : 'en');
+}
 
 const CATEGORY_SLUG_ALIASES: Record<string, string> = {
   tech: 'technology',
@@ -56,12 +434,8 @@ export function isArticlePubliclyVisible(
 }
 
 export function getEligibleLangCodesForArticle(article: Partial<Article> | null | undefined): string[] {
-  if (!article) return [...ALL_SITE_LANG_CODES];
-  if (article.newsScope === 'regional') {
-    const edLang = String(article.editionLang || 'en').toLowerCase();
-    return SITE_LANG_SET.has(edLang) ? [edLang] : ['en'];
-  }
-  return [...ALL_SITE_LANG_CODES];
+  if (!article) return ['en'];
+  return [resolveArticleEditionLang(article)];
 }
 
 function cleanWhitespace(text: string): string {

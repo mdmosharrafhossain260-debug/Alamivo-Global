@@ -63,9 +63,12 @@ import {
   ALL_SITE_LANG_CODES,
   buildAutoSeoForArticle,
   buildLocalizedPath,
+  doesArticleBelongToEdition,
   getEligibleLangCodesForArticle,
   isArticlePubliclyVisible,
   normalizeCategorySlug,
+  resolveArticleCountryCode,
+  resolveArticleEditionLang,
   stripLangPrefix,
 } from '../utils/seo';
 import {
@@ -1279,8 +1282,16 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
             )
           ) || activeAffs.find((af) => af.targetCategories?.some((tc) => tc.toLowerCase() === 'all'));
       }
+      const resolvedCC = resolveArticleCountryCode(art);
+      const resolvedEdition = resolveArticleEditionLang({
+        ...art,
+        sourceCountryCode: art.sourceCountryCode || resolvedCC,
+      });
       return {
         ...art,
+        ...(resolvedCC && !art.sourceCountryCode ? { sourceCountryCode: resolvedCC } : {}),
+        newsScope: 'regional' as const,
+        editionLang: resolvedEdition,
         featuredImage: image,
         affiliateProduct: matchedAff,
         viewCount: workspace.viewCounts[art.id] || 0,
@@ -1407,8 +1418,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
     const artDict = SEED_ARTICLE_TRANSLATIONS[language] || {};
     const dyn = dynamicTranslations[language] || {};
     for (const art of rawAllArticles) {
-      if (art.newsScope === 'regional' && (art.editionLang || 'en') === language) {
-        ids.add(art.id);
+      if (!doesArticleBelongToEdition(art, language)) {
         continue;
       }
       const matchesSeed = seedTitleById.get(art.id) === art.title;
@@ -1447,7 +1457,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
       allArticles.filter(
         (a) =>
           isArticlePubliclyVisible(a) &&
-          (a.newsScope !== 'regional' || (a.editionLang || 'en') === language) &&
+          doesArticleBelongToEdition(a, language) &&
           (language === 'en' || route === 'admin' || translatedArticleIds.has(a.id))
       ),
     [allArticles, language, route, translatedArticleIds]
@@ -1474,7 +1484,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
         postCount: rawAllArticles.filter(
           (a) =>
             isArticlePubliclyVisible(a) &&
-            (a.newsScope !== 'regional' || (a.editionLang || 'en') === language) &&
+            doesArticleBelongToEdition(a, language) &&
             (a.categoryId === c.id || a.categoryName === c.name)
         ).length,
       }))
@@ -1807,21 +1817,24 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
       targetMap.set(key, clean);
     };
 
+    const editionRawArticles = rawAllArticles.filter(
+      (a) => isArticlePubliclyVisible(a) && doesArticleBelongToEdition(a, reqLang)
+    );
     const orderedArticles =
       route === 'article' && routeParam
-        ? [...rawAllArticles].sort((a, b) => {
+        ? [...editionRawArticles].sort((a, b) => {
             const aMatch = a.slug === routeParam || a.id === routeParam ? 0 : 1;
             const bMatch = b.slug === routeParam || b.id === routeParam ? 0 : 1;
             return aMatch - bMatch;
           })
         : route === 'category' && routeParam
-        ? [...rawAllArticles].sort((a, b) => {
+        ? [...editionRawArticles].sort((a, b) => {
             const slug = routeParam.split('::')[0] || '';
             const aMatch = a.categoryId === slug || a.categoryName.toLowerCase() === slug.toLowerCase() ? 0 : 1;
             const bMatch = b.categoryId === slug || b.categoryName.toLowerCase() === slug.toLowerCase() ? 0 : 1;
             return aMatch - bMatch;
           })
-        : rawAllArticles;
+        : editionRawArticles;
 
     // Pass 1: Categories, sections, ad slots, affiliates, visible headlines/excerpts, active article body, alerts & names
     for (const c of rawCategories) {
@@ -2561,8 +2574,16 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
+      const resolvedSaveCC = resolveArticleCountryCode(article);
+      const resolvedSaveEdLang = resolveArticleEditionLang({
+        ...article,
+        sourceCountryCode: article.sourceCountryCode || resolvedSaveCC,
+      });
       const prepared: Article = {
         ...article,
+        ...(resolvedSaveCC && !article.sourceCountryCode ? { sourceCountryCode: resolvedSaveCC } : {}),
+        newsScope: 'regional',
+        editionLang: resolvedSaveEdLang,
         featuredImage: resolvedImage || article.featuredImage,
         ...(resolvedSourceImg ? { sourceImageUrl: resolvedSourceImg } : {}),
         updatedAt: new Date().toISOString(),
@@ -2644,7 +2665,8 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
       if (precomputedTranslations && precomputedLangCount > 0) {
         await persistArticleTranslationBundle(clean.id, precomputedTranslations);
       }
-      if (publiclyLive && precomputedLangCount < 15) {
+      const nonEnglishTargetLangs = eligibleLangs.filter((l) => l !== 'en');
+      if (publiclyLive && nonEnglishTargetLangs.length > 0 && precomputedLangCount < nonEnglishTargetLangs.length) {
         fetch('/api/news/translate-bundle', {
           method: 'POST',
           headers: authJsonHdrs,
@@ -2664,7 +2686,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
         deletedArticleIds: currentWs.deletedArticleIds.filter((id) => id !== clean.id),
         ...(nextSeoEntry ? { seoSubmissions: nextSeoEntry } : {}),
       });
-      if (publiclyLive) {
+      if (publiclyLive && nonEnglishTargetLangs.length > 0) {
         void fetch('/api/translate/warm', {
           method: 'POST',
           headers: authJsonHdrs,

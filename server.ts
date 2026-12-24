@@ -81,10 +81,16 @@ import {
   buildLocalizedPath,
   buildSeoImageSlug,
   clipSeoTitleForLang,
+  COUNTRY_CODE_TO_EDITION_LANG,
   deriveGeoFromArticle,
+  doesArticleBelongToEdition,
   getEligibleLangCodesForArticle,
+  inferCountryCodeFromUrl,
   isArticlePubliclyVisible,
   normalizeCategorySlug,
+  resolveArticleCountryCode,
+  resolveArticleEditionLang,
+  resolveEditionLangForCountry,
   stripLangPrefix,
 } from './src/utils/seo.ts';
 import { CATEGORY_TRANSLATIONS, LANGUAGE_MAP, TOP_LANGUAGES } from './src/data/translations.ts';
@@ -1247,8 +1253,8 @@ function buildSsrSeoHeadHtml(
   let hreflangBaseRoute = reqPath;
   let canonical = `${origin}${buildLocalizedPath(reqPath, activeHtmlLang)}${pageNum > 1 ? `?page=${pageNum}` : ''}`;
   let ogType = 'website';
-  const eligibleEditionArticles = articles.filter(
-    (a) => a.newsScope !== 'regional' || (a.editionLang || 'en') === activeHtmlLang
+  const eligibleEditionArticles = articles.filter((a) =>
+    doesArticleBelongToEdition(a, activeHtmlLang)
   );
   const topRawArt = eligibleEditionArticles[0] || articles[0];
   const topLocArt =
@@ -1303,8 +1309,7 @@ function buildSsrSeoHeadHtml(
     const foundRaw = articles.find((a) => a.slug === param || a.id === param);
     if (foundRaw) {
       const allowedLangs = getEligibleLangCodesForArticle(foundRaw);
-      const isRegionalMismatch =
-        foundRaw.newsScope === 'regional' && (foundRaw.editionLang || 'en') !== activeHtmlLang;
+      const isRegionalMismatch = !doesArticleBelongToEdition(foundRaw, activeHtmlLang);
       if (isRegionalMismatch) {
         statusCode = 404;
         robots = 'noindex, follow';
@@ -2436,6 +2441,15 @@ export async function createApp(): Promise<express.Express> {
       return { savedKeys: 0, rateLimited: false, translationsByLang: {} };
     }
 
+    const articleEditionLang = resolveArticleEditionLang(art as Partial<Article>);
+    if (articleEditionLang === 'en') {
+      return { savedKeys: 0, rateLimited: false, translationsByLang: {} };
+    }
+    const targetLangs = ALL_TARGET_LANGS.filter((l) => l === articleEditionLang);
+    if (targetLangs.length === 0) {
+      return { savedKeys: 0, rateLimited: false, translationsByLang: {} };
+    }
+
     if (isPublishPriority) {
       liveTranslateInFlight += 1;
       preTranslateYieldUntil = Date.now() + 20_000;
@@ -2459,7 +2473,7 @@ export async function createApp(): Promise<express.Express> {
       ];
 
       // Seed local cache from existing Firestore bundle and instant 0ms newsroom dictionary
-      for (const lang of ALL_TARGET_LANGS) {
+      for (const lang of targetLangs) {
         const bLang = existingBundle?.[lang];
         for (const f of fields) {
           if (!f.text) continue;
@@ -2486,7 +2500,7 @@ export async function createApp(): Promise<express.Express> {
         }
       }
 
-      const missingLangs = ALL_TARGET_LANGS.filter((lang) => {
+      const missingLangs = targetLangs.filter((lang) => {
         for (const f of fields) {
           if (!f.text) continue;
           const ck = translationCacheKey(lang, f.text);
@@ -2947,6 +2961,17 @@ ${JSON.stringify(groupPayload)}`;
             id
           );
         }
+        const resolvedCC = resolveArticleCountryCode(prepared as Partial<Article>);
+        const resolvedEdLang = resolveArticleEditionLang({
+          ...(prepared as Partial<Article>),
+          sourceCountryCode: resolvedCC || (prepared.sourceCountryCode as string | undefined),
+        });
+        prepared = {
+          ...prepared,
+          ...(resolvedCC && !prepared.sourceCountryCode ? { sourceCountryCode: resolvedCC } : {}),
+          newsScope: 'regional',
+          editionLang: resolvedEdLang,
+        };
         const autoSeoPrepared = buildAutoSeoForArticle(prepared as unknown as Article, 'ALAMIVO') as unknown as Record<string, unknown>;
         normalizedArticles[id] = autoSeoPrepared;
         const prevArt = current.articles?.[id];
@@ -5125,10 +5150,12 @@ Return strict JSON matching the schema.`;
                 return pHost === matchedHost || matchedHost.endsWith(`.${pHost}`);
               })
             : undefined;
-          const resolvedCountryCode = (nextItem.countryCode || matchedPortal?.countryCode || '').toUpperCase() || undefined;
+          const resolvedCountryCode =
+            (nextItem.countryCode || matchedPortal?.countryCode || inferCountryCodeFromUrl(nextItem.link) || '').toUpperCase() || undefined;
           const matchedGroup = resolvedCountryCode
             ? HIGH_CPM_COUNTRY_GROUPS.find((g) => g.countryCode === resolvedCountryCode)
             : undefined;
+          const resolvedEditionLang = resolveEditionLangForCountry(resolvedCountryCode);
 
           const currentWsForSettings = readJson<WorkspaceData>(WORKSPACE_FILE, DEFAULT_WORKSPACE);
           const mergedPortalSettings: PortalSettings = {
@@ -5155,8 +5182,9 @@ Return strict JSON matching the schema.`;
             imagePhotographer: nextItem.sourceName ? `${nextItem.sourceName} / ALAMIVO Archive` : 'ALAMIVO Photo Archive',
             status: directAutoPublish ? 'published' : 'draft',
             approvalStatus: directAutoPublish ? 'approved' : 'pending_review',
-            newsScope: 'international',
-            editionLang: 'en',
+            newsScope: 'regional',
+            editionLang: resolvedEditionLang,
+            targetCountry: matchedGroup?.countryName || matchedPortal?.countryName || resolvedCountryCode || undefined,
             isBreaking: directAutoPublish,
             isFeatured: false,
             isTrending: directAutoPublish,
@@ -5717,10 +5745,11 @@ Return strict JSON matching the schema.`;
         (p) => p.portalName.toLowerCase() === sourceName.toLowerCase()
       );
     }
-    const resolvedCode = rawCountryCode || matchedPortal?.countryCode || '';
+    const resolvedCode = rawCountryCode || matchedPortal?.countryCode || inferCountryCodeFromUrl(sourceUrl) || '';
     const matchedGroup = resolvedCode
       ? HIGH_CPM_COUNTRY_GROUPS.find((g) => g.countryCode === resolvedCode)
       : undefined;
+    const resolvedEditionLang = resolveEditionLangForCountry(resolvedCode);
 
     const rewritten = await rewriteWireStoryWithAI({ title, summary, category, sourceName });
     const cat = matchCategoryId(category);
@@ -5772,6 +5801,9 @@ Return strict JSON matching the schema.`;
       sourceUrl: sourceUrl || undefined,
       sourceCountry: matchedGroup?.countryName || matchedPortal?.countryName || undefined,
       sourceCountryCode: resolvedCode || undefined,
+      newsScope: 'regional',
+      editionLang: resolvedEditionLang,
+      targetCountry: matchedGroup?.countryName || matchedPortal?.countryName || resolvedCode || undefined,
       translationsByLang,
     });
   });
@@ -5903,9 +5935,7 @@ Return strict JSON matching the schema.`;
     const publishedRecs = allRecs.filter((a) => isArticlePubliclyVisible(a));
     const langCounts: Record<string, number> = {};
     for (const code of SSR_LANG_CODES) {
-      langCounts[code] = publishedRecs.filter(
-        (a) => a.newsScope !== 'regional' || (a.editionLang || 'en') === code
-      ).length;
+      langCounts[code] = publishedRecs.filter((a) => doesArticleBelongToEdition(a, code)).length;
     }
     const rawPublishingLogs = readJson<Array<Record<string, unknown>>>(PUBLISHING_LOGS_FILE, []);
     const publishingLogs = rawPublishingLogs.map((entry) => ({
@@ -6291,95 +6321,7 @@ ${JSON.stringify(payload)}`;
 
   // Visitor Geo-Location -> Default Language Detection
   const geoIpCache = new Map<string, { country: string; lat?: number; lon?: number; city?: string }>();
-  const COUNTRY_TO_LANG: Record<string, string> = {
-    BD: 'bn',
-    IN: 'hi',
-    SA: 'ar',
-    AE: 'ar',
-    EG: 'ar',
-    IQ: 'ar',
-    JO: 'ar',
-    KW: 'ar',
-    QA: 'ar',
-    OM: 'ar',
-    BH: 'ar',
-    LB: 'ar',
-    SY: 'ar',
-    YE: 'ar',
-    LY: 'ar',
-    TN: 'ar',
-    DZ: 'ar',
-    MA: 'ar',
-    SD: 'ar',
-    PS: 'ar',
-    MR: 'ar',
-    ES: 'es',
-    MX: 'es',
-    AR: 'es',
-    CO: 'es',
-    PE: 'es',
-    VE: 'es',
-    CL: 'es',
-    EC: 'es',
-    GT: 'es',
-    CU: 'es',
-    BO: 'es',
-    DO: 'es',
-    HN: 'es',
-    PY: 'es',
-    SV: 'es',
-    NI: 'es',
-    CR: 'es',
-    PA: 'es',
-    UY: 'es',
-    GQ: 'es',
-    FR: 'fr',
-    MC: 'fr',
-    SN: 'fr',
-    CI: 'fr',
-    ML: 'fr',
-    BF: 'fr',
-    NE: 'fr',
-    TG: 'fr',
-    BJ: 'fr',
-    GN: 'fr',
-    CD: 'fr',
-    CG: 'fr',
-    GA: 'fr',
-    CM: 'fr',
-    MG: 'fr',
-    HT: 'fr',
-    BE: 'fr',
-    LU: 'fr',
-    CN: 'zh',
-    HK: 'zh',
-    MO: 'zh',
-    TW: 'zh',
-    BR: 'pt',
-    PT: 'pt',
-    AO: 'pt',
-    MZ: 'pt',
-    RU: 'ru',
-    BY: 'ru',
-    KZ: 'ru',
-    KG: 'ru',
-    JP: 'ja',
-    PK: 'ur',
-    DE: 'de',
-    AT: 'de',
-    CH: 'de',
-    IT: 'it',
-    TR: 'tr',
-    KR: 'ko',
-    ID: 'id',
-    US: 'en',
-    GB: 'en',
-    CA: 'en',
-    AU: 'en',
-    NZ: 'en',
-    IE: 'en',
-    SG: 'en',
-  };
+  const COUNTRY_TO_LANG: Record<string, string> = { ...COUNTRY_CODE_TO_EDITION_LANG };
 
   const COUNTRY_DEFAULT_COORDS: Record<string, { lat: number; lon: number; city: string; fallbackTemp: number }> = {
     BD: { lat: 23.8103, lon: 90.4125, city: 'Dhaka', fallbackTemp: 25 },
@@ -7119,7 +7061,7 @@ Return strict JSON matching the schema.`;
       urlList.push(`${origin}/sitemaps/sitemap-${lang}.xml`);
       urlList.push(`${origin}/news-sitemaps/news-${lang}.xml`);
       for (const art of topArticles) {
-        if (art.newsScope === 'regional' && (art.editionLang || 'en') !== lang) continue;
+        if (!doesArticleBelongToEdition(art, lang)) continue;
         urlList.push(`${origin}${buildLocalizedPath(`/article/${art.slug}`, lang)}`);
       }
     }
@@ -7447,7 +7389,7 @@ Return strict JSON matching the schema.`;
       const eligibleCount =
         13 +
         categories.length +
-        articles.filter((a) => a.newsScope !== 'regional' || (a.editionLang || 'en') === l).length;
+        articles.filter((a) => doesArticleBelongToEdition(a, l)).length;
       const pages = Math.max(1, Math.ceil(eligibleCount / MAX_URLS_PER_SITEMAP));
       if (pages === 1) {
         sitemaps.push(`/sitemaps/sitemap-${l}.xml`);
@@ -7481,7 +7423,7 @@ ${sitemaps
       .map((a) => {
         const imgUrl = toAbsoluteUrl(origin, a.featuredImage);
         const geo = deriveGeoFromArticle(a);
-        const targetLang = a.newsScope === 'regional' ? (a.editionLang || 'en') : 'en';
+        const targetLang = resolveArticleEditionLang(a);
         return `  <url>
     <loc>${escapeXml(`${origin}${buildLocalizedPath(`/article/${a.slug}`, targetLang)}`)}</loc>
     <image:image>
@@ -7510,7 +7452,7 @@ ${itemsXml}
       .map((a) => {
         const thumbUrl = toAbsoluteUrl(origin, a.featuredImage);
         const pubIso = new Date(a.publishedAt || Date.now()).toISOString();
-        const targetLang = a.newsScope === 'regional' ? (a.editionLang || 'en') : 'en';
+        const targetLang = resolveArticleEditionLang(a);
         return `  <url>
     <loc>${escapeXml(`${origin}${buildLocalizedPath(`/article/${a.slug}`, targetLang)}`)}</loc>
     <video:video>
@@ -7581,9 +7523,7 @@ ${buildHreflangXml(origin, cleanRoute)}
   </url>`);
     }
 
-    const eligibleArticles = articles.filter(
-      (a) => a.newsScope !== 'regional' || (a.editionLang || 'en') === lang
-    );
+    const eligibleArticles = articles.filter((a) => doesArticleBelongToEdition(a, lang));
 
     for (const rawArt of eligibleArticles) {
       const a = localizeArticleForSsr(rawArt, lang, pubName);
@@ -7643,7 +7583,7 @@ ${pagedEntries.join('\n')}
     // Strict Google News compliance: ONLY eligible articles published within the last 48 hours and belonging to this language edition
     const eligibleRecent = articles
       .filter((a) => {
-        if (a.newsScope === 'regional' && (a.editionLang || 'en') !== lang) return false;
+        if (!doesArticleBelongToEdition(a, lang)) return false;
         const pubMs = Date.parse(a.publishedAt || '');
         return !Number.isNaN(pubMs) && pubMs >= cutoff;
       })
@@ -7705,9 +7645,7 @@ ${itemsXml}
     const tagline = lang === 'en' ? settings.siteTagline || 'Explore Beyond the Unknown' : langMeta.tagline;
     const feedSelf = lang === 'en' ? `${origin}/atom.xml` : `${origin}/atom-${lang}.xml`;
     const homeHref = `${origin}${buildLocalizedPath('/', lang)}`;
-    const editionArticles = articles.filter(
-      (a) => a.newsScope !== 'regional' || (a.editionLang || 'en') === lang
-    );
+    const editionArticles = articles.filter((a) => doesArticleBelongToEdition(a, lang));
     const entriesXml = editionArticles
       .slice(0, 30)
       .map((rawArt) => {
@@ -7758,9 +7696,7 @@ ${entriesXml}
         : langMeta.siteDescription;
     const feedSelf = lang === 'en' ? `${origin}/rss.xml` : `${origin}/rss-${lang}.xml`;
     const homeHref = `${origin}${buildLocalizedPath('/', lang)}`;
-    const editionArticles = articles.filter(
-      (a) => a.newsScope !== 'regional' || (a.editionLang || 'en') === lang
-    );
+    const editionArticles = articles.filter((a) => doesArticleBelongToEdition(a, lang));
     const itemsXml = editionArticles
       .slice(0, 30)
       .map((rawArt) => {
@@ -7811,9 +7747,7 @@ ${itemsXml}
     const origin = getOrigin(req);
     const { settings, articles } = getSeoCatalog();
     const pubName = settings.siteName || 'ALAMIVO';
-    const intlArticles = articles.filter(
-      (a) => a.newsScope !== 'regional' || (a.editionLang || 'en') === 'en'
-    );
+    const intlArticles = articles.filter((a) => doesArticleBelongToEdition(a, 'en'));
     res.json({
       version: 'https://jsonfeed.org/version/1.1',
       title: `${pubName} | ${settings.siteTagline || 'Explore Beyond the Unknown'}`,
