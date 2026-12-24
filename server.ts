@@ -84,6 +84,7 @@ import {
   deriveGeoFromArticle,
   getEligibleLangCodesForArticle,
   isArticlePubliclyVisible,
+  normalizeCategorySlug,
   stripLangPrefix,
 } from './src/utils/seo.ts';
 import { CATEGORY_TRANSLATIONS, LANGUAGE_MAP, TOP_LANGUAGES } from './src/data/translations.ts';
@@ -1418,8 +1419,9 @@ function buildSsrSeoHeadHtml(
       eligibleHreflangCodes = [];
     }
   } else if (reqPath.startsWith('/category/')) {
-    const slug = safeDecodeURIComponent(reqPath.replace(/^\/category\//, '').split('/')[0] || '');
-    const cat = categories.find((c) => c.slug === slug || c.id === slug);
+    const rawSlug = safeDecodeURIComponent(reqPath.replace(/^\/category\//, '').split('/')[0] || '');
+    const slug = normalizeCategorySlug(rawSlug);
+    const cat = categories.find((c) => c.slug === slug || c.id === slug || c.slug === rawSlug || c.id === rawSlug);
     if (cat) {
       foundCategoryObj = cat;
       const catTr =

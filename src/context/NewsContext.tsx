@@ -65,6 +65,7 @@ import {
   buildLocalizedPath,
   getEligibleLangCodesForArticle,
   isArticlePubliclyVisible,
+  normalizeCategorySlug,
   stripLangPrefix,
 } from '../utils/seo';
 import {
@@ -311,7 +312,8 @@ function parseLocation(): {
     };
   }
   if (path.startsWith('/category/')) {
-    const slug = decodeURIComponent(path.slice('/category/'.length));
+    const rawSlug = decodeURIComponent(path.slice('/category/'.length)).split('/')[0] || '';
+    const slug = normalizeCategorySlug(rawSlug);
     const sub = search.get('sub');
     return {
       route: 'category',

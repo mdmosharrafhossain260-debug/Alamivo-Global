@@ -19,6 +19,26 @@ export const ALL_SITE_LANG_CODES = [
 
 const SITE_LANG_SET = new Set<string>(ALL_SITE_LANG_CODES);
 
+const CATEGORY_SLUG_ALIASES: Record<string, string> = {
+  tech: 'technology',
+  world: 'international',
+  global: 'international',
+  biz: 'business',
+  sport: 'sports',
+  ent: 'entertainment',
+  edu: 'education',
+  law: 'crime',
+  life: 'lifestyle',
+  eco: 'economy',
+  pol: 'politics',
+  bd: 'bangladesh',
+};
+
+export function normalizeCategorySlug(raw: string): string {
+  const clean = String(raw || '').trim().toLowerCase();
+  return CATEGORY_SLUG_ALIASES[clean] || clean;
+}
+
 export function isArticlePubliclyVisible(
   article: Partial<Article> | null | undefined,
   nowMs = Date.now()
