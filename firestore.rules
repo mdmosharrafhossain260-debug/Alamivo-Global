@@ -39,7 +39,7 @@ service cloud.firestore {
           'id', 'title', 'slug', 'excerpt', 'content', 'categoryId', 'categoryName',
           'subCategoryId', 'authorId', 'authorName', 'authorDesignation',
           'featuredImage', 'imageCaption', 'imageAlt', 'imageTitle', 'imagePhotographer', 'videoUrl',
-          'status', 'approvalStatus', 'scheduledAt', 'newsScope', 'editionLang', 'targetCountry', 'canonicalOverride',
+          'status', 'approvalStatus', 'scheduledAt', 'newsScope', 'editionLang', 'nativeEditionLang', 'targetCountry', 'canonicalOverride',
           'isBreaking', 'isFeatured', 'isTrending', 'viewCount',
           'readingTimeMinutes', 'tags', 'publishedAt', 'updatedAt',
           'seoTitle', 'seoDescription', 'focusKeyword', 'geoPlacename', 'geoRegion',
@@ -69,6 +69,7 @@ service cloud.firestore {
         && (!('scheduledAt' in data) || (data.scheduledAt is string && data.scheduledAt.size() <= 64))
         && (!('newsScope' in data) || data.newsScope in ['international', 'regional'])
         && (!('editionLang' in data) || (data.editionLang is string && data.editionLang.size() <= 16))
+        && (!('nativeEditionLang' in data) || (data.nativeEditionLang is string && data.nativeEditionLang.size() <= 16))
         && (!('targetCountry' in data) || (data.targetCountry is string && data.targetCountry.size() <= 100))
         && (!('canonicalOverride' in data) || (data.canonicalOverride is string && data.canonicalOverride.size() <= 2000))
         && (!('isBreaking' in data) || data.isBreaking is bool)
@@ -135,7 +136,7 @@ service cloud.firestore {
 
     function isValidAdSlot(data) {
       return data.keys().hasAll(['id', 'name', 'position', 'isEnabled', 'adType'])
-        && data.keys().hasOnly(['id', 'name', 'position', 'isEnabled', 'adType', 'priority', 'adText', 'imageUrl', 'videoUrl', 'targetUrl'])
+        && data.keys().hasOnly(['id', 'name', 'position', 'isEnabled', 'adType', 'priority', 'adText', 'imageUrl', 'videoUrl', 'targetUrl', 'targetLanguages', 'targetCountries'])
         && isValidId(data.id)
         && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
         && data.position is string && data.position.size() >= 1 && data.position.size() <= 80
@@ -145,7 +146,9 @@ service cloud.firestore {
         && (!('adText' in data) || (data.adText is string && data.adText.size() <= 400))
         && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 1000))
         && (!('videoUrl' in data) || (data.videoUrl is string && data.videoUrl.size() <= 1000))
-        && (!('targetUrl' in data) || (data.targetUrl is string && data.targetUrl.size() <= 1000));
+        && (!('targetUrl' in data) || (data.targetUrl is string && data.targetUrl.size() <= 1000))
+        && (!('targetLanguages' in data) || (data.targetLanguages is list && data.targetLanguages.size() <= 32 && (data.targetLanguages.size() == 0 || data.targetLanguages[0] is string)))
+        && (!('targetCountries' in data) || (data.targetCountries is list && data.targetCountries.size() <= 60 && (data.targetCountries.size() == 0 || data.targetCountries[0] is string)));
     }
 
     function isValidSection(data) {
@@ -259,7 +262,7 @@ service cloud.firestore {
         && isValidId(data.articleId)
         && (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64))
         && data.langs is map
-        && data.langs.size() <= 16;
+        && data.langs.size() <= 32;
     }
 
     // --- Collection Match Rules ---

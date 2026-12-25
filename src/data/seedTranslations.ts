@@ -16,7 +16,7 @@ export interface AffiliateSeedTranslation {
 
 type NonEnLang = Exclude<LanguageCode, 'en'>;
 
-export const SEED_ARTICLE_TRANSLATIONS: Record<NonEnLang, Record<string, ArticleSeedTranslation>> = {
+export const SEED_ARTICLE_TRANSLATIONS: Partial<Record<NonEnLang, Record<string, ArticleSeedTranslation>>> = {
   bn: {
     'art-01': {
       title: 'ঢাকা মেট্রোর বর্ধিত করিডোর চূড়ান্ত পরিচালন প্রস্তুতি পর্যায়ে প্রবেশ করেছে',
@@ -894,7 +894,7 @@ export const SEED_ARTICLE_TRANSLATIONS: Record<NonEnLang, Record<string, Article
   id: {},
 };
 
-export const SEED_BREAKING_TRANSLATIONS: Record<NonEnLang, Record<string, string>> = {
+export const SEED_BREAKING_TRANSLATIONS: Partial<Record<NonEnLang, Record<string, string>>> = {
   bn: {
     'bn-1': 'ঢাকা মেট্রোর বর্ধিত করিডোর যাত্রীসেবা চালুর আগে চূড়ান্ত পরিচালন প্রস্তুতি সম্পন্ন করেছে',
     'bn-2': 'ফ্লাডলাইটের আলোয় শেষ ওভারের রোমাঞ্চকর জয়ে সিরিজ জয়ের দ্বারপ্রান্তে টাইগাররা',
@@ -968,7 +968,7 @@ export const SEED_BREAKING_TRANSLATIONS: Record<NonEnLang, Record<string, string
   id: {},
 };
 
-export const SEED_AFFILIATE_TRANSLATIONS: Record<NonEnLang, Record<string, AffiliateSeedTranslation>> = {
+export const SEED_AFFILIATE_TRANSLATIONS: Partial<Record<NonEnLang, Record<string, AffiliateSeedTranslation>>> = {
   bn: {
     'aff-01': { title: 'গ্লোবাল মার্কেট ইন্টেলিজেন্স বার্ষিক প্রতিবেদন ২০২৬', badgeText: 'সম্পাদক পছন্দ', ctaText: 'অফার দেখুন', customShareBody: 'আলামিভো বিশ্লেষকদের সংকলিত সামষ্টিক অর্থনৈতিক পূর্বাভাস ও কেন্দ্রীয় ব্যাংকের তথ্য।' },
     'aff-02': { title: 'ক্লাউড ও এআই আর্কিটেকচার ফিল্ড ম্যানুয়াল', badgeText: 'সীমিত অফার', ctaText: 'গাইড সংগ্রহ করুন', customShareBody: 'ডিস্ট্রিবিউটেড সিস্টেম ও এআই নিরাপত্তার ব্যবহারিক প্রকৌশল নির্দেশিকা।' },
@@ -1046,7 +1046,7 @@ export const SEED_AFFILIATE_TRANSLATIONS: Record<NonEnLang, Record<string, Affil
   },
 };
 
-export const SEED_PERSON_NAMES: Record<NonEnLang, Record<string, string>> = {
+export const SEED_PERSON_NAMES: Partial<Record<NonEnLang, Record<string, string>>> = {
   bn: {
     'Masud Rana': 'মাসুদ রানা',
     'Nazmul Hasan': 'নাজমুল হাসান',
@@ -1250,7 +1250,7 @@ export const SEED_PERSON_NAMES: Record<NonEnLang, Record<string, string>> = {
   },
 };
 
-export const SEED_PHOTO_CREDITS: Record<NonEnLang, Record<string, string>> = {
+export const SEED_PHOTO_CREDITS: Partial<Record<NonEnLang, Record<string, string>>> = {
   bn: {
     'ALAMIVO Photo Archive': 'আলামিভো ফটো আর্কাইভ',
     'ALAMIVO Parliamentary Desk': 'আলামিভো সংসদীয় ডেস্ক',
@@ -1386,7 +1386,7 @@ export const SEED_PHOTO_CREDITS: Record<NonEnLang, Record<string, string>> = {
   },
 };
 
-export const SEED_IMAGE_CAPTIONS: Record<NonEnLang, Record<string, string>> = {
+export const SEED_IMAGE_CAPTIONS: Partial<Record<NonEnLang, Record<string, string>>> = {
   bn: {
     'art-01': 'ট্রানজিট করিডোরের ওপর সন্ধ্যাকালীন নিয়ন্ত্রণ কক্ষ ও শহরের আকাশরেখা।',
     'art-02': 'মূল সংসদ কক্ষে সংশোধনী বিল নিয়ে সংসদ সদস্যদের আলোচনা।',
@@ -1516,10 +1516,10 @@ export const SEED_IMAGE_CAPTIONS: Record<NonEnLang, Record<string, string>> = {
   id: {},
 };
 
-export const SEED_SETTINGS_META: Record<
+export const SEED_SETTINGS_META: Partial<Record<
   NonEnLang,
   { volume: string; issue: string; price: string; officeAddress: string }
-> = {
+>> = {
   bn: {
     volume: 'খণ্ড ২৭',
     issue: 'সংখ্যা ৩১৮',
@@ -1613,7 +1613,7 @@ export const SEED_SETTINGS_META: Record<
 };
 
 
-export const SEED_TAG_TRANSLATIONS: Record<NonEnLang, Record<string, string>> = {
+export const SEED_TAG_TRANSLATIONS: Partial<Record<NonEnLang, Record<string, string>>> = {
   bn: {
     'Dhaka': 'ঢাকা',
     'Public Transit': 'গণপরিবহন',
@@ -2255,7 +2255,7 @@ export interface AdSlotSeedTranslation {
   adText: string;
 }
 
-export const SEED_AD_TRANSLATIONS: Record<NonEnLang, Record<string, AdSlotSeedTranslation>> = {
+export const SEED_AD_TRANSLATIONS: Partial<Record<NonEnLang, Record<string, AdSlotSeedTranslation>>> = {
   bn: {
     'AD-01': { name: 'আলামিভো প্রিমিয়ার মাস্টহেড পার্টনার স্পেস', adText: 'আলামিভো প্রিমিয়ার মাস্টহেড পার্টনার স্পেস — বিশ্বজুড়ে পাঠকের কাছে পৌঁছান' },
     'AD-02': { name: 'বৈশ্বিক ব্র্যান্ড স্পটলাইট — নেভিগেশনের নিচে', adText: 'গ্লোবাল ব্র্যান্ড স্পটলাইট — আলামিভো-তে বিশ্বব্যাপী পাঠকের কাছে পৌঁছান' },
@@ -2591,7 +2591,7 @@ export const SEED_AD_TRANSLATIONS: Record<NonEnLang, Record<string, AdSlotSeedTr
   },
 };
 
-export const SEED_COMMENT_TRANSLATIONS: Record<NonEnLang, Record<string, string>> = {
+export const SEED_COMMENT_TRANSLATIONS: Partial<Record<NonEnLang, Record<string, string>>> = {
   bn: {
     'cmt-1': 'ফিডার বাসের সাথে একীভূত স্মার্ট-কার্ড ব্যবস্থা চালু হলে প্রতিদিনের যাতায়াত অনেক সহজ হবে।',
     'cmt-2': '১৪ দিনের মধ্যে ক্রয় সংক্রান্ত তথ্য প্রকাশ করা স্বচ্ছতার ক্ষেত্রে অত্যন্ত গুরুত্বপূর্ণ পদক্ষেপ।',

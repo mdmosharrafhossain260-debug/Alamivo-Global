@@ -382,25 +382,6 @@ export function PortalFooter({ onOpenAuth }: { onOpenAuth: () => void }) {
           </div>
         </div>
 
-        {/* Global Top 16 Languages Quick Switcher — Centered Across All Viewports */}
-        <div className="flex flex-wrap items-center justify-center text-center gap-x-3 gap-y-1.5 text-sm pb-2.5 border-b border-stone-300/80 dark:border-stone-800">
-          <span className="font-bold text-stone-900 dark:text-stone-200">{t.topLanguagesLabel}</span>
-          {languages.map((lang) => (
-            <button
-              key={lang.code}
-              type="button"
-              onClick={() => setLanguage(lang.code)}
-              className={`cursor-pointer py-0.5 transition-colors ${
-                lang.code === language
-                  ? 'font-bold text-[#D92027] dark:text-rose-400 underline underline-offset-4'
-                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-950 dark:hover:text-white'
-              }`}
-            >
-              {lang.nativeName}
-            </button>
-          ))}
-        </div>
-
         {/* Prothom Alo Institutional Links Row (Cleanly Wrapped on Mobile/Tab, Single Line on Desktop) */}
         <div className="flex flex-wrap lg:flex-nowrap items-center justify-center gap-x-3 gap-y-1.5 lg:whitespace-nowrap text-sm font-semibold pb-2.5 border-b border-stone-300/80 dark:border-stone-800">
           {institutionalLinks.map((item, idx) => (
@@ -441,7 +422,7 @@ export function PortalFooter({ onOpenAuth }: { onOpenAuth: () => void }) {
 }
 
 export function EntryAdsOverlay() {
-  const { adSlots, settings, trackAdClick, navigate, route, routeParam, t } = useNews();
+  const { adSlots, settings, trackAdClick, navigate, t } = useNews();
   const [videoClosed, setVideoClosed] = useState(false);
   const [muted, setMuted] = useState(true);
   const [paused, setPaused] = useState(false);
@@ -455,10 +436,6 @@ export function EntryAdsOverlay() {
   const visibleNotifs = [notif1, notif2].filter(
     (n): n is NonNullable<typeof n> => Boolean(n && !dismissedNotifs.includes(n.id))
   );
-
-  useEffect(() => {
-    setVideoClosed(false);
-  }, [route, routeParam]);
 
   useEffect(() => {
     if (!settings.allAdsEnabled) return;

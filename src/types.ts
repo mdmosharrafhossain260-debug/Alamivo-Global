@@ -105,6 +105,7 @@ export interface Article {
   scheduledAt?: string;
   newsScope?: 'international' | 'regional';
   editionLang?: LanguageCode;
+  nativeEditionLang?: LanguageCode;
   targetCountry?: string;
   canonicalOverride?: string;
   isBreaking: boolean;
@@ -193,6 +194,8 @@ export interface AdSlot {
   imageUrl?: string;
   videoUrl?: string;
   targetUrl?: string;
+  targetLanguages?: LanguageCode[];
+  targetCountries?: string[];
 }
 
 export type SectionLayoutType =
@@ -379,7 +382,23 @@ export type LanguageCode =
   | 'de'
   | 'tr'
   | 'ko'
-  | 'id';
+  | 'id'
+  | 'vi'
+  | 'fa'
+  | 'th'
+  | 'pl'
+  | 'uk'
+  | 'ms'
+  | 'nl'
+  | 'ro'
+  | 'el'
+  | 'sv'
+  | 'cs'
+  | 'hu'
+  | 'he'
+  | 'da'
+  | 'fi'
+  | 'no';
 
 export interface LanguageMeta {
   code: LanguageCode;

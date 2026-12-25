@@ -260,7 +260,7 @@ export const COUNTRIES_21_30: HighCpmCountryGroup[] = [
     ['DoctorsOnly', 'doctorsonly.co.il', 'doctorsonly.co.il/feed/', 'health'],
     ['eMed Israel', 'www.emed.co.il', 'www.emed.co.il/feed/', 'health'],
     ['Pnai Plus / Ynet', 'pplus.ynet.co.il', 'www.ynet.co.il/Integration/StoryRss2.xml', 'entertainment'],
-  ]),
+  ], 'he'),
   buildCountryGroup(26, 'IT', 'Italy', '$9–$15 RPM', [
     ['ANSA English', 'www.ansa.it/english/', 'www.ansa.it/english/news/english_rss.xml', 'international'],
     ['ANSA Top News', 'www.ansa.it', 'www.ansa.it/sito/ansait_rss.xml', 'international'],

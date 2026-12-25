@@ -92,6 +92,7 @@ export function sanitizeArticleForFirestore(
     scheduledAt: clipStr(raw.scheduledAt, 64),
     newsScope: raw.newsScope === 'regional' || raw.newsScope === 'international' ? raw.newsScope : undefined,
     editionLang: clipStr(raw.editionLang, 16),
+    nativeEditionLang: clipStr(raw.nativeEditionLang, 16),
     targetCountry: clipStr(raw.targetCountry, 100),
     canonicalOverride: clipStr(raw.canonicalOverride, 2000),
     isBreaking: Boolean(raw.isBreaking),
@@ -161,6 +162,24 @@ export function sanitizeAdSlotForFirestore(slot: AdSlot): AdSlot {
     imageUrl: clipStr(slot.imageUrl, 1000),
     videoUrl: clipStr(slot.videoUrl, 1000),
     targetUrl: clipStr(slot.targetUrl, 1000),
+    targetLanguages: Array.isArray(slot.targetLanguages)
+      ? Array.from(
+          new Set(
+            slot.targetLanguages
+              .map((l) => String(l || '').trim().toLowerCase())
+              .filter((l) => VALID_TARGET_LANGS.has(l) || l === 'en')
+          )
+        ).slice(0, 32)
+      : undefined,
+    targetCountries: Array.isArray(slot.targetCountries)
+      ? Array.from(
+          new Set(
+            slot.targetCountries
+              .map((c) => String(c || '').trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2))
+              .filter((c) => c.length === 2)
+          )
+        ).slice(0, 60)
+      : undefined,
   } as Record<string, unknown>) as unknown as AdSlot;
 }
 
@@ -239,7 +258,8 @@ export function sanitizeSeoSubmissionForFirestore(sub: SeoSubmission): SeoSubmis
 }
 
 const VALID_TARGET_LANGS = new Set([
-  'bn', 'hi', 'es', 'fr', 'ar', 'zh', 'pt', 'ru', 'ja', 'ur', 'it', 'de', 'tr', 'ko',
+  'bn', 'hi', 'es', 'fr', 'ar', 'zh', 'pt', 'ru', 'ja', 'ur', 'it', 'de', 'tr', 'ko', 'id',
+  'vi', 'fa', 'th', 'pl', 'uk', 'ms', 'nl', 'ro', 'el', 'sv', 'cs', 'hu', 'he', 'da', 'fi', 'no',
 ]);
 
 export function sanitizeTranslationBundleForFirestore(

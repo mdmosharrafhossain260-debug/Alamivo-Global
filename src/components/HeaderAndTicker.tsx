@@ -40,33 +40,6 @@ interface HoverMenuState {
   top: number;
 }
 
-function GlobalTranslateIcon({ className = 'w-4 h-4' }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      aria-hidden="true"
-      className={className}
-    >
-      <circle cx="12" cy="12" r="9.25" fill="currentColor" fillOpacity="0.08" stroke="currentColor" strokeWidth="1.6" />
-      <ellipse cx="12" cy="12" rx="4" ry="9.25" stroke="currentColor" strokeWidth="1.4" />
-      <path d="M2.85 12h18.3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-      <path
-        d="M5.1 7.35c2.1 1.05 4.45 1.55 6.9 1.55s4.8-.5 6.9-1.55"
-        stroke="currentColor"
-        strokeWidth="1.3"
-        strokeLinecap="round"
-      />
-      <path
-        d="M5.1 16.65c2.1-1.05 4.45-1.55 6.9-1.55s4.8.5 6.9 1.55"
-        stroke="currentColor"
-        strokeWidth="1.3"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
 export function PortalHeader({ onOpenAuth }: HeaderProps) {
   const {
     categories,
@@ -84,12 +57,8 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
     isAdmin,
     staffUser,
     language,
-    setLanguage,
-    prefetchLanguageBundle,
     langMeta,
-    languages,
     t,
-    fmtNum,
     fmtDigits,
   } = useNews();
 
@@ -97,7 +66,6 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
   const [drawerSearchOpen, setDrawerSearchOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [menuDrawerOpen, setMenuDrawerOpen] = useState(false);
-  const [langOpen, setLangOpen] = useState(false);
   const [hoverMenu, setHoverMenu] = useState<HoverMenuState | null>(null);
   const [isStuck, setIsStuck] = useState(false);
   const [copiedAffId, setCopiedAffId] = useState<string | null>(null);
@@ -127,33 +95,8 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
     }, 2200);
   };
 
-  const mobileLangRef = useRef<HTMLDivElement>(null);
-  const desktopLangRef = useRef<HTMLDivElement>(null);
   const stickySentinelRef = useRef<HTMLDivElement>(null);
   const closeHoverTimer = useRef<number | null>(null);
-  const closeLangTimer = useRef<number | null>(null);
-
-  const openLangHover = () => {
-    if (closeLangTimer.current) {
-      window.clearTimeout(closeLangTimer.current);
-      closeLangTimer.current = null;
-    }
-    setHoverMenu(null);
-    setLangOpen(true);
-  };
-
-  const scheduleCloseLang = () => {
-    if (closeLangTimer.current) window.clearTimeout(closeLangTimer.current);
-    closeLangTimer.current = window.setTimeout(() => {
-      setLangOpen(false);
-    }, 160);
-  };
-
-  useEffect(() => {
-    return () => {
-      if (closeLangTimer.current) window.clearTimeout(closeLangTimer.current);
-    };
-  }, []);
 
   // Track when the sticky menubar sticks to top of viewport
   useEffect(() => {
@@ -181,28 +124,6 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
       document.removeEventListener('keydown', onKey);
     };
   }, [menuDrawerOpen]);
-
-  // Close language dropdown on outside click / Escape
-  useEffect(() => {
-    if (!langOpen) return;
-    const onDown = (e: MouseEvent) => {
-      const target = e.target as Node;
-      const inMobile = mobileLangRef.current?.contains(target);
-      const inDesktop = desktopLangRef.current?.contains(target);
-      if (!inMobile && !inDesktop) {
-        setLangOpen(false);
-      }
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setLangOpen(false);
-    };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [langOpen]);
 
   // Fetch visitor live temperature + city
   useEffect(() => {
@@ -328,7 +249,6 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
   };
 
   const renderUtilityCluster = (
-    refObj: React.RefObject<HTMLDivElement | null>,
     compactMobile = false,
     compactSticky = false
   ) => (
@@ -341,91 +261,6 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
           : 'gap-0.5 sm:gap-1 ps-1.5 border-s border-stone-200 dark:border-stone-800'
       }`}
     >
-      {/* 1. Global Translate Dropdown (Top 16 World Languages) */}
-      <div
-        ref={refObj}
-        className="relative"
-        onMouseEnter={openLangHover}
-        onMouseLeave={scheduleCloseLang}
-      >
-        <button
-          type="button"
-          onClick={() => setLangOpen((v) => !v)}
-          aria-haspopup="listbox"
-          aria-expanded={langOpen}
-          aria-label={t.selectLanguage}
-          title={t.selectLanguage}
-          className={`inline-flex items-center gap-1.5 px-2 py-1 text-[10.5px] font-semibold border rounded-md shadow-2xs transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-            language !== 'en'
-              ? 'border-[#D92027]/35 bg-rose-50/90 dark:bg-rose-950/45 text-[#D92027] dark:text-rose-300 hover:border-[#D92027]/60'
-              : 'border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-800 dark:text-stone-200 hover:border-stone-400 dark:hover:border-stone-500 hover:bg-stone-50 dark:hover:bg-stone-800/80'
-          }`}
-        >
-          <GlobalTranslateIcon className="w-[15px] h-[15px] shrink-0" />
-          <span className="font-mono font-bold tracking-tight leading-none">{langMeta.shortCode}</span>
-        </button>
-
-        {langOpen && (
-          <div
-            className={`absolute top-full pt-2 z-50 w-[min(22.5rem,calc(100vw-1rem))] sm:w-[360px] ${
-              langMeta.dir === 'rtl' ? 'left-0' : 'right-0'
-            }`}
-          >
-            <div
-              role="listbox"
-              aria-label={t.topLanguagesLabel}
-              className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-md shadow-2xl overflow-hidden"
-            >
-            <div className="px-3.5 py-2 bg-stone-50 dark:bg-stone-800/80 border-b border-stone-200 dark:border-stone-700 flex items-center justify-between">
-              <div className="flex items-center gap-2 text-xs font-bold text-stone-900 dark:text-white">
-                <GlobalTranslateIcon className="w-4 h-4 text-[#D92027] dark:text-rose-400 shrink-0" />
-                <span>{t.topLanguagesLabel}</span>
-              </div>
-              <span className="text-[10px] font-mono text-stone-500 dark:text-stone-400">
-                {fmtNum(languages.length)}
-              </span>
-            </div>
-            <div className="grid grid-cols-2 gap-1 p-1.5">
-              {languages.map((item) => {
-                const active = item.code === language;
-                return (
-                  <button
-                    key={item.code}
-                    type="button"
-                    role="option"
-                    aria-selected={active}
-                    onMouseEnter={() => prefetchLanguageBundle(item.code)}
-                    onFocus={() => prefetchLanguageBundle(item.code)}
-                    onClick={() => {
-                      setLanguage(item.code);
-                      setLangOpen(false);
-                    }}
-                    className={`w-full px-2.5 py-1.5 rounded border flex items-center justify-between gap-1.5 text-start transition-colors cursor-pointer min-w-0 ${
-                      active
-                        ? 'border-[#D92027]/40 bg-rose-50/90 dark:bg-rose-950/40 text-[#D92027] dark:text-rose-300'
-                        : 'border-stone-200/70 dark:border-stone-800 hover:bg-stone-50 dark:hover:bg-stone-800/60 hover:border-stone-300 dark:hover:border-stone-700 text-stone-800 dark:text-stone-200'
-                    }`}
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="text-[13px] font-bold truncate">{item.nativeName}</span>
-                        <span className="hidden sm:inline text-[9px] font-mono px-1 py-0.5 rounded-sm bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 shrink-0">
-                          {item.brandName}
-                        </span>
-                      </div>
-                      <p className="text-[10.5px] text-stone-500 dark:text-stone-400 truncate">
-                        {item.englishName}
-                      </p>
-                    </div>
-                    {active && <Check className="w-3.5 h-3.5 text-[#D92027] dark:text-rose-400 shrink-0" />}
-                  </button>
-                );
-              })}
-            </div>
-            </div>
-          </div>
-        )}
-      </div>
 
       {/* 2. Search */}
       <button
@@ -846,13 +681,13 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
             </div>
 
             {/* Right of Logo on Mobile: Global Translate, Search, E-Paper, Dark Mode, Log In */}
-            {renderUtilityCluster(mobileLangRef, true)}
+            {renderUtilityCluster(true)}
           </div>
 
           {/* Mobile Scrollable Category Strip (Consistent Size, Zero Scrollbar, Zero Arrows) */}
           <nav
             aria-label="Primary Sections Mobile"
-            className="px-3 flex items-center gap-3 sm:gap-4 overflow-x-auto overflow-y-hidden no-scrollbar border-t border-stone-100 dark:border-stone-800 text-[clamp(12px,3.2vw,14px)] font-bold"
+            className="px-3 flex items-center gap-3 sm:gap-4 overflow-x-auto overflow-y-hidden no-scrollbar border-t border-stone-100 dark:border-stone-800 text-[clamp(13.5px,3.6vw,15.5px)] font-extrabold"
           >
             {renderMenuButtons()}
           </nav>
@@ -886,13 +721,13 @@ export function PortalHeader({ onOpenAuth }: HeaderProps) {
           {/* Equal Spacing Across All Menu Items in Both Normal & Sticky States */}
           <nav
             aria-label="Primary Sections"
-            className="flex-1 min-w-0 flex items-center justify-between gap-1 md:gap-1.5 lg:gap-2 xl:gap-2.5 px-1 overflow-x-auto overflow-y-hidden no-scrollbar font-bold text-[clamp(11px,1.05vw,14.5px)]"
+            className="flex-1 min-w-0 flex items-center justify-between gap-1 md:gap-1.5 lg:gap-2 xl:gap-2.5 px-1 overflow-x-auto overflow-y-hidden no-scrollbar font-extrabold text-[clamp(12.5px,1.18vw,16.5px)]"
           >
             {renderMenuButtons()}
           </nav>
 
           {/* Right Options Identical in Normal & Sticky */}
-          {renderUtilityCluster(desktopLangRef, false, false)}
+          {renderUtilityCluster(false, false)}
         </div>
 
         {/* Expandable Search Bar Attached Under Sticky Menubar */}

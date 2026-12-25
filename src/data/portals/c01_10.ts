@@ -104,7 +104,7 @@ export const COUNTRIES_01_10: HighCpmCountryGroup[] = [
     ['Medier24', 'www.m24.no', 'www.m24.no/rss', 'business'],
     ['Dagens Medisin', 'www.dagensmedisin.no', 'www.dagensmedisin.no/rss', 'health'],
     ['Forskning.no', 'www.forskning.no', 'www.forskning.no/rss', 'education'],
-  ]),
+  ], 'no'),
   buildCountryGroup(3, 'CH', 'Switzerland', '$19–$30 RPM', [
     ['SWI swissinfo.ch', 'www.swissinfo.ch', 'www.swissinfo.ch/eng/rss', 'economy'],
     ['Neue Zürcher Zeitung (NZZ)', 'www.nzz.ch', 'www.nzz.ch/recent.rss', 'international'],
@@ -364,7 +364,7 @@ export const COUNTRIES_01_10: HighCpmCountryGroup[] = [
     ['Tipsbladet', 'www.tipsbladet.dk', 'www.tipsbladet.dk/rss', 'sports'],
     ['Soundvenue', 'soundvenue.com', 'soundvenue.com/feed', 'entertainment'],
     ['Sundhedspolitisk Tidsskrift', 'sundhedspolitisktidsskrift.dk', 'sundhedspolitisktidsskrift.dk/feed/', 'health'],
-  ]),
+  ], 'da'),
   buildCountryGroup(8, 'LU', 'Luxembourg', '$15–$24 RPM', [
     ['RTL Today', 'today.rtl.lu', 'today.rtl.lu/rss/news', 'business'],
     ['RTL Lëtzebuerg', 'www.rtl.lu', 'www.rtl.lu/rss/news', 'international'],

@@ -71,6 +71,7 @@ import {
   AdminPhotocardStudioPanel,
   AdminReportersPanel,
   AdminSectionsPanel,
+  STAFF_ROLE_LABELS_BN,
 } from './AdminOperationsPanels';
 import { ResilientImage } from '../ResilientImage';
 
@@ -159,23 +160,23 @@ function formatCountdown(targetIso: string | null, nowMs: number): string | null
 }
 
 const ALL_TABS: Array<{ id: AdminTabId; label: string; icon: React.ComponentType<{ className?: string }> }> = [
-  { id: 'overview', label: 'Dashboard Overview', icon: BarChart3 },
-  { id: 'articles', label: 'All Articles', icon: FileText },
-  { id: 'editor', label: 'Write Article', icon: FileEdit },
-  { id: 'breaking', label: 'News Alerts', icon: Radio },
-  { id: 'reporters', label: 'Reporters & Staff', icon: Users },
-  { id: 'affiliates', label: 'Affiliate Links', icon: Link2 },
-  { id: 'categories', label: 'Categories', icon: FolderTree },
-  { id: 'sections', label: 'Homepage Layout', icon: LayoutGrid },
-  { id: 'ads', label: 'Ad Manager', icon: Megaphone },
-  { id: 'comments', label: 'Comments', icon: MessageSquare },
-  { id: 'epaper', label: 'E-Paper Edition', icon: BookOpen },
-  { id: 'media', label: 'Media Library', icon: ImageIcon },
-  { id: 'photocard', label: 'Photocard Studio', icon: Camera },
-  { id: 'seo', label: 'GSC & SEO', icon: Globe },
-  { id: 'marketing', label: 'Marketing & Traffic', icon: Sparkles },
-  { id: 'audit', label: 'Audit Log', icon: Activity },
-  { id: 'settings', label: 'Site Settings', icon: Settings },
+  { id: 'overview', label: 'ড্যাশবোর্ড সারসংক্ষেপ', icon: BarChart3 },
+  { id: 'articles', label: 'সব সংবাদ', icon: FileText },
+  { id: 'editor', label: 'সংবাদ লিখুন', icon: FileEdit },
+  { id: 'breaking', label: 'সংবাদ অ্যালার্ট', icon: Radio },
+  { id: 'reporters', label: 'প্রতিবেদক ও স্টাফ', icon: Users },
+  { id: 'affiliates', label: 'অ্যাফিলিয়েট লিংক', icon: Link2 },
+  { id: 'categories', label: 'বিভাগসমূহ', icon: FolderTree },
+  { id: 'sections', label: 'হোমপেজ লেআউট', icon: LayoutGrid },
+  { id: 'ads', label: 'বিজ্ঞাপন ব্যবস্থাপনা', icon: Megaphone },
+  { id: 'comments', label: 'মন্তব্যসমূহ', icon: MessageSquare },
+  { id: 'epaper', label: 'ই-পেপার সংস্করণ', icon: BookOpen },
+  { id: 'media', label: 'মিডিয়া লাইব্রেরি', icon: ImageIcon },
+  { id: 'photocard', label: 'ফটোকার্ড স্টুডিও', icon: Camera },
+  { id: 'seo', label: 'জিএসসি ও এসইও', icon: Globe },
+  { id: 'marketing', label: 'মার্কেটিং ও ট্রাফিক', icon: Sparkles },
+  { id: 'audit', label: 'অডিট লগ', icon: Activity },
+  { id: 'settings', label: 'সাইট সেটিংস', icon: Settings },
 ];
 
 export function AdminDashboard({
@@ -273,12 +274,8 @@ export function AdminDashboard({
   const [savingArticle, setSavingArticle] = useState(false);
 
   // Portal Scanner, 30m Wire Discovery & Background Auto-Publish State
-  const [selectedCountryCode, setSelectedCountryCode] = useState<string>(
-    HIGH_CPM_COUNTRY_GROUPS[0]?.countryCode || 'US'
-  );
-  const [countryFilter, setCountryFilter] = useState<'all' | 'languages15' | 'top20'>('all');
-  const [countrySearch, setCountrySearch] = useState('');
   const [portalSearch, setPortalSearch] = useState('');
+  const [showAllPortals, setShowAllPortals] = useState(false);
   const [portalUrlInput, setPortalUrlInput] = useState('');
   const [wireItems, setWireItems] = useState<WireItem[]>([]);
   const [scanSummaryLabel, setScanSummaryLabel] = useState<string | null>(null);
@@ -404,7 +401,7 @@ export function AdminDashboard({
         }
         if (aiSeo.geoPlacename) setGeoPlacename(aiSeo.geoPlacename);
         if (aiSeo.geoRegion) setGeoRegion(aiSeo.geoRegion);
-        showToast('AI Post SEO, Image Alt & Local Geo metadata optimized');
+        showToast('এআই পোস্ট এসইও, ছবির Alt ও লোকেশন তথ্য অপ্টিমাইজ হয়েছে');
         return;
       }
     } catch {
@@ -452,7 +449,7 @@ export function AdminDashboard({
     setGeoPlacename(enriched.geoPlacename || '');
     setGeoRegion(enriched.geoRegion || '');
     setTagsText(enriched.tags.join(', '));
-    showToast('On-page, Image & Local SEO metadata auto-generated');
+    showToast('অন-পেজ, ইমেজ ও লোকাল এসইও তথ্য স্বয়ংক্রিয়ভাবে তৈরি হয়েছে');
   };
 
   const toLocalDateTimeInput = (iso?: string): string => {
@@ -541,17 +538,17 @@ export function AdminDashboard({
   const handleSaveArticle = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !content.trim()) {
-      showToast('Headline and article body are required');
+      showToast('শিরোনাম ও সংবাদের মূল অংশ অবশ্যই দিতে হবে');
       return;
     }
     if (status === 'scheduled' && !scheduledAtLocal) {
-      showToast('Select a scheduled publish date and time');
+      showToast('প্রকাশের নির্ধারিত তারিখ ও সময় নির্বাচন করুন');
       return;
     }
     const parsedScheduleIso =
       status === 'scheduled' && scheduledAtLocal ? new Date(scheduledAtLocal).toISOString() : undefined;
     if (status === 'scheduled' && (!parsedScheduleIso || Number.isNaN(Date.parse(parsedScheduleIso)))) {
-      showToast('Invalid scheduled date/time');
+      showToast('নির্ধারিত তারিখ বা সময় সঠিক নয়');
       return;
     }
     setSavingArticle(true);
@@ -654,17 +651,17 @@ export function AdminDashboard({
         await refreshWorkspace();
         showToast(
           action === 'approve'
-            ? 'Article approved, translated & published live'
+            ? 'সংবাদটি অনুমোদিত ও লাইভ প্রকাশিত হয়েছে'
             : action === 'reject'
-            ? 'Article rejected and kept in drafts'
-            : 'Article scheduled for publication'
+            ? 'সংবাদটি বাতিল করে খসড়ায় রাখা হয়েছে'
+            : 'সংবাদটি প্রকাশের জন্য নির্ধারিত হয়েছে'
         );
       } else {
         const err = (await res.json().catch(() => ({}))) as { error?: string };
-        showToast(err.error || 'Editorial action failed');
+        showToast(err.error || 'সম্পাদনা কার্যক্রম ব্যর্থ হয়েছে');
       }
     } catch {
-      showToast('Failed to contact editorial server');
+      showToast('সার্ভারের সাথে যোগাযোগ করা যায়নি');
     } finally {
       setApprovingId(null);
     }
@@ -803,6 +800,7 @@ export function AdminDashboard({
               resolveEditionLangForCountry(
                 d.sourceCountryCode || item.countryCode || inferCountryCodeFromUrl(d.sourceUrl || item.link)
               ),
+            nativeEditionLang: (d.nativeEditionLang as LanguageCode | undefined) || undefined,
             targetCountry:
               d.targetCountry ||
               d.sourceCountry ||
@@ -891,13 +889,13 @@ export function AdminDashboard({
       if (completed > 0) {
         showToast(
           directAutoPublish
-            ? `Published ${completed} new post(s) live to website${skipped > 0 ? ` (${skipped} duplicates skipped)` : ''}`
-            : `Saved ${completed} rewritten post(s) to Approval Queue`
+            ? `${completed}টি নতুন সংবাদ লাইভ প্রকাশিত হয়েছে${skipped > 0 ? ` (${skipped}টি ডুপ্লিকেট বাদ)` : ''}`
+            : `${completed}টি সংবাদ অনুমোদন তালিকায় সংরক্ষিত হয়েছে`
         );
       } else if (failed > 0) {
-        showToast(`Failed to publish (${lastErrorMsg || 'check Admin login & Firestore rules'})`);
+        showToast(`প্রকাশ ব্যর্থ হয়েছে (${lastErrorMsg || 'অ্যাডমিন লগইন ও নিয়ম যাচাই করুন'})`);
       } else if (skipped > 0) {
-        showToast(`Skipped ${skipped} already-published duplicate story(ies)`);
+        showToast(`${skipped}টি আগে প্রকাশিত সংবাদ বাদ দেওয়া হয়েছে`);
       }
     },
     [categories, saveArticle, settings.aiAutoPublishEnabled, showToast]
@@ -974,7 +972,7 @@ export function AdminDashboard({
         if (fresh.length > 0) {
           setWireItems(fresh.slice(0, 30));
           setScanSummaryLabel(
-            `${usedWindow}m Auto Search found ${fresh.length} fresh post(s)`
+            `${usedWindow} মিনিটের অটো সার্চে ${fresh.length}টি নতুন সংবাদ পাওয়া গেছে`
           );
           await runServerlessBatchRef.current(fresh.slice(0, 5), true);
         }
@@ -994,7 +992,7 @@ export function AdminDashboard({
   const handleScanSinglePortal = async (rawUrl?: string, portalMeta?: HighCpmPortal) => {
     const target = (rawUrl ?? portalUrlInput).trim();
     if (!target) {
-      showToast('Enter a website link or click any news portal below');
+      showToast('একটি ওয়েবসাইট লিংক লিখুন অথবা নিচের যেকোনো নিউজ পোর্টালে ক্লিক করুন');
       return;
     }
     if (portalMeta) {
@@ -1014,27 +1012,27 @@ export function AdminDashboard({
         setWireItems(items);
         if (items.length > 0) {
           setScanSummaryLabel(
-            `${d.portalName || target}: ${items.length} post${items.length === 1 ? '' : 's'} published in the last 30 minutes`
+            `${d.portalName || target}: গত ৩০ মিনিটে প্রকাশিত ${items.length}টি সংবাদ`
           );
-          showToast(`Found ${items.length} post(s) in the last 30 min from ${d.portalName || target}`);
+          showToast(`${d.portalName || target} থেকে গত ৩০ মিনিটের ${items.length}টি সংবাদ পাওয়া গেছে`);
         } else {
           const latestNote =
             typeof d.latestMinutesAgo === 'number'
-              ? ` (latest post was ${d.latestMinutesAgo}m ago)`
+              ? ` (সর্বশেষ সংবাদ ছিল ${d.latestMinutesAgo} মিনিট আগে)`
               : d.error
               ? ` (${d.error})`
               : '';
           setScanSummaryLabel(
-            `${d.portalName || target}: 0 posts in the last 30 minutes${latestNote}`
+            `${d.portalName || target}: গত ৩০ মিনিটে ০টি সংবাদ${latestNote}`
           );
-          showToast(`0 posts found in last 30m on ${d.portalName || target}`);
+          showToast(`${d.portalName || target}-এ গত ৩০ মিনিটে কোনো সংবাদ পাওয়া যায়নি`);
         }
       } else {
         const err = (await res.json().catch(() => ({}))) as { error?: string };
-        showToast(err.error || `Portal scan failed (${res.status})`);
+        showToast(err.error || `পোর্টাল স্ক্যান ব্যর্থ হয়েছে (${res.status})`);
       }
     } catch {
-      showToast('Could not scan target website');
+      showToast('লক্ষ্য ওয়েবসাইট স্ক্যান করা যায়নি');
     } finally {
       setScanningPortal(false);
     }
@@ -1073,21 +1071,21 @@ export function AdminDashboard({
           ? HIGH_CPM_COUNTRY_GROUPS.find((g) => g.countryCode === countryCode)
           : undefined;
         const scopeLabel = countryCode
-          ? `${countryObj?.countryName || countryCode} Top ${d.totalPortalsScanned || 20} News Portals`
-          : `All ${d.totalPortalsScanned || 2000} Portals across ${d.totalCountries || HIGH_CPM_COUNTRY_GROUPS.length} Countries (20 Portals/Country)`;
+          ? `${countryObj?.countryName || countryCode} শীর্ষ ${d.totalPortalsScanned || 20} নিউজ পোর্টাল`
+          : `সব ${d.totalPortalsScanned || 2000} পোর্টাল (${d.totalCountries || HIGH_CPM_COUNTRY_GROUPS.length} দেশ)`;
         setScanSummaryLabel(
-          `${scopeLabel}: ${items.length} post${items.length === 1 ? '' : 's'} published in the last ${windowUsed} minutes`
+          `${scopeLabel}: গত ${windowUsed} মিনিটে প্রকাশিত ${items.length}টি সংবাদ`
         );
         showToast(
-          `Scanned ${d.totalPortalsScanned || 2000} portals — found ${items.length} posts from the last ${windowUsed} minutes`
+          `${d.totalPortalsScanned || 2000}টি পোর্টাল স্ক্যান করে গত ${windowUsed} মিনিটের ${items.length}টি সংবাদ পাওয়া গেছে`
         );
       } else {
         const err = (await res.json().catch(() => ({}))) as { error?: string };
-        showToast(err.error || `All-portal scan failed (${res.status})`);
+        showToast(err.error || `সব পোর্টাল স্ক্যান ব্যর্থ হয়েছে (${res.status})`);
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
-      showToast(msg ? `Could not complete scan: ${msg}` : 'Could not complete all-portal scan');
+      showToast(msg ? `স্ক্যান সম্পন্ন হয়নি: ${msg}` : 'সব পোর্টাল স্ক্যান সম্পন্ন করা যায়নি');
     } finally {
       setScanningAllPortals(false);
     }
@@ -1097,7 +1095,7 @@ export function AdminDashboard({
     const candidates = wireItems.filter((w) => !w.alreadyPublished);
     const targets = candidates.length > 0 ? candidates : wireItems;
     if (targets.length === 0) {
-      showToast('Scan a portal or All News Portals first');
+      showToast('প্রথমে একটি পোর্টাল অথবা সব নিউজ পোর্টাল স্ক্যান করুন');
       return;
     }
     setQueuingBatch(true);
@@ -1116,19 +1114,19 @@ export function AdminDashboard({
           if (!settings.aiAutoPublishEnabled) {
             void saveSettings({ aiAutoPublishEnabled: true, aiApprovalRequired: false });
           }
-          showToast(`Rewriting & publishing ${targets.length} post(s) live to Firestore...`);
+          showToast(`${targets.length}টি সংবাদ পুনর্লিখন ও লাইভ প্রকাশ হচ্ছে...`);
           await runServerlessBatchPublish(targets, true);
           return;
         }
         showToast(
-          `Queued ${d.queuedCount || targets.length} posts for server auto-rewrite, image & publishing (continues even if you close this page)`
+          `${d.queuedCount || targets.length}টি সংবাদ সার্ভারে স্বয়ংক্রিয় পুনর্লিখন, ছবি ও প্রকাশের জন্য সারিতে যুক্ত হয়েছে`
         );
       } else {
         const err = (await res.json().catch(() => ({}))) as { error?: string };
-        showToast(err.error || `Failed to queue batch (${res.status})`);
+        showToast(err.error || `ব্যাচ যুক্ত করতে ব্যর্থ (${res.status})`);
       }
     } catch {
-      showToast('Failed to start background auto-publish queue');
+      showToast('ব্যাকগ্রাউন্ড অটো-পাবলিশ চালু করা যায়নি');
     } finally {
       setQueuingBatch(false);
     }
@@ -1166,13 +1164,13 @@ export function AdminDashboard({
           const fresh = d.scannedItems;
           setWireItems(fresh);
           setScanSummaryLabel(
-            `30m Auto Search (Vercel): Found ${fresh.length} fresh post${fresh.length === 1 ? '' : 's'} in the last 30 minutes`
+            `৩০ মিনিটের অটো সার্চ: গত ৩০ মিনিটে ${fresh.length}টি নতুন সংবাদ পাওয়া গেছে`
           );
           setTogglingAutoSearch(false);
           showToast(
             fresh.length > 0
-              ? `Auto Search ON — found ${fresh.length} post(s), publishing top ${Math.min(5, fresh.length)} live...`
-              : 'Auto Search ON — 0 brand-new posts in the last 30m right now'
+              ? `অটো সার্চ চালু — ${fresh.length}টি সংবাদ পাওয়া গেছে, শীর্ষ ${Math.min(5, fresh.length)}টি প্রকাশ হচ্ছে...`
+              : 'অটো সার্চ চালু — এই মুহূর্তে গত ৩০ মিনিটে নতুন কোনো সংবাদ নেই'
           );
           if (fresh.length > 0) {
             await runServerlessBatchPublish(fresh.slice(0, 5), true);
@@ -1181,15 +1179,15 @@ export function AdminDashboard({
         }
         showToast(
           nextState
-            ? '30-Min Auto Search & Auto Publish turned ON (runs every 30 min)'
-            : '30-Min Auto Search turned OFF'
+            ? '৩০ মিনিটের অটো সার্চ ও অটো পাবলিশ চালু হয়েছে'
+            : '৩০ মিনিটের অটো সার্চ বন্ধ হয়েছে'
         );
       } else {
         const err = (await res.json().catch(() => ({}))) as { error?: string };
-        showToast(err.error || `Could not update auto-search (${res.status})`);
+        showToast(err.error || `অটো সার্চ হালনাগাদ ব্যর্থ (${res.status})`);
       }
     } catch {
-      showToast('Could not update auto-search setting');
+      showToast('অটো সার্চ সেটিংস হালনাগাদ করা যায়নি');
     } finally {
       setTogglingAutoSearch(false);
     }
@@ -1247,10 +1245,10 @@ export function AdminDashboard({
             ? (d.translationsByLang as Record<string, Record<string, unknown>>)
             : undefined
         );
-        showToast('Wire dispatch rewritten & translated with original cover photo');
+        showToast('সংবাদটি সংশ্লিষ্ট দেশের ভাষায় মূল ছবিসহ তৈরি হয়েছে');
       }
     } catch {
-      showToast('Editorial rewrite failed');
+      showToast('সংবাদ পুনর্লিখন ব্যর্থ হয়েছে');
     } finally {
       setRewritingId(null);
     }
@@ -1258,7 +1256,7 @@ export function AdminDashboard({
 
   const handleGenerateCover = async () => {
     if (!title.trim()) {
-      showToast('Enter a headline first to generate a cover');
+      showToast('কভার ছবি তৈরি করতে প্রথমে শিরোনাম লিখুন');
       return;
     }
     setGeneratingCover(true);
@@ -1274,7 +1272,7 @@ export function AdminDashboard({
         const d = await res.json();
         if (d.url) {
           setFeaturedImage(d.url);
-          showToast('Original editorial cover generated');
+          showToast('নতুন কভার ছবি তৈরি হয়েছে');
         }
       }
     } finally {
@@ -1307,7 +1305,7 @@ export function AdminDashboard({
       const d = await res.json();
       if (kind === 'video') setVideoUrl(d.url);
       else setFeaturedImage(d.url);
-      showToast(kind === 'video' ? 'Video uploaded' : 'Cover image uploaded');
+      showToast(kind === 'video' ? 'ভিডিও আপলোড হয়েছে' : 'কভার ছবি আপলোড হয়েছে');
     }
   };
 
@@ -1414,17 +1412,17 @@ export function AdminDashboard({
             HTTP 404
           </p>
           <h1 className="font-serif text-2xl font-extrabold text-stone-950 dark:text-white">
-            Page Not Available
+            পৃষ্ঠাটি পাওয়া যায়নি
           </h1>
           <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
-            The requested page could not be accessed or does not exist.
+            অনুরোধকৃত পৃষ্ঠাটি অ্যাক্সেস করা সম্ভব হয়নি অথবা এটি বিদ্যমান নেই।
           </p>
           <button
             type="button"
             onClick={() => onNavigate('home')}
             className="inline-flex items-center justify-center px-5 py-2.5 bg-rose-900 hover:bg-rose-800 text-white text-xs font-semibold rounded cursor-pointer"
           >
-            ← Return to Home
+            ← মূল পাতায় ফিরে যান
           </button>
         </div>
       </div>
@@ -1459,29 +1457,33 @@ export function AdminDashboard({
     <div className="min-h-screen bg-stone-100 dark:bg-[#0c0e12] text-stone-900 dark:text-stone-100 flex">
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 bg-stone-950 text-stone-200 border-r border-stone-800 flex flex-col justify-between transition-transform duration-200 lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 w-60 bg-white text-stone-900 border-r border-stone-200 flex flex-col justify-between transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="overflow-y-auto">
-          <div className="p-5 border-b border-stone-800 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <BrandMark size={36} variant="dark" className="w-9 h-9 shrink-0" />
-              <div>
-                <h1 className="font-brand text-2xl font-black text-white leading-none">ALAMIVO</h1>
-                <p className="text-[11px] text-rose-400 font-semibold mt-1">Editorial CMS Studio</p>
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-white">
+          <div className="relative shrink-0 w-full bg-white border-b border-stone-200 px-1 py-1.5">
+            <div className="w-full flex items-center gap-1.5">
+              <BrandMark size={44} variant="light" className="w-11 h-11 shrink-0" />
+              <div className="flex-1 min-w-0 flex flex-col justify-center">
+                <h1 className="w-full text-[36px] font-black text-stone-950 leading-[1.02] tracking-normal whitespace-nowrap text-center">
+                  আলামিভো
+                </h1>
+                <p className="text-[9.5px] text-rose-700 font-bold leading-none mt-0.5 text-center whitespace-nowrap">
+                  সম্পাদনা সিএমএস স্টুডিও
+                </p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => setSidebarOpen(false)}
-              className="lg:hidden p-1 text-stone-400 hover:text-white"
+              className="lg:hidden absolute top-1 right-1 p-1 rounded bg-white/90 text-stone-600 hover:text-stone-950"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
-          <nav className="p-3 space-y-1 text-xs">
+          <nav className="flex-1 min-h-0 flex flex-col gap-0.5 overflow-y-auto px-2 py-1.5 bg-white">
             {allowedTabs.map((t) => {
               const Icon = t.icon;
               const active = effectiveTab === t.id;
@@ -1493,18 +1495,18 @@ export function AdminDashboard({
                     setActiveTab(t.id);
                     setSidebarOpen(false);
                   }}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded font-medium transition-colors cursor-pointer ${
+                  className={`flex-1 min-h-[28px] max-h-[52px] w-full flex items-center gap-2.5 px-2.5 py-0.5 rounded font-extrabold text-[clamp(12px,1.85vh,15.5px)] leading-tight transition-colors cursor-pointer ${
                     active
-                      ? 'bg-rose-900 text-white font-semibold'
-                      : 'text-stone-300 hover:bg-stone-900 hover:text-white'
+                      ? 'bg-rose-800 text-white'
+                      : 'text-stone-900 hover:bg-stone-100 hover:text-rose-800'
                   }`}
                 >
-                  <Icon className="w-4 h-4 shrink-0" />
+                  <Icon className="w-[17px] h-[17px] shrink-0" />
                   <span className="truncate">{t.label}</span>
                   {t.id === 'articles' && (
                     <span
-                      className={`ml-auto px-1.5 py-0.5 rounded font-mono text-[10px] font-bold tabular-nums shrink-0 ${
-                        active ? 'bg-rose-950/70 text-white' : 'bg-stone-800 text-stone-200'
+                      className={`ml-auto px-2 py-0.5 rounded font-mono text-[11px] font-extrabold tabular-nums shrink-0 ${
+                        active ? 'bg-rose-950/60 text-white' : 'bg-stone-200 text-stone-900'
                       }`}
                     >
                       {allArticles.length}
@@ -1516,26 +1518,26 @@ export function AdminDashboard({
           </nav>
         </div>
 
-        <div className="p-4 border-t border-stone-800 space-y-3 text-xs">
+        <div className="shrink-0 px-2.5 py-2 bg-white border-t border-stone-200 space-y-1.5 text-[11px]">
           <div className="min-w-0">
-            <p className="font-semibold text-white truncate">
-              {isAdmin ? user?.displayName || 'Administrator' : staffUser?.name}
+            <p className="font-bold text-stone-950 truncate leading-tight">
+              {isAdmin ? user?.displayName || 'প্রধান অ্যাডমিন' : staffUser?.name}
             </p>
-            <p className="text-stone-400 truncate">
+            <p className="text-stone-500 truncate text-[10px] leading-tight">
               {isAdmin
-                ? 'Full Administrator CMS'
+                ? 'পূর্ণ অ্যাডমিন সিএমএস'
                 : staffUser
-                ? STAFF_ROLES[staffUser.role]?.label
-                : 'Staff Member'}
+                ? STAFF_ROLE_LABELS_BN[staffUser.role] || STAFF_ROLES[staffUser.role]?.label
+                : 'স্টাফ সদস্য'}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => onNavigate('home')}
-              className="flex-1 py-1.5 px-2.5 rounded bg-stone-800 hover:bg-stone-700 text-white font-semibold text-center cursor-pointer"
+              className="flex-1 py-1 px-2 rounded bg-stone-900 hover:bg-stone-800 text-white font-semibold text-center cursor-pointer"
             >
-              Portal
+              পোর্টাল
             </button>
             <button
               type="button"
@@ -1543,10 +1545,10 @@ export function AdminDashboard({
                 if (isAdmin) void signOutUser();
                 else staffLogout();
               }}
-              className="inline-flex items-center gap-1 py-1.5 px-2.5 rounded bg-stone-900 border border-stone-700 hover:bg-stone-800 cursor-pointer"
+              className="inline-flex items-center gap-1 py-1 px-2.5 rounded bg-stone-100 border border-stone-300 text-stone-800 hover:bg-stone-200 font-semibold cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
-              <span>Sign Out</span>
+              <span>লগআউট</span>
             </button>
           </div>
         </div>
@@ -1573,7 +1575,7 @@ export function AdminDashboard({
                 )}
               </h2>
               <p className="text-[11px] text-stone-500 dark:text-stone-400">
-                {isAdmin ? 'Full Administrator CMS' : 'Live Cloud Newsroom CMS'}
+                {isAdmin ? 'পূর্ণ অ্যাডমিন সিএমএস' : 'লাইভ নিউজরুম সিএমএস'}
               </p>
             </div>
           </div>
@@ -1581,7 +1583,7 @@ export function AdminDashboard({
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800/70 text-stone-700 dark:text-stone-200 font-semibold">
               <Users className="w-3.5 h-3.5 text-rose-800 dark:text-rose-400" />
-              <span>Visitors:</span>
+              <span>ভিজিটর:</span>
               <span className="font-mono tabular-nums font-bold text-stone-950 dark:text-white">
                 {Number(totalVisitors || 0).toLocaleString()}
               </span>
@@ -1596,7 +1598,7 @@ export function AdminDashboard({
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-900 hover:bg-rose-800 text-white font-semibold rounded cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>New Article</span>
+                <span>নতুন সংবাদ</span>
               </button>
             )}
             <button
@@ -1604,7 +1606,7 @@ export function AdminDashboard({
               onClick={() => onNavigate('home')}
               className="inline-flex items-center gap-1 px-3 py-1.5 border border-stone-300 dark:border-stone-700 rounded font-semibold cursor-pointer"
             >
-              <span>View Live Portal</span>
+              <span>লাইভ পোর্টাল দেখুন</span>
               <ExternalLink className="w-3 h-3" />
             </button>
             <button
@@ -1633,20 +1635,20 @@ export function AdminDashboard({
               <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-stone-200 dark:border-stone-800">
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="font-serif text-base font-bold text-stone-950 dark:text-white">
-                    Total News: {Number(allArticles.length || 0).toLocaleString()}
+                    মোট সংবাদ: {Number(allArticles.length || 0).toLocaleString()}
                   </span>
                   <span className="text-stone-500">
-                    ({allArticles.filter((a) => a.status === 'published').length} Published ·{' '}
-                    {allArticles.filter((a) => a.status === 'draft').length} Drafts
+                    ({allArticles.filter((a) => a.status === 'published').length} প্রকাশিত ·{' '}
+                    {allArticles.filter((a) => a.status === 'draft').length} খসড়া
                     {filteredArticles.length !== allArticles.length
-                      ? ` · Showing ${filteredArticles.length}`
+                      ? ` · প্রদর্শিত ${filteredArticles.length}`
                       : ''}
                     )
                   </span>
                 </div>
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded bg-stone-100 dark:bg-stone-800 font-semibold text-stone-800 dark:text-stone-200">
                   <Users className="w-3.5 h-3.5 text-rose-800 dark:text-rose-400" />
-                  <span>Total Visitors:</span>
+                  <span>মোট ভিজিটর:</span>
                   <span className="font-mono tabular-nums font-bold">
                     {Number(totalVisitors || 0).toLocaleString()}
                   </span>
@@ -1657,13 +1659,13 @@ export function AdminDashboard({
                 <div className="flex flex-wrap items-center gap-2">
                   {(
                     [
-                      ['all', `All Statuses (${allArticles.length})`],
-                      ['pending_review', `Approval Queue (${pendingApprovalCount})`],
-                      ['scheduled', `Scheduled (${scheduledArticlesCount})`],
-                      ['published', 'Published'],
-                      ['draft', 'Drafts'],
-                      ['breaking', 'News Alerts'],
-                      ['featured', 'Featured'],
+                      ['all', `সব অবস্থা (${allArticles.length})`],
+                      ['pending_review', `অনুমোদনের অপেক্ষায় (${pendingApprovalCount})`],
+                      ['scheduled', `নির্ধারিত (${scheduledArticlesCount})`],
+                      ['published', 'প্রকাশিত'],
+                      ['draft', 'খসড়া'],
+                      ['breaking', 'সংবাদ অ্যালার্ট'],
+                      ['featured', 'ফিচার্ড'],
                     ] as const
                   ).map(([k, label]) => (
                     <button
@@ -1686,7 +1688,7 @@ export function AdminDashboard({
                     type="text"
                     value={artSearch}
                     onChange={(e) => setArtSearch(e.target.value)}
-                    placeholder="Filter by headline, source site, country..."
+                    placeholder="শিরোনাম, উৎস সাইট বা দেশ খুঁজুন..."
                     className="pl-8 pr-3 py-1.5 rounded border border-stone-300 dark:border-stone-700 bg-transparent w-72"
                   />
                 </div>
@@ -1716,42 +1718,44 @@ export function AdminDashboard({
                             {art.title}
                           </p>
                           {art.approvalStatus === 'pending_review' && (
-                            <span className="px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 text-[10px] font-bold uppercase">
-                              Pending Review
+                            <span className="px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 text-[10px] font-bold">
+                              পর্যালোচনার অপেক্ষায়
                             </span>
                           )}
                           {art.approvalStatus === 'rejected' && (
-                            <span className="px-2 py-0.5 rounded bg-rose-100 dark:bg-rose-950/60 text-rose-900 dark:text-rose-300 text-[10px] font-bold uppercase">
-                              Rejected
+                            <span className="px-2 py-0.5 rounded bg-rose-100 dark:bg-rose-950/60 text-rose-900 dark:text-rose-300 text-[10px] font-bold">
+                              বাতিল
                             </span>
                           )}
                           {art.status === 'scheduled' && (
                             <span className="px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950/60 text-indigo-900 dark:text-indigo-300 text-[10px] font-bold">
-                              Scheduled
+                              নির্ধারিত
                               {art.scheduledAt && !Number.isNaN(Date.parse(art.scheduledAt))
                                 ? ` (${new Date(art.scheduledAt).toLocaleString()})`
                                 : ''}
                             </span>
                           )}
                           {art.newsScope === 'regional' && (
-                            <span className="px-2 py-0.5 rounded bg-stone-200 dark:bg-stone-800 text-stone-800 dark:text-stone-200 text-[10px] font-bold uppercase">
-                              Regional ({art.editionLang || 'en'})
+                            <span className="px-2 py-0.5 rounded bg-stone-200 dark:bg-stone-800 text-stone-800 dark:text-stone-200 text-[10px] font-bold">
+                              আঞ্চলিক ({art.editionLang || 'en'})
                             </span>
                           )}
                         </div>
                         <p className="text-[11px] font-medium text-rose-900 dark:text-rose-400 flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
                           <span>
-                            Source Website: <strong>{srcMeta.websiteName}</strong>
+                            উৎস ওয়েবসাইট: <strong>{srcMeta.websiteName}</strong>
                           </span>
                           <span aria-hidden="true">·</span>
                           <span>
-                            Portal Country: <strong>{srcMeta.countryLabel}</strong>
+                            পোর্টালের দেশ: <strong>{srcMeta.countryLabel}</strong>
                           </span>
                         </p>
                         <p className="text-stone-500 mt-0.5">
-                          {art.categoryName} · {art.authorName} · {Number(art.viewCount || 0).toLocaleString()} views ·{' '}
-                          <span className="uppercase font-mono">{art.status}</span>
-                          {art.isBreaking ? ' · News Alert' : ''}
+                          {art.categoryName} · {art.authorName} · {Number(art.viewCount || 0).toLocaleString()} ভিউ ·{' '}
+                          <span className="font-mono">
+                            {art.status === 'published' ? 'প্রকাশিত' : art.status === 'draft' ? 'খসড়া' : 'নির্ধারিত'}
+                          </span>
+                          {art.isBreaking ? ' · সংবাদ অ্যালার্ট' : ''}
                         </p>
                       </div>
                     </div>
@@ -1764,7 +1768,7 @@ export function AdminDashboard({
                           onClick={() => void handleApproveAction(art, 'approve')}
                           className="px-2.5 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-semibold cursor-pointer disabled:opacity-60"
                         >
-                          {approvingId === art.id ? 'Approving...' : 'Approve & Publish'}
+                          {approvingId === art.id ? 'অনুমোদন হচ্ছে...' : 'অনুমোদন ও প্রকাশ'}
                         </button>
                       )}
                       {art.approvalStatus === 'pending_review' && (
@@ -1774,7 +1778,7 @@ export function AdminDashboard({
                           onClick={() => void handleApproveAction(art, 'reject')}
                           className="px-2.5 py-1 rounded border border-rose-700 text-rose-700 dark:text-rose-400 font-semibold cursor-pointer disabled:opacity-60"
                         >
-                          Reject
+                          বাতিল
                         </button>
                       )}
                       <button
@@ -1784,7 +1788,7 @@ export function AdminDashboard({
                         }
                         className="px-2.5 py-1 rounded border border-stone-300 dark:border-stone-700 cursor-pointer"
                       >
-                        {art.isBreaking ? 'Unset Alert' : 'Toggle News Alert'}
+                        {art.isBreaking ? 'অ্যালার্ট সরান' : 'অ্যালার্ট চালু'}
                       </button>
                       <button
                         type="button"
@@ -1797,21 +1801,21 @@ export function AdminDashboard({
                         }
                         className="px-2.5 py-1 rounded border border-stone-300 dark:border-stone-700 cursor-pointer"
                       >
-                        {art.status === 'published' ? 'Set Draft' : 'Publish'}
+                        {art.status === 'published' ? 'খসড়া করুন' : 'প্রকাশ করুন'}
                       </button>
                       <button
                         type="button"
                         onClick={() => onOpenNewsCardGenerator(art)}
                         className="px-2.5 py-1 rounded bg-stone-100 dark:bg-stone-800 font-semibold cursor-pointer"
                       >
-                        Card
+                        কার্ড
                       </button>
                       <button
                         type="button"
                         onClick={() => loadArticleIntoEditor(art)}
                         className="px-2.5 py-1 rounded bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 font-semibold cursor-pointer"
                       >
-                        Edit
+                        সম্পাদনা
                       </button>
                       {confirmDeleteId === art.id ? (
                         <button
@@ -1822,14 +1826,14 @@ export function AdminDashboard({
                           }}
                           className="px-2.5 py-1 rounded bg-rose-700 text-white font-semibold cursor-pointer"
                         >
-                          Confirm Delete
+                          নিশ্চিত মুছুন
                         </button>
                       ) : (
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId(art.id)}
                           className="p-1.5 text-rose-700 cursor-pointer"
-                          title="Delete Article"
+                          title="সংবাদ মুছুন"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -1849,10 +1853,10 @@ export function AdminDashboard({
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h3 className="font-serif text-lg font-bold text-stone-950 dark:text-white">
-                      Global Portal News Scanner (Last 30 Min) &amp; Background Auto-Publisher
+                      গ্লোবাল পোর্টাল নিউজ স্ক্যানার (গত ৩০ মিনিট) ও অটো-পাবলিশার
                     </h3>
                     <p className="text-stone-500">
-                      Search any website link or browse Top 100 High-CPM &amp; 6-Language Countries (20 portals each · 2,000 total) to scan posts from the last 30 minutes, then auto-rewrite to English, attach images &amp; publish on the server even if you close the dashboard.
+                      যেকোনো ওয়েবসাইট লিংক খুঁজুন বা নিচের নিউজ পোর্টাল থেকে গত ৩০ মিনিটের সংবাদ স্ক্যান করে সেই দেশের ভাষাতেই পুনর্লিখন, ছবি যুক্ত ও প্রকাশ করুন।
                     </p>
                   </div>
                 </div>
@@ -1871,7 +1875,7 @@ export function AdminDashboard({
                       type="text"
                       value={portalUrlInput}
                       onChange={(e) => setPortalUrlInput(e.target.value)}
-                      placeholder="Enter website link (e.g. bbc.com/news, nytimes.com, rss link)..."
+                      placeholder="ওয়েবসাইট লিংক লিখুন (যেমন: bbc.com/news, nytimes.com)..."
                       className="w-full pl-9 pr-3 py-2 text-xs rounded border border-stone-300 dark:border-stone-700 bg-transparent"
                     />
                   </div>
@@ -1882,7 +1886,7 @@ export function AdminDashboard({
                     className="inline-flex items-center gap-1.5 px-4 py-2 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 font-semibold rounded cursor-pointer disabled:opacity-60"
                   >
                     <Search className={`w-3.5 h-3.5 ${scanningPortal ? 'animate-pulse' : ''}`} />
-                    <span>{scanningPortal ? 'Scanning Link...' : 'Search (30m)'}</span>
+                    <span>{scanningPortal ? 'স্ক্যান হচ্ছে...' : 'খুঁজুন (৩০ মি.)'}</span>
                   </button>
 
                   <button
@@ -1892,7 +1896,7 @@ export function AdminDashboard({
                     className="inline-flex items-center gap-1.5 px-4 py-2 bg-rose-900 hover:bg-rose-800 text-white font-semibold rounded cursor-pointer disabled:opacity-60"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${scanningAllPortals ? 'animate-spin' : ''}`} />
-                    <span>{scanningAllPortals ? 'Scanning All Portals...' : 'All News Portals (30m)'}</span>
+                    <span>{scanningAllPortals ? 'সব পোর্টাল স্ক্যান হচ্ছে...' : 'সব নিউজ পোর্টাল (৩০ মি.)'}</span>
                   </button>
 
                   <button
@@ -1904,11 +1908,11 @@ export function AdminDashboard({
                         ? 'bg-emerald-700 text-white border-emerald-700'
                         : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-200 border-stone-300 dark:border-stone-700'
                     }`}
-                    title="When ON, the server automatically rotates across all 100 High-CPM & 6-language countries every 30 minutes and auto-publishes new posts"
+                    title="চালু থাকলে প্রতি ৩০ মিনিটে স্বয়ংক্রিয়ভাবে নতুন সংবাদ খুঁজে প্রকাশ হবে"
                   >
                     <Clock className="w-3.5 h-3.5" />
                     <span>
-                      Auto Search (30m): {autoStatus.autoSearchEnabled ? 'ON' : 'OFF'}
+                      অটো সার্চ (৩০ মি.): {autoStatus.autoSearchEnabled ? 'চালু' : 'বন্ধ'}
                     </span>
                   </button>
                   <button
@@ -1925,11 +1929,11 @@ export function AdminDashboard({
                         ? 'bg-amber-700 text-white border-amber-700'
                         : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-200 border-stone-300 dark:border-stone-700'
                     }`}
-                    title="Toggle between placing AI wire drafts in the Approval Queue or Direct Auto-Publishing"
+                    title="সরাসরি অটো-পাবলিশ অথবা অনুমোদন কিউ নির্বাচন করুন"
                   >
                     <ShieldCheck className="w-3.5 h-3.5" />
                     <span>
-                      AI Mode: {settings.aiAutoPublishEnabled ? 'Direct Auto-Publish' : 'Approval Queue ON'}
+                      এআই মোড: {settings.aiAutoPublishEnabled ? 'সরাসরি অটো-পাবলিশ' : 'অনুমোদন কিউ চালু'}
                     </span>
                   </button>
                 </form>
@@ -1940,12 +1944,12 @@ export function AdminDashboard({
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
                         <p className="font-bold text-stone-950 dark:text-white">
-                          {scanSummaryLabel || `${wireItems.length} recent posts found`}
+                          {scanSummaryLabel || `${wireItems.length}টি সাম্প্রতিক সংবাদ পাওয়া গেছে`}
                         </p>
                         {autoStatus.autoSearchEnabled && autoStatus.nextAutoScanAt && (
                           <p className="text-[11px] text-emerald-700 dark:text-emerald-400 tabular-nums">
-                            30-min Auto Search active · Next scan in{' '}
-                            {formatCountdown(autoStatus.nextAutoScanAt, adminClockMs) || 'soon'} (at{' '}
+                            ৩০ মিনিটের অটো সার্চ চালু · পরবর্তী স্ক্যান{' '}
+                            {formatCountdown(autoStatus.nextAutoScanAt, adminClockMs) || 'শীঘ্রই'} (সময়:{' '}
                             {new Date(autoStatus.nextAutoScanAt).toLocaleTimeString()})
                           </p>
                         )}
@@ -1961,8 +1965,8 @@ export function AdminDashboard({
                           <Zap className="w-3.5 h-3.5" />
                           <span>
                             {queuingBatch
-                              ? 'Queueing...'
-                              : `One-Click Rewrite, Generate Images & Publish All (${
+                              ? 'সারিতে যুক্ত হচ্ছে...'
+                              : `এক ক্লিকে সব পুনর্লিখন ও প্রকাশ (${
                                   wireItems.filter((w) => !w.alreadyPublished).length || wireItems.length
                                 })`}
                           </span>
@@ -1997,8 +2001,8 @@ export function AdminDashboard({
                                 <p className="text-[11px] text-stone-500 mt-0.5 truncate">
                                   {w.countryCode ? `[${w.countryCode}] ` : ''}
                                   {w.sourceName} · {w.category}
-                                  {typeof liveMinsAgo === 'number' ? ` · ${liveMinsAgo}m ago` : ''}
-                                  {w.alreadyPublished ? ' · Already Published' : ''}
+                                  {typeof liveMinsAgo === 'number' ? ` · ${liveMinsAgo} মিনিট আগে` : ''}
+                                  {w.alreadyPublished ? ' · আগে প্রকাশিত' : ''}
                                 </p>
                               </div>
                             </div>
@@ -2008,7 +2012,7 @@ export function AdminDashboard({
                               disabled={rewritingId === w.id}
                               className="px-3 py-1.5 bg-rose-900 text-white font-semibold rounded shrink-0 cursor-pointer"
                             >
-                              {rewritingId === w.id ? 'Rewriting...' : 'Rewrite to Draft'}
+                              {rewritingId === w.id ? 'তৈরি হচ্ছে...' : 'খসড়ায় আনুন'}
                             </button>
                           </div>
                           );
@@ -2026,14 +2030,14 @@ export function AdminDashboard({
                         <Zap className={`w-4 h-4 ${autoStatus.processing ? 'animate-pulse' : ''}`} />
                         <span>
                           {autoStatus.processing
-                            ? `Server Auto-Publishing: ${autoStatus.batchCompleted}/${autoStatus.batchTotal} done (${autoStatus.queueRemaining} remaining)`
+                            ? `সার্ভার অটো-পাবলিশ হচ্ছে: ${autoStatus.batchCompleted}/${autoStatus.batchTotal} সম্পন্ন (${autoStatus.queueRemaining}টি বাকি)`
                             : autoStatus.isAutoScanning
-                            ? 'Server Auto-Search scanning global news portals...'
-                            : `Background Auto-Publisher Idle · ${autoStatus.totalAutoPublished} stories published automatically`}
+                            ? 'সার্ভার অটো-সার্চ নিউজ পোর্টাল স্ক্যান করছে...'
+                            : `অটো-পাবলিশার প্রস্তুত · মোট ${autoStatus.totalAutoPublished}টি সংবাদ স্বয়ংক্রিয়ভাবে প্রকাশিত`}
                         </span>
                       </div>
                       <span className="text-[11px] text-emerald-800 dark:text-emerald-400 font-medium">
-                        Runs persistently on server — safe to close dashboard
+                        সার্ভারে চলমান — ড্যাশবোর্ড বন্ধ করলেও কাজ চলবে
                       </span>
                     </div>
                     {autoStatus.processing && autoStatus.batchTotal > 0 && (
@@ -2051,7 +2055,7 @@ export function AdminDashboard({
                         </div>
                         {autoStatus.currentTitle && (
                           <p className="text-[11px] text-emerald-900 dark:text-emerald-300 truncate">
-                            Currently rewriting &amp; generating image: {autoStatus.currentTitle}
+                            এখন পুনর্লিখন ও ছবি তৈরি হচ্ছে: {autoStatus.currentTitle}
                           </p>
                         )}
                       </>
@@ -2072,202 +2076,94 @@ export function AdminDashboard({
                   </div>
                 )}
 
-                {/* Top 100 High-CPM & 15-Language Countries · Top 20 News Portals Per Country (2,000 Portals) */}
+                {/* Flat News Portals List (No Country Selector) */}
                 {(() => {
-                  const totalPortalsCount = HIGH_CPM_COUNTRY_GROUPS.reduce(
-                    (acc, g) => acc + g.portals.length,
-                    0
-                  );
-                  const langLookup = new Map(TOP_LANGUAGES.map((l) => [l.code, l]));
-                  const activeGroup =
-                    HIGH_CPM_COUNTRY_GROUPS.find((g) => g.countryCode === selectedCountryCode) ||
-                    HIGH_CPM_COUNTRY_GROUPS[0];
-                  const normalizedCountryQ = countrySearch.trim().toLowerCase();
-                  const filteredCountries = HIGH_CPM_COUNTRY_GROUPS.filter((g) => {
-                    if (countryFilter === 'top20' && g.rank > 20) return false;
-                    if (countryFilter === 'languages15' && !g.languageCode) return false;
-                    if (!normalizedCountryQ) return true;
-                    const langMeta = g.languageCode ? langLookup.get(g.languageCode as any) : undefined;
-                    return (
-                      g.countryName.toLowerCase().includes(normalizedCountryQ) ||
-                      g.countryCode.toLowerCase().includes(normalizedCountryQ) ||
-                      `#${g.rank}`.includes(normalizedCountryQ) ||
-                      (langMeta?.englishName.toLowerCase().includes(normalizedCountryQ) ?? false) ||
-                      (langMeta?.nativeName.toLowerCase().includes(normalizedCountryQ) ?? false)
-                    );
-                  });
+                  const allPortals = HIGH_CPM_COUNTRY_GROUPS.flatMap((g) => g.portals);
                   const normalizedPortalQ = portalSearch.trim().toLowerCase();
-                  const filteredPortals = activeGroup.portals.filter((p) => {
-                    if (!normalizedPortalQ) return true;
-                    return (
-                      p.portalName.toLowerCase().includes(normalizedPortalQ) ||
-                      p.domain.toLowerCase().includes(normalizedPortalQ) ||
-                      p.defaultCategory.toLowerCase().includes(normalizedPortalQ)
-                    );
-                  });
+                  const filteredPortals = normalizedPortalQ
+                    ? allPortals.filter(
+                        (p) =>
+                          p.portalName.toLowerCase().includes(normalizedPortalQ) ||
+                          p.domain.toLowerCase().includes(normalizedPortalQ) ||
+                          p.defaultCategory.toLowerCase().includes(normalizedPortalQ)
+                      )
+                    : allPortals;
+                  const visiblePortals =
+                    normalizedPortalQ || showAllPortals
+                      ? filteredPortals
+                      : filteredPortals.slice(0, 120);
 
                   return (
                     <div className="pt-3 border-t border-stone-200 dark:border-stone-800 space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="text-[11px] font-bold uppercase tracking-wider text-stone-600 dark:text-stone-300">
-                          Top {HIGH_CPM_COUNTRY_GROUPS.length} High-CPM &amp; 6-Language Countries · Select Country for Top 20 News Portals ({Number(totalPortalsCount || 0).toLocaleString()} Portals)
+                          নিউজ পোর্টাল তালিকা ({Number(allPortals.length || 0).toLocaleString()}টি) — গত ৩০ মিনিটের সংবাদ স্ক্যান করতে ক্লিক করুন
                         </p>
                         <button
                           type="button"
-                          onClick={() => void handleScanAllPortals(activeGroup.countryCode)}
+                          onClick={() => void handleScanAllPortals()}
                           disabled={scanningPortal || scanningAllPortals}
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 font-semibold text-[11px] cursor-pointer disabled:opacity-60"
                         >
                           <Search className="w-3 h-3" />
-                          <span>Scan {activeGroup.countryName} ({activeGroup.portals.length} Portals)</span>
+                          <span>সব পোর্টাল স্ক্যান করুন</span>
                         </button>
                       </div>
 
-                      {/* Filter Chips + Country Search */}
-                      <div className="flex flex-wrap items-center gap-2">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setCountryFilter('all')}
-                            className={`px-2.5 py-1 rounded text-[11px] font-semibold border cursor-pointer transition-colors ${
-                              countryFilter === 'all'
-                                ? 'bg-stone-900 text-white border-stone-900 dark:bg-stone-100 dark:text-stone-900'
-                                : 'bg-stone-50 dark:bg-stone-950/50 border-stone-200 dark:border-stone-800 text-stone-700 dark:text-stone-300'
-                            }`}
-                          >
-                            All Countries ({HIGH_CPM_COUNTRY_GROUPS.length})
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setCountryFilter('languages15')}
-                            className={`px-2.5 py-1 rounded text-[11px] font-semibold border cursor-pointer transition-colors ${
-                              countryFilter === 'languages15'
-                                ? 'bg-rose-900 text-white border-rose-900'
-                                : 'bg-stone-50 dark:bg-stone-950/50 border-stone-200 dark:border-stone-800 text-stone-700 dark:text-stone-300'
-                            }`}
-                          >
-                            16 Language Countries ({HIGH_CPM_COUNTRY_GROUPS.filter((g) => Boolean(g.languageCode)).length})
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setCountryFilter('top20')}
-                            className={`px-2.5 py-1 rounded text-[11px] font-semibold border cursor-pointer transition-colors ${
-                              countryFilter === 'top20'
-                                ? 'bg-emerald-800 text-white border-emerald-800'
-                                : 'bg-stone-50 dark:bg-stone-950/50 border-stone-200 dark:border-stone-800 text-stone-700 dark:text-stone-300'
-                            }`}
-                          >
-                            Top 20 High-CPM
-                          </button>
-                        </div>
-                        <div className="relative flex-1 min-w-[200px]">
-                          <Search className="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-                          <input
-                            type="text"
-                            value={countrySearch}
-                            onChange={(e) => setCountrySearch(e.target.value)}
-                            placeholder="Filter country or language (e.g. Bangladesh, India, China, US)..."
-                            className="w-full pl-8 pr-3 py-1 text-[11px] rounded border border-stone-200 dark:border-stone-700 bg-transparent"
-                          />
-                        </div>
+                      <div className="relative">
+                        <Search className="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="text"
+                          value={portalSearch}
+                          onChange={(e) => setPortalSearch(e.target.value)}
+                          placeholder="নাম, ডোমেইন বা বিভাগ দিয়ে নিউজ পোর্টাল খুঁজুন..."
+                          className="w-full pl-8 pr-3 py-1.5 text-[11px] rounded border border-stone-200 dark:border-stone-700 bg-transparent"
+                        />
                       </div>
 
-                      {/* 100 Country Selector Grid */}
-                      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-1.5 max-h-[260px] overflow-y-auto pr-1">
-                        {filteredCountries.map((group) => {
-                          const isSelected = group.countryCode === activeGroup.countryCode;
-                          const langMeta = group.languageCode
-                            ? langLookup.get(group.languageCode as any)
-                            : undefined;
-                          return (
-                            <button
-                              key={group.countryCode}
-                              type="button"
-                              onClick={() => {
-                                setSelectedCountryCode(group.countryCode);
-                                setPortalSearch('');
-                              }}
-                              className={`px-2.5 py-2 rounded border text-left transition-colors cursor-pointer ${
-                                isSelected
-                                  ? 'bg-rose-900 text-white border-rose-900'
-                                  : 'bg-stone-50 dark:bg-stone-950/50 border-stone-200 dark:border-stone-800 hover:border-stone-400 dark:hover:border-stone-600'
-                              }`}
-                            >
-                              <div className="flex items-center justify-between gap-1 text-[10px] font-bold">
-                                <span className="truncate">
-                                  #{group.rank} {group.countryCode}
-                                  {langMeta ? ` · ${langMeta.shortCode}` : ''}
-                                </span>
-                                <span
-                                  className={
-                                    isSelected
-                                      ? 'text-amber-200 font-mono shrink-0'
-                                      : 'text-emerald-700 dark:text-emerald-400 font-mono shrink-0'
-                                  }
-                                >
-                                  {group.cpmTier}
-                                </span>
-                              </div>
-                              <p className="font-bold truncate text-[11px] mt-0.5">{group.countryName}</p>
-                            </button>
-                          );
-                        })}
-                        {filteredCountries.length === 0 && (
+                      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2 max-h-[420px] overflow-y-auto pr-1">
+                        {visiblePortals.map((portal, idx) => (
+                          <button
+                            key={portal.id}
+                            type="button"
+                            onClick={() => void handleScanSinglePortal(portal.feedUrl, portal)}
+                            disabled={scanningPortal || scanningAllPortals}
+                            className={`p-2 rounded border text-left transition-colors cursor-pointer ${
+                              portalUrlInput === portal.domain
+                                ? 'border-rose-700 bg-rose-50 dark:bg-rose-950/30'
+                                : 'border-stone-200 dark:border-stone-800 hover:border-stone-400 dark:hover:border-stone-600 bg-white dark:bg-stone-950/40'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-1 text-[10px] font-bold uppercase tracking-wider">
+                              <span className="text-rose-800 dark:text-rose-400">
+                                #{idx + 1}
+                              </span>
+                              <span className="text-stone-400 uppercase">{portal.defaultCategory}</span>
+                            </div>
+                            <p className="font-bold text-stone-950 dark:text-white truncate mt-0.5">
+                              {portal.portalName}
+                            </p>
+                            <p className="text-[10px] text-stone-500 truncate">{portal.domain.replace(/^https?:\/\//, '')}</p>
+                          </button>
+                        ))}
+                        {filteredPortals.length === 0 && (
                           <div className="col-span-full py-4 text-center text-[11px] text-stone-500">
-                            No matching country found.
+                            "{portalSearch}" দিয়ে কোনো পোর্টাল পাওয়া যায়নি।
                           </div>
                         )}
                       </div>
 
-                      {/* Top 50 Portals for the Selected Country */}
-                      <div className="space-y-2">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <p className="text-[11px] font-semibold text-stone-600 dark:text-stone-400">
-                            {activeGroup.countryName} ({activeGroup.countryCode}) — Top {activeGroup.portals.length} News Portals (Click any portal to scan last 30 min):
-                          </p>
-                          <div className="relative w-full sm:w-56">
-                            <Search className="w-3 h-3 text-stone-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-                            <input
-                              type="text"
-                              value={portalSearch}
-                              onChange={(e) => setPortalSearch(e.target.value)}
-                              placeholder={`Filter ${activeGroup.countryCode} portals...`}
-                              className="w-full pl-7 pr-2.5 py-1 text-[11px] rounded border border-stone-200 dark:border-stone-700 bg-transparent"
-                            />
-                          </div>
+                      {!normalizedPortalQ && filteredPortals.length > visiblePortals.length && (
+                        <div className="flex justify-center pt-1">
+                          <button
+                            type="button"
+                            onClick={() => setShowAllPortals(true)}
+                            className="px-3 py-1 rounded border border-stone-300 dark:border-stone-700 text-[11px] font-semibold text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
+                          >
+                            সব {Number(filteredPortals.length).toLocaleString()}টি পোর্টাল দেখুন
+                          </button>
                         </div>
-                        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2 max-h-[380px] overflow-y-auto pr-1">
-                          {filteredPortals.map((portal) => (
-                            <button
-                              key={portal.id}
-                              type="button"
-                              onClick={() => void handleScanSinglePortal(portal.feedUrl, portal)}
-                              disabled={scanningPortal || scanningAllPortals}
-                              className={`p-2 rounded border text-left transition-colors cursor-pointer ${
-                                portalUrlInput === portal.domain
-                                  ? 'border-rose-700 bg-rose-50 dark:bg-rose-950/30'
-                                  : 'border-stone-200 dark:border-stone-800 hover:border-stone-400 dark:hover:border-stone-600 bg-white dark:bg-stone-950/40'
-                              }`}
-                            >
-                              <div className="flex items-center justify-between gap-1 text-[10px] font-bold uppercase tracking-wider">
-                                <span className="text-rose-800 dark:text-rose-400">
-                                  #{portal.rank}
-                                </span>
-                                <span className="text-stone-400 uppercase">{portal.defaultCategory}</span>
-                              </div>
-                              <p className="font-bold text-stone-950 dark:text-white truncate mt-0.5">
-                                {portal.portalName}
-                              </p>
-                              <p className="text-[10px] text-stone-500 truncate">{portal.domain.replace(/^https?:\/\//, '')}</p>
-                            </button>
-                          ))}
-                          {filteredPortals.length === 0 && (
-                            <div className="col-span-full py-4 text-center text-[11px] text-stone-500">
-                              No portals match "{portalSearch}".
-                            </div>
-                          )}
-                        </div>
-                      </div>
+                      )}
                     </div>
                   );
                 })()}
@@ -2280,7 +2176,7 @@ export function AdminDashboard({
               >
                 <div className="flex items-center justify-between border-b border-stone-200 dark:border-stone-800 pb-3">
                   <h3 className="font-serif text-lg font-bold">
-                    {editingId ? 'Edit Article' : 'Compose New Article'}
+                    {editingId ? 'সংবাদ সম্পাদনা করুন' : 'নতুন সংবাদ লিখুন'}
                   </h3>
                   <button
                     type="submit"
@@ -2290,12 +2186,12 @@ export function AdminDashboard({
                     <Save className="w-3.5 h-3.5" />
                     <span>
                       {savingArticle
-                        ? 'Saving...'
+                        ? 'সংরক্ষণ হচ্ছে...'
                         : status === 'draft'
-                        ? 'Save Draft'
+                        ? 'খসড়া সংরক্ষণ করুন'
                         : status === 'scheduled'
-                        ? 'Schedule Article'
-                        : 'Publish Article'}
+                        ? 'নির্ধারণ করুন'
+                        : 'সংবাদ প্রকাশ করুন'}
                     </span>
                   </button>
                 </div>
@@ -2305,7 +2201,7 @@ export function AdminDashboard({
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Article Headline..."
+                  placeholder="সংবাদের শিরোনাম..."
                   className="w-full px-3.5 py-2.5 text-base font-serif font-bold rounded border border-stone-300 dark:border-stone-700 bg-transparent"
                 />
 
@@ -2313,7 +2209,7 @@ export function AdminDashboard({
                   rows={2}
                   value={excerpt}
                   onChange={(e) => setExcerpt(e.target.value)}
-                  placeholder="Deck / Executive Summary..."
+                  placeholder="সংক্ষিপ্ত সারসংক্ষেপ..."
                   className="w-full px-3.5 py-2 rounded border border-stone-300 dark:border-stone-700 bg-transparent"
                 />
 
@@ -2322,7 +2218,7 @@ export function AdminDashboard({
                   required
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
-                  placeholder="Full article body prose (separate paragraphs with blank lines)..."
+                  placeholder="সংবাদের পূর্ণ বিবরণ (অনুচ্ছেদ আলাদা করতে ফাঁকা লাইন দিন)..."
                   className="w-full px-3.5 py-2.5 text-sm rounded border border-stone-300 dark:border-stone-700 bg-transparent leading-relaxed"
                 />
 
@@ -2342,14 +2238,14 @@ export function AdminDashboard({
                     type="text"
                     value={authorName}
                     onChange={(e) => setAuthorName(e.target.value)}
-                    placeholder="Author / Reporter Name"
+                    placeholder="লেখক / প্রতিবেদকের নাম"
                     className="px-3 py-2 rounded border border-stone-300 dark:border-stone-700 bg-transparent"
                   />
                   <input
                     type="text"
                     value={authorDesignation}
                     onChange={(e) => setAuthorDesignation(e.target.value)}
-                    placeholder="Designation"
+                    placeholder="পদবি"
                     className="px-3 py-2 rounded border border-stone-300 dark:border-stone-700 bg-transparent"
                   />
                 </div>
@@ -2360,12 +2256,12 @@ export function AdminDashboard({
                       type="text"
                       value={featuredImage}
                       onChange={(e) => setFeaturedImage(e.target.value)}
-                      placeholder="Cover Image URL..."
+                      placeholder="কভার ছবির লিংক..."
                       className="flex-1 px-3 py-2 rounded border border-stone-300 dark:border-stone-700 bg-transparent"
                     />
                     <label className="inline-flex items-center gap-1 px-3 py-2 rounded border border-stone-300 dark:border-stone-700 cursor-pointer font-semibold">
                       <Upload className="w-3.5 h-3.5" />
-                      <span>Upload</span>
+                      <span>আপলোড</span>
                       <input
                         type="file"
                         accept="image/*"
@@ -2379,7 +2275,7 @@ export function AdminDashboard({
                       disabled={generatingCover}
                       className="px-3 py-2 rounded bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 font-semibold cursor-pointer shrink-0"
                     >
-                      {generatingCover ? 'Generating...' : 'Generate Cover'}
+                      {generatingCover ? 'তৈরি হচ্ছে...' : 'কভার তৈরি করুন'}
                     </button>
                   </div>
 
@@ -2388,11 +2284,11 @@ export function AdminDashboard({
                       type="text"
                       value={videoUrl}
                       onChange={(e) => setVideoUrl(e.target.value)}
-                      placeholder="Optional Video URL (YouTube / MP4)..."
+                      placeholder="ঐচ্ছিক ভিডিও লিংক (YouTube / MP4)..."
                       className="flex-1 px-3 py-2 rounded border border-stone-300 dark:border-stone-700 bg-transparent"
                     />
                     <label className="px-3 py-2 rounded border border-stone-300 dark:border-stone-700 cursor-pointer font-semibold">
-                      Upload Video
+                      ভিডিও আপলোড
                       <input
                         type="file"
                         accept="video/*"
@@ -2408,21 +2304,21 @@ export function AdminDashboard({
                     type="text"
                     value={imageCaption}
                     onChange={(e) => setImageCaption(e.target.value)}
-                    placeholder="Image Caption"
+                    placeholder="ছবির ক্যাপশন"
                     className="px-3 py-2 rounded border border-stone-300 dark:border-stone-700 bg-transparent"
                   />
                   <input
                     type="text"
                     value={imageAlt}
                     onChange={(e) => setImageAlt(e.target.value)}
-                    placeholder="SEO Image Alt Text (Auto-filled if blank)"
+                    placeholder="এসইও ইমেজ Alt লেখা"
                     className="px-3 py-2 rounded border border-stone-300 dark:border-stone-700 bg-transparent"
                   />
                   <input
                     type="text"
                     value={imagePhotographer}
                     onChange={(e) => setImagePhotographer(e.target.value)}
-                    placeholder="Photographer Credit"
+                    placeholder="আলোকচিত্রীর নাম"
                     className="px-3 py-2 rounded border border-stone-300 dark:border-stone-700 bg-transparent"
                   />
                   <select
@@ -2430,7 +2326,7 @@ export function AdminDashboard({
                     onChange={(e) => setAffiliateId(e.target.value)}
                     className="px-3 py-2 rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900"
                   >
-                    <option value="">Auto-Match Affiliate Offer</option>
+                    <option value="">স্বয়ংক্রিয় অ্যাফিলিয়েট অফার</option>
                     {affiliateLinks.map((af) => (
                       <option key={af.id} value={af.id}>
                         {af.title}
@@ -2444,28 +2340,28 @@ export function AdminDashboard({
                     type="text"
                     value={tagsText}
                     onChange={(e) => setTagsText(e.target.value)}
-                    placeholder="Tags (comma-separated)"
+                    placeholder="ট্যাগ (কমা দিয়ে আলাদা করুন)"
                     className="px-3 py-2 rounded border border-stone-300 dark:border-stone-700 bg-transparent"
                   />
                   <input
                     type="text"
                     value={seoTitle}
                     onChange={(e) => setSeoTitle(e.target.value)}
-                    placeholder="SEO Title (Auto-optimized on save if empty)"
+                    placeholder="এসইও শিরোনাম (ফাঁকা রাখলে স্বয়ংক্রিয়)"
                     className="px-3 py-2 rounded border border-stone-300 dark:border-stone-700 bg-transparent"
                   />
                   <input
                     type="text"
                     value={focusKeyword}
                     onChange={(e) => setFocusKeyword(e.target.value)}
-                    placeholder="Focus Keyword (Auto-derived on save)"
+                    placeholder="ফোকাস কিওয়ার্ড"
                     className="px-3 py-2 rounded border border-stone-300 dark:border-stone-700 bg-transparent"
                   />
                   <input
                     type="text"
                     value={geoPlacename}
                     onChange={(e) => setGeoPlacename(e.target.value)}
-                    placeholder="Local SEO Location (e.g. Dhaka, Bangladesh)"
+                    placeholder="লোকাল এসইও স্থান (যেমন: ঢাকা, বাংলাদেশ)"
                     className="px-3 py-2 rounded border border-stone-300 dark:border-stone-700 bg-transparent"
                   />
                 </div>
@@ -2474,15 +2370,15 @@ export function AdminDashboard({
                   rows={2}
                   value={seoDescription}
                   onChange={(e) => setSeoDescription(e.target.value)}
-                  placeholder="SEO Meta Description (120–160 chars, auto-generated from story on save if blank)..."
+                  placeholder="এসইও মেটা বিবরণ (১২০–১৬০ অক্ষর, ফাঁকা রাখলে স্বয়ংক্রিয় তৈরি হবে)..."
                   className="w-full px-3 py-2 rounded border border-stone-300 dark:border-stone-700 bg-transparent"
                 />
 
                 <div className="p-3.5 rounded border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950/60 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="font-bold text-xs uppercase tracking-wider text-stone-700 dark:text-stone-200">
-                        Automatic On-Page, Image & Local SEO Score: {liveSeoAudit.score}% ({liveSeoAudit.grade})
+                      <span className="font-bold text-xs tracking-wider text-stone-700 dark:text-stone-200">
+                        স্বয়ংক্রিয় অন-পেজ, ইমেজ ও লোকাল এসইও স্কোর: {liveSeoAudit.score}% ({liveSeoAudit.grade})
                       </span>
                     </div>
                     <button
@@ -2492,7 +2388,7 @@ export function AdminDashboard({
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 font-semibold cursor-pointer disabled:opacity-60"
                     >
                       <Sparkles className={`w-3 h-3 ${optimizingSeo ? 'animate-spin' : ''}`} />
-                      <span>{optimizingSeo ? 'Optimizing SEO...' : 'Auto-Fill Optimal SEO (AI)'}</span>
+                      <span>{optimizingSeo ? 'এসইও তৈরি হচ্ছে...' : 'স্বয়ংক্রিয় এসইও পূরণ করুন (এআই)'}</span>
                     </button>
                   </div>
                   <div className="w-full h-1.5 rounded bg-stone-200 dark:bg-stone-800 overflow-hidden">
@@ -2543,7 +2439,7 @@ export function AdminDashboard({
                       <div className="pt-2 border-t border-stone-200 dark:border-stone-800 space-y-1.5 text-[11px]">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="font-bold text-stone-700 dark:text-stone-200">
-                            Canonical &amp; Hreflang Inspector ({newsScope === 'regional' ? `Regional: ${editionLang.toUpperCase()}` : 'International: All 16 Languages'})
+                            ক্যানোনিকাল ও Hreflang ({newsScope === 'regional' ? `আঞ্চলিক: ${editionLang.toUpperCase()}` : 'আন্তর্জাতিক: সব ৩২টি ভাষা'})
                           </span>
                           <span className="text-stone-500 font-mono truncate max-w-full">
                             Canonical: {canonicalPreview}
@@ -2571,8 +2467,8 @@ export function AdminDashboard({
                     onChange={(e) => setNewsScope(e.target.value as 'international' | 'regional')}
                     className="px-3 py-2 rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 font-semibold"
                   >
-                    <option value="international">Scope: International (All 16 Languages)</option>
-                    <option value="regional">Scope: Regional (Single Language Edition)</option>
+                    <option value="international">পরিসর: আন্তর্জাতিক (সব ৩২ ভাষা)</option>
+                    <option value="regional">পরিসর: আঞ্চলিক (নির্দিষ্ট ভাষা)</option>
                   </select>
                   {newsScope === 'regional' && (
                     <>
@@ -2583,7 +2479,7 @@ export function AdminDashboard({
                       >
                         {TOP_LANGUAGES.map((l) => (
                           <option key={l.code} value={l.code}>
-                            Edition: {l.englishName} ({l.code})
+                            সংস্করণ: {l.nativeName} ({l.code})
                           </option>
                         ))}
                       </select>
@@ -2591,7 +2487,7 @@ export function AdminDashboard({
                         type="text"
                         value={targetCountry}
                         onChange={(e) => setTargetCountry(e.target.value)}
-                        placeholder="Target Country (e.g. Italy, Brazil)"
+                        placeholder="লক্ষ্য দেশ (যেমন: বাংলাদেশ, ভারত)"
                         className="px-3 py-2 rounded border border-stone-300 dark:border-stone-700 bg-transparent"
                       />
                     </>
@@ -2600,7 +2496,7 @@ export function AdminDashboard({
                     type="url"
                     value={canonicalOverride}
                     onChange={(e) => setCanonicalOverride(e.target.value)}
-                    placeholder="Optional Custom Canonical URL (https://...)"
+                    placeholder="ঐচ্ছিক কাস্টম ক্যানোনিকাল লিংক (https://...)"
                     className={`px-3 py-2 rounded border border-stone-300 dark:border-stone-700 bg-transparent ${
                       newsScope === 'international' ? 'lg:col-span-3' : ''
                     }`}
@@ -2613,9 +2509,9 @@ export function AdminDashboard({
                     onChange={(e) => setStatus(e.target.value as 'published' | 'draft' | 'scheduled')}
                     className="px-3 py-1.5 rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 font-semibold"
                   >
-                    <option value="published">Status: Published</option>
-                    <option value="draft">Status: Draft</option>
-                    <option value="scheduled">Status: Scheduled</option>
+                    <option value="published">অবস্থা: প্রকাশিত</option>
+                    <option value="draft">অবস্থা: খসড়া</option>
+                    <option value="scheduled">অবস্থা: নির্ধারিত</option>
                   </select>
                   {status === 'scheduled' && (
                     <input
@@ -2633,7 +2529,7 @@ export function AdminDashboard({
                       onChange={(e) => setIsBreaking(e.target.checked)}
                       className="accent-rose-800"
                     />
-                    <span>Breaking Ticker Alert</span>
+                    <span>ব্রেকিং টিকার অ্যালার্ট</span>
                   </label>
                   <label className="flex items-center gap-2 font-semibold">
                     <input
@@ -2642,7 +2538,7 @@ export function AdminDashboard({
                       onChange={(e) => setIsFeatured(e.target.checked)}
                       className="accent-rose-800"
                     />
-                    <span>Featured Lead</span>
+                    <span>ফিচার্ড প্রধান সংবাদ</span>
                   </label>
                   <label className="flex items-center gap-2 font-semibold">
                     <input
@@ -2651,7 +2547,7 @@ export function AdminDashboard({
                       onChange={(e) => setIsTrending(e.target.checked)}
                       className="accent-rose-800"
                     />
-                    <span>Trending</span>
+                    <span>ট্রেন্ডিং</span>
                   </label>
                 </div>
               </form>
@@ -2665,7 +2561,7 @@ export function AdminDashboard({
                 setAuthorName(rep.name);
                 setAuthorDesignation(rep.designation);
                 setActiveTab('editor');
-                showToast(`Selected ${rep.name} as byline`);
+                showToast(`${rep.name}-কে বাইলাইন হিসেবে নির্বাচন করা হয়েছে`);
               }}
             />
           )}
@@ -2682,7 +2578,7 @@ export function AdminDashboard({
               onUseImage={(url) => {
                 setFeaturedImage(url);
                 setActiveTab('editor');
-                showToast('Selected image in Article Editor');
+                showToast('সংবাদ এডিটরে ছবিটি নির্বাচন করা হয়েছে');
               }}
             />
           )}

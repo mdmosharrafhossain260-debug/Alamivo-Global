@@ -76,6 +76,7 @@ import {
 } from './src/data/highCpmPortals.ts';
 import type { Article, Category, LanguageCode, PortalSettings } from './src/types.ts';
 import {
+  ALL_SITE_LANG_CODES,
   buildArticleSlug,
   buildAutoSeoForArticle,
   buildLocalizedPath,
@@ -94,6 +95,7 @@ import {
   stripLangPrefix,
 } from './src/utils/seo.ts';
 import { CATEGORY_TRANSLATIONS, LANGUAGE_MAP, TOP_LANGUAGES } from './src/data/translations.ts';
+import { EXTENDED_TIMEZONES } from './src/data/extendedLanguages.ts';
 import {
   SEED_ARTICLE_TRANSLATIONS,
   SEED_IMAGE_CAPTIONS,
@@ -660,10 +662,14 @@ function decodeFirestoreFields(fields?: Record<string, FirestoreRestValue>): Rec
 }
 
 let lastFirestoreHydrateAt = 0;
+let firestoreQuotaBackoffUntil = 0;
 let firestoreHydrateInFlight: Promise<void> | null = null;
 const firestoreArticleTranslationsMap = new Map<string, Record<string, Record<string, unknown>>>();
+const FIRESTORE_HYDRATE_TTL_MS = 15 * 60_000;
+const FIRESTORE_QUOTA_BACKOFF_MS = 30 * 60_000;
 
 async function runFirestoreHydration(): Promise<void> {
+  if (Date.now() < firestoreQuotaBackoffUntil) return;
   const cfg = getFirebaseConfig();
   if (!cfg.projectId || !cfg.apiKey) return;
   const dbId = cfg.firestoreDatabaseId || '(default)';
@@ -671,50 +677,51 @@ async function runFirestoreHydration(): Promise<void> {
     cfg.projectId
   )}/databases/${encodeURIComponent(dbId)}/documents`;
 
-  const [articlesRes, settingsRes, translationsRes] = await Promise.all([
-    fetch(`${baseUrl}:runQuery?key=${encodeURIComponent(cfg.apiKey)}`, {
+  const fetchArticlesQuery = async (ordered: boolean) => {
+    const structuredQuery: Record<string, unknown> = {
+      from: [{ collectionId: 'articles' }],
+      where: {
+        fieldFilter: {
+          field: { fieldPath: 'status' },
+          op: 'EQUAL',
+          value: { stringValue: 'published' },
+        },
+      },
+      limit: ordered ? 250 : 500,
+    };
+    if (ordered) {
+      structuredQuery.orderBy = [
+        { field: { fieldPath: 'publishedAt' }, direction: 'DESCENDING' },
+      ];
+    }
+    return fetch(`${baseUrl}:runQuery?key=${encodeURIComponent(cfg.apiKey)}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        structuredQuery: {
-          from: [{ collectionId: 'articles' }],
-          where: {
-            fieldFilter: {
-              field: { fieldPath: 'status' },
-              op: 'EQUAL',
-              value: { stringValue: 'published' },
-            },
-          },
-          limit: 1000,
-        },
-      }),
+      body: JSON.stringify({ structuredQuery }),
       signal: AbortSignal.timeout(4500),
-    }).catch(() => null),
+    }).catch(() => null);
+  };
+
+  let [articlesRes, settingsRes] = await Promise.all([
+    fetchArticlesQuery(true),
     fetch(`${baseUrl}/portal_settings/main?key=${encodeURIComponent(cfg.apiKey)}`, {
       signal: AbortSignal.timeout(3500),
     }).catch(() => null),
-    fetch(`${baseUrl}/article_translations?pageSize=400&key=${encodeURIComponent(cfg.apiKey)}`, {
-      signal: AbortSignal.timeout(4500),
-    }).catch(() => null),
   ]);
 
-  const translationsDocs: Array<{ name?: string; fields?: Record<string, FirestoreRestValue> }> = [];
-  if (translationsRes && translationsRes.ok) {
-    let pageJson = (await translationsRes.json()) as {
-      documents?: Array<{ name?: string; fields?: Record<string, FirestoreRestValue> }>;
-      nextPageToken?: string;
-    };
-    if (Array.isArray(pageJson.documents)) translationsDocs.push(...pageJson.documents);
-    let pageToken = pageJson.nextPageToken;
-    for (let pageIdx = 0; pageIdx < 4 && pageToken; pageIdx++) {
-      const nextRes = await fetch(
-        `${baseUrl}/article_translations?pageSize=400&pageToken=${encodeURIComponent(pageToken)}&key=${encodeURIComponent(cfg.apiKey)}`,
-        { signal: AbortSignal.timeout(4000) }
-      ).catch(() => null);
-      if (!nextRes || !nextRes.ok) break;
-      pageJson = (await nextRes.json()) as typeof pageJson;
-      if (Array.isArray(pageJson.documents)) translationsDocs.push(...pageJson.documents);
-      pageToken = pageJson.nextPageToken;
+  if (articlesRes?.status === 429 || settingsRes?.status === 429) {
+    firestoreQuotaBackoffUntil = Date.now() + FIRESTORE_QUOTA_BACKOFF_MS;
+    lastFirestoreHydrateAt = Date.now();
+    return;
+  }
+
+  // Fallback without orderBy if composite index is not present on the database
+  if (articlesRes && !articlesRes.ok && articlesRes.status === 400) {
+    articlesRes = await fetchArticlesQuery(false);
+    if (articlesRes?.status === 429) {
+      firestoreQuotaBackoffUntil = Date.now() + FIRESTORE_QUOTA_BACKOFF_MS;
+      lastFirestoreHydrateAt = Date.now();
+      return;
     }
   }
 
@@ -764,17 +771,6 @@ async function runFirestoreHydration(): Promise<void> {
     }
   }
 
-  for (const trDoc of translationsDocs) {
-    if (!trDoc?.name || !trDoc.fields) continue;
-    const docId = trDoc.name.split('/').pop() || '';
-    const decoded = decodeFirestoreFields(trDoc.fields);
-    const artId = String(decoded.articleId || docId || '');
-    const langs = decoded.langs as Record<string, Record<string, unknown>> | undefined;
-    if (artId && langs && typeof langs === 'object') {
-      firestoreArticleTranslationsMap.set(artId, langs);
-    }
-  }
-
   if (changed) {
     writeJson(WORKSPACE_FILE, {
       ...ws,
@@ -786,7 +782,8 @@ async function runFirestoreHydration(): Promise<void> {
 }
 
 async function ensureFirestoreHydrated(maxWaitMs = 2000): Promise<void> {
-  if (Date.now() - lastFirestoreHydrateAt < 180_000) return;
+  if (Date.now() < firestoreQuotaBackoffUntil) return;
+  if (Date.now() - lastFirestoreHydrateAt < FIRESTORE_HYDRATE_TTL_MS) return;
   if (!firestoreHydrateInFlight) {
     firestoreHydrateInFlight = runFirestoreHydration()
       .catch(() => {
@@ -909,7 +906,7 @@ function getSeoCatalog() {
   return { ws, settings, categories, articles };
 }
 
-const SSR_LANG_CODES = ['en', 'bn', 'zh', 'hi', 'es', 'fr', 'ar', 'pt', 'ru', 'ja', 'ur', 'de', 'it', 'tr', 'ko', 'id'] as const;
+const SSR_LANG_CODES = ALL_SITE_LANG_CODES;
 
 function normalizeAdsenseClientIdServer(raw?: string): string {
   const clean = String(raw || '').trim();
@@ -1855,7 +1852,10 @@ export async function createApp(): Promise<express.Express> {
     }
   });
 
-  const ALL_TARGET_LANGS = ['bn', 'zh', 'hi', 'es', 'fr', 'ar', 'pt', 'ru', 'ja', 'ur', 'de', 'it', 'tr', 'ko', 'id'] as const;
+  const ALL_TARGET_LANGS = [
+    'bn', 'zh', 'hi', 'es', 'fr', 'ar', 'pt', 'ru', 'ja', 'ur', 'de', 'it', 'tr', 'ko', 'id',
+    'vi', 'fa', 'th', 'pl', 'uk', 'ms', 'nl', 'ro', 'el', 'sv', 'cs', 'hu', 'he', 'da', 'fi', 'no',
+  ] as const;
   const LANG_NAMES: Record<string, string> = {
     bn: 'Bengali',
     zh: 'Simplified Chinese',
@@ -1872,8 +1872,24 @@ export async function createApp(): Promise<express.Express> {
     tr: 'Turkish',
     ko: 'Korean',
     id: 'Indonesian',
+    vi: 'Vietnamese',
+    fa: 'Persian',
+    th: 'Thai',
+    pl: 'Polish',
+    uk: 'Ukrainian',
+    ms: 'Malay',
+    nl: 'Dutch',
+    ro: 'Romanian',
+    el: 'Greek',
+    sv: 'Swedish',
+    cs: 'Czech',
+    hu: 'Hungarian',
+    he: 'Hebrew',
+    da: 'Danish',
+    fi: 'Finnish',
+    no: 'Norwegian',
   };
-  const NON_LATIN_LANGS = new Set(['bn', 'zh', 'hi', 'ar', 'ru', 'ja', 'ur', 'ko']);
+  const NON_LATIN_LANGS = new Set(['bn', 'zh', 'hi', 'ar', 'ru', 'ja', 'ur', 'ko', 'fa', 'th', 'uk', 'el', 'he']);
   const GEMINI_FAST_MODEL = 'gemini-3.5-flash-lite';
   const GEMINI_FALLBACK_MODEL = 'gemini-3-flash-preview';
   const GEMINI_CANDIDATE_MODELS = [GEMINI_FAST_MODEL, GEMINI_FALLBACK_MODEL, 'gemini-3.8-flash'];
@@ -2138,6 +2154,11 @@ export async function createApp(): Promise<express.Express> {
     ja: /[\u3040-\u30FF\u4E00-\u9FFF]/,
     ur: /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/,
     ko: /[\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F]/,
+    fa: /[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF]/,
+    th: /[\u0E00-\u0E7F]/,
+    uk: /[\u0400-\u04FF]/,
+    el: /[\u0370-\u03FF\u1F00-\u1FFF]/,
+    he: /[\u0590-\u05FF]/,
   };
   const SCRIPT_GLOBAL_REGEX: Record<string, RegExp> = {
     bn: /[\u0980-\u09FF]/g,
@@ -2148,6 +2169,11 @@ export async function createApp(): Promise<express.Express> {
     ja: /[\u3040-\u30FF\u4E00-\u9FFF]/g,
     ur: /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/g,
     ko: /[\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F]/g,
+    fa: /[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF]/g,
+    th: /[\u0E00-\u0E7F]/g,
+    uk: /[\u0400-\u04FF]/g,
+    el: /[\u0370-\u03FF\u1F00-\u1FFF]/g,
+    he: /[\u0590-\u05FF]/g,
   };
   const ENGLISH_ONLY_STOPWORDS_GLOBAL =
     /\b(?:the|and|with|from|that|this|was|were|are|have|has|been|will|after|amid|against|between|their|they|would|could|should|into|over|under|through|before|about|while|where|when|which|says|said|because|during|without|within|however|according|officials|announced|reported|government|countries|market|million|billion)\b/gi;
@@ -2168,7 +2194,7 @@ export async function createApp(): Promise<express.Express> {
     }
     // Reject untranslated lowercase English words fused directly to Indic/Arabic/Urdu words (e.g. "Mentorsরা")
     if (
-      ['bn', 'hi', 'ar', 'ur'].includes(targetLang) &&
+      ['bn', 'hi', 'ar', 'ur', 'fa'].includes(targetLang) &&
       /[a-z]{3,}[\u0600-\u06FF\u0900-\u0DFF]/.test(plainText)
     ) {
       return true;
@@ -2199,8 +2225,12 @@ export async function createApp(): Promise<express.Express> {
         }
       }
     }
-    // Reject leaked English prose inside Latin targets (es, fr, pt, de, it, tr, id)
-    if (targetLang === 'es' || targetLang === 'fr' || targetLang === 'pt' || targetLang === 'de' || targetLang === 'it' || targetLang === 'tr' || targetLang === 'id') {
+    // Reject leaked English prose inside Latin targets
+    if (
+      ['es', 'fr', 'pt', 'de', 'it', 'tr', 'id', 'vi', 'pl', 'ms', 'nl', 'ro', 'sv', 'cs', 'hu', 'da', 'fi', 'no'].includes(
+        targetLang
+      )
+    ) {
       const enStopHits = new Set(
         (plainText.match(ENGLISH_ONLY_STOPWORDS_GLOBAL) || []).map((w) => w.toLowerCase())
       );
@@ -2528,24 +2558,8 @@ export async function createApp(): Promise<express.Express> {
       if (ai) {
         // Inline body up to 4500 chars so title + excerpt + content finish in ONE fast Gemini call per language
         const includeContentInline = content.length <= 4500;
-        // Translate strictly 1 language per Gemini call across the 15 target editions for ZERO cross-language mixing
-        const scriptBuckets: Array<Array<(typeof ALL_TARGET_LANGS)[number]>> = [
-          ['bn'],
-          ['zh'],
-          ['hi'],
-          ['es'],
-          ['fr'],
-          ['ar'],
-          ['pt'],
-          ['ru'],
-          ['ja'],
-          ['ur'],
-          ['de'],
-          ['it'],
-          ['tr'],
-          ['ko'],
-          ['id'],
-        ];
+        // Translate strictly 1 language per Gemini call across the 31 target editions for ZERO cross-language mixing
+        const scriptBuckets: Array<Array<(typeof ALL_TARGET_LANGS)[number]>> = ALL_TARGET_LANGS.map((l) => [l]);
         const missingSet = new Set<string>(missingLangs);
         const langGroups = scriptBuckets
           .map((b) => b.filter((l) => missingSet.has(l)))
@@ -2859,6 +2873,8 @@ ${JSON.stringify(groupPayload)}`;
   function queueArticlePreTranslation(art: Record<string, unknown>, highPriority = false) {
     const id = String(art?.id || '');
     if (!id || preTranslatePendingIds.has(id)) return;
+    // Skip translation when the article is already written natively in its own country subpage language.
+    if (art.nativeEditionLang && art.nativeEditionLang === art.editionLang) return;
     preTranslatePendingIds.add(id);
     if (highPriority) {
       preTranslateQueue.unshift({ article: art, highPriority: true });
@@ -2896,6 +2912,9 @@ ${JSON.stringify(groupPayload)}`;
 
   // Workspace API
   app.get('/api/workspace', async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+    res.setHeader('CDN-Cache-Control', 'no-store');
+    res.setHeader('Vercel-CDN-Cache-Control', 'no-store');
     await ensureFirestoreHydrated(2000);
     const actor = await resolveActor(req);
     const ws = readJson<WorkspaceData>(WORKSPACE_FILE, DEFAULT_WORKSPACE);
@@ -4800,6 +4819,8 @@ Return strict JSON only with the exact same keys.`;
       const entries = Object.entries(ws.articles || {});
       for (const [id, raw] of entries) {
         if (!raw || typeof raw !== 'object') continue;
+        // Keep articles written directly in their own country subpage language untouched.
+        if (raw.nativeEditionLang && raw.nativeEditionLang === raw.editionLang) continue;
         const t = String(raw.title || '');
         const e = String(raw.excerpt || '');
         const c = String(raw.content || '').slice(0, 600);
@@ -4824,10 +4845,14 @@ Return strict JSON only with the exact same keys.`;
     summary: string;
     category: string;
     sourceName?: string;
+    targetLang?: LanguageCode | string;
   }) {
     const title = String(payload.title || '').trim();
     const summary = String(payload.summary || '').trim();
     const category = String(payload.category || 'International').trim();
+    const targetLang = String(payload.targetLang || 'en').toLowerCase() as LanguageCode;
+    const isEnglishTarget = !targetLang || targetLang === 'en';
+    const targetLangName = LANGUAGE_MAP[targetLang]?.englishName || LANG_NAMES[targetLang] || 'English';
     const ai = Date.now() >= geminiQuotaCooldownUntil ? getGeminiClient() : null;
 
     const stripJsonFence = (raw: string) =>
@@ -4840,10 +4865,14 @@ Return strict JSON only with the exact same keys.`;
     if (ai) {
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
+          const languageInstruction = isEnglishTarget
+            ? `CRITICAL ENGLISH-ONLY & FACTUALITY RULE:
+1. Translate ALL facts and details into fluent, authoritative International English first if not already English, then rewrite into an original 3-to-4-paragraph English broadsheet news report (260-420 words total) optimized for Google Search, Google News, and Google Discover. EVERY SINGLE JSON field MUST be 100% pure English — never include non-English sentences, accented foreign phrases, or untranslated source headlines.${attempt > 0 ? "\nPREVIOUS ATTEMPT CONTAINED NON-ENGLISH TEXT. OUTPUT 100% PURE ENGLISH ONLY." : ""}`
+            : `CRITICAL TARGET-LANGUAGE (${targetLangName.toUpperCase()}) & FACTUALITY RULE:
+1. Write the ENTIRE original 3-to-4-paragraph broadsheet news report (260-420 words total) DIRECTLY in natural, authoritative, fluent ${targetLangName} (${targetLang}). EVERY SINGLE JSON field (title, excerpt, content, seoTitle, seoDescription, focusKeyword, tags, imageAlt, imageCaption) MUST be written directly in ${targetLangName} — no separate translation step will be run afterwards.${attempt > 0 ? `\nPREVIOUS ATTEMPT DID NOT USE PROPER ${targetLangName.toUpperCase()}. OUTPUT 100% NATURAL ${targetLangName.toUpperCase()} ONLY.` : ""}`;
           const prompt = `You are a senior international editor and #1 Google News SEO specialist at ALAMIVO ("Explore Beyond the Unknown").
-Task: Read the incoming wire item below (which may be in Norwegian, Danish, Swedish, German, French, Dutch, Japanese, Korean, Finnish, Arabic, or English).
-CRITICAL ENGLISH-ONLY & FACTUALITY RULE:
-1. Translate ALL facts and details into fluent, authoritative International English first if not already English, then rewrite into an original 3-to-4-paragraph English broadsheet news report (260-420 words total) optimized for Google Search, Google News, and Google Discover. EVERY SINGLE JSON field MUST be 100% pure English — never include non-English sentences, accented foreign phrases, or untranslated source headlines.${attempt > 0 ? '\nPREVIOUS ATTEMPT CONTAINED NON-ENGLISH TEXT. OUTPUT 100% PURE ENGLISH ONLY.' : ''}
+Task: Read the incoming wire item below and produce a verified news report.
+${languageInstruction}
 2. ZERO FABRICATION RULE: Never invent direct quotes, unverified statistics, percentages, dollar figures, named interviewees, or external URLs not supported by the source headline/summary below. Stick strictly to verified facts present in the source dispatch.
 
 SEO REQUIREMENTS:
@@ -4899,12 +4928,13 @@ Return strict JSON matching the schema.`;
             geoPlacename?: string;
             geoRegion?: string;
           }>(response.text || '{}', {});
-          if (
-            parsed.title &&
-            parsed.content &&
-            !hasLikelyNonEnglish(parsed.title) &&
-            !hasLikelyNonEnglish(parsed.content.slice(0, 350))
-          ) {
+          const targetScriptRe = SCRIPT_CHAR_REGEX[targetLang];
+          const passesLanguageCheck = isEnglishTarget
+            ? !hasLikelyNonEnglish(parsed.title || '') && !hasLikelyNonEnglish((parsed.content || '').slice(0, 350))
+            : targetScriptRe
+            ? targetScriptRe.test(parsed.title || '') && targetScriptRe.test((parsed.content || '').slice(0, 350))
+            : true;
+          if (parsed.title && parsed.content && passesLanguageCheck) {
             const cleanTitle = parsed.title.trim();
             return {
               title: cleanTitle,
@@ -4929,6 +4959,33 @@ Return strict JSON matching the schema.`;
       }
     }
 
+    const englishCatName = matchCategoryId(category).name;
+    if (!isEnglishTarget) {
+      const targetTitleRaw = (await translateTextViaGtx(title, targetLang)) || title;
+      const targetSummaryRaw = summary
+        ? (await translateTextViaGtx(summary, targetLang)) || summary
+        : targetTitleRaw;
+      const bodyTemplate = `${targetSummaryRaw}\n\n${
+        (await translateTextViaGtx(
+          `Correspondents tracking ${englishCatName.toLowerCase()} developments report continued policy and market attention following the latest updates from ${payload.sourceName || 'regional officials'}.`,
+          targetLang
+        )) || targetSummaryRaw
+      }`;
+      return {
+        title: targetTitleRaw.trim(),
+        excerpt: targetSummaryRaw.trim(),
+        content: bodyTemplate.trim(),
+        seoTitle: `${targetTitleRaw.trim()} | ALAMIVO`,
+        seoDescription: targetSummaryRaw.trim().slice(0, 160),
+        focusKeyword: englishCatName,
+        tags: [englishCatName, payload.sourceName || 'Global Wire', 'ALAMIVO'].filter(Boolean),
+        imageAlt: `${targetTitleRaw.trim()} — ${englishCatName}`,
+        imageCaption: `${targetTitleRaw.trim()} — ALAMIVO Desk`,
+        geoPlacename: undefined,
+        geoRegion: undefined,
+      };
+    }
+
     const translatedTitle = hasLikelyNonEnglish(title) ? await translateTextViaGtx(title, 'en') : title;
     const translatedSummary = hasLikelyNonEnglish(summary) ? await translateTextViaGtx(summary, 'en') : summary;
 
@@ -4944,8 +5001,6 @@ Return strict JSON matching the schema.`;
         : !hasLikelyNonEnglish(summary)
         ? summary || safeEnglishTitle
         : `ALAMIVO international correspondents report breaking ${category.toLowerCase()} developments covered by ${payload.sourceName || 'regional wire desks'}.`;
-
-    const englishCatName = matchCategoryId(category).name;
 
     return {
       title: safeEnglishTitle,
@@ -5100,11 +5155,28 @@ Return strict JSON matching the schema.`;
             continue;
           }
 
+          let matchedHostPre = '';
+          try {
+            matchedHostPre = new URL(nextItem.link).hostname.replace(/^www\./i, '').toLowerCase();
+          } catch {
+            matchedHostPre = '';
+          }
+          const matchedPortalPre = matchedHostPre
+            ? TOP_20_HIGH_CPM_PORTALS.find((p) => {
+                const pHost = p.domain.replace(/^https?:\/\//i, '').replace(/\/.*$/, '').replace(/^www\./i, '').toLowerCase();
+                return pHost === matchedHostPre || matchedHostPre.endsWith(`.${pHost}`);
+              })
+            : undefined;
+          const resolvedCountryCodePre =
+            (nextItem.countryCode || matchedPortalPre?.countryCode || inferCountryCodeFromUrl(nextItem.link) || '').toUpperCase() || undefined;
+          const targetEditionLangPre = resolveEditionLangForCountry(resolvedCountryCodePre);
+
           const rewritten = await rewriteWireStoryWithAI({
             title: nextItem.title,
             summary: nextItem.summary,
             category: nextItem.category,
             sourceName: nextItem.sourceName,
+            targetLang: targetEditionLangPre,
           });
           if (
             isDuplicateStory({
@@ -5131,31 +5203,14 @@ Return strict JSON matching the schema.`;
             artId
           );
 
-          const cleanSlugBase = (rewritten.title || nextItem.title)
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, '-')
-            .replace(/^-|-$/g, '')
-            .slice(0, 80);
-
           const words = rewritten.content.trim().split(/\s+/).length;
-          let matchedHost = '';
-          try {
-            matchedHost = new URL(nextItem.link).hostname.replace(/^www\./i, '').toLowerCase();
-          } catch {
-            matchedHost = '';
-          }
-          const matchedPortal = matchedHost
-            ? TOP_20_HIGH_CPM_PORTALS.find((p) => {
-                const pHost = p.domain.replace(/^https?:\/\//i, '').replace(/\/.*$/, '').replace(/^www\./i, '').toLowerCase();
-                return pHost === matchedHost || matchedHost.endsWith(`.${pHost}`);
-              })
-            : undefined;
-          const resolvedCountryCode =
-            (nextItem.countryCode || matchedPortal?.countryCode || inferCountryCodeFromUrl(nextItem.link) || '').toUpperCase() || undefined;
+          const matchedHost = matchedHostPre;
+          const matchedPortal = matchedPortalPre;
+          const resolvedCountryCode = resolvedCountryCodePre;
           const matchedGroup = resolvedCountryCode
             ? HIGH_CPM_COUNTRY_GROUPS.find((g) => g.countryCode === resolvedCountryCode)
             : undefined;
-          const resolvedEditionLang = resolveEditionLangForCountry(resolvedCountryCode);
+          const resolvedEditionLang = targetEditionLangPre;
 
           const currentWsForSettings = readJson<WorkspaceData>(WORKSPACE_FILE, DEFAULT_WORKSPACE);
           const mergedPortalSettings: PortalSettings = {
@@ -5184,6 +5239,7 @@ Return strict JSON matching the schema.`;
             approvalStatus: directAutoPublish ? 'approved' : 'pending_review',
             newsScope: 'regional',
             editionLang: resolvedEditionLang,
+            nativeEditionLang: resolvedEditionLang,
             targetCountry: matchedGroup?.countryName || matchedPortal?.countryName || resolvedCountryCode || undefined,
             isBreaking: directAutoPublish,
             isFeatured: false,
@@ -5213,11 +5269,10 @@ Return strict JSON matching the schema.`;
           };
 
           const enriched = buildAutoSeoForArticle(rawArt, 'ALAMIVO');
-          await preTranslateArticleToAllLanguages(enriched as unknown as Record<string, unknown>, directAutoPublish).catch(() => undefined);
+          // Written directly in its country subpage's language — no separate translation step needed.
           const ws = readJson<WorkspaceData>(WORKSPACE_FILE, DEFAULT_WORKSPACE);
           ws.articles[enriched.id] = enriched as unknown as Record<string, unknown>;
           writeJson(WORKSPACE_FILE, ws);
-          queueArticlePreTranslation(enriched as unknown as Record<string, unknown>, directAutoPublish);
           appendAudit(
             directAutoPublish ? 'AUTO_PUBLISH' : 'AUTO_QUEUE_PENDING_REVIEW',
             enriched.title,
@@ -5751,7 +5806,13 @@ Return strict JSON matching the schema.`;
       : undefined;
     const resolvedEditionLang = resolveEditionLangForCountry(resolvedCode);
 
-    const rewritten = await rewriteWireStoryWithAI({ title, summary, category, sourceName });
+    const rewritten = await rewriteWireStoryWithAI({
+      title,
+      summary,
+      category,
+      sourceName,
+      targetLang: resolvedEditionLang,
+    });
     const cat = matchCategoryId(category);
     const draftImgId = `draft-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
     const featuredImage = await resolveAutoArticleImage(
@@ -5764,33 +5825,10 @@ Return strict JSON matching the schema.`;
     );
     const verifiedSourceImageUrl = resolvedSourceImageByArticleId.get(draftImgId) || imageUrl || undefined;
 
-    let translationsByLang: Record<string, Record<string, unknown>> = {};
-    if (!skipBlockingTranslation) {
-      const previewArticleForTr: Record<string, unknown> = {
-        id: `preview-${Date.now()}`,
-        title: rewritten.title,
-        excerpt: rewritten.excerpt,
-        content: rewritten.content,
-        imageCaption: rewritten.imageCaption,
-        imageAlt: rewritten.imageAlt,
-        seoTitle: rewritten.seoTitle,
-        seoDescription: rewritten.seoDescription,
-        focusKeyword: rewritten.focusKeyword,
-        authorName: 'ALAMIVO Global Desk',
-        authorDesignation: resolvedCode ? `${resolvedCode} Wire Bureau` : 'Global Wire Bureau',
-        tags: Array.from(new Set([...(rewritten.tags || []), 'ALAMIVO', cat.name, sourceName].filter(Boolean))).slice(0, 9),
-      };
-      const trResult = await preTranslateArticleToAllLanguages(
-        previewArticleForTr,
-        true,
-        isVercel ? 10_000 : 24_000
-      ).catch(() => ({
-        savedKeys: 0,
-        rateLimited: false,
-        translationsByLang: buildArticleTranslationBundle(previewArticleForTr),
-      }));
-      translationsByLang = trResult?.translationsByLang || {};
-    }
+    // Directly written in the source portal country's language — no translation bundle needed.
+    void skipBlockingTranslation;
+    void isVercel;
+    const translationsByLang: Record<string, Record<string, unknown>> = {};
 
     res.json({
       ...rewritten,
@@ -5803,6 +5841,7 @@ Return strict JSON matching the schema.`;
       sourceCountryCode: resolvedCode || undefined,
       newsScope: 'regional',
       editionLang: resolvedEditionLang,
+      nativeEditionLang: resolvedEditionLang,
       targetCountry: matchedGroup?.countryName || matchedPortal?.countryName || resolvedCode || undefined,
       translationsByLang,
     });
@@ -6341,6 +6380,22 @@ ${JSON.stringify(payload)}`;
     RU: { lat: 55.7558, lon: 37.6173, city: 'Moscow', fallbackTemp: -2 },
     GB: { lat: 51.5074, lon: -0.1278, city: 'London', fallbackTemp: 8 },
     US: { lat: 40.7128, lon: -74.006, city: 'New York', fallbackTemp: 8 },
+    IR: { lat: 35.6892, lon: 51.389, city: 'Tehran', fallbackTemp: 15 },
+    VN: { lat: 21.0285, lon: 105.8542, city: 'Hanoi', fallbackTemp: 24 },
+    TH: { lat: 13.7563, lon: 100.5018, city: 'Bangkok', fallbackTemp: 31 },
+    PL: { lat: 52.2297, lon: 21.0122, city: 'Warsaw', fallbackTemp: 5 },
+    UA: { lat: 50.4501, lon: 30.5234, city: 'Kyiv', fallbackTemp: 3 },
+    MY: { lat: 3.139, lon: 101.6869, city: 'Kuala Lumpur', fallbackTemp: 30 },
+    NL: { lat: 52.3676, lon: 4.9041, city: 'Amsterdam', fallbackTemp: 8 },
+    RO: { lat: 44.4268, lon: 26.1025, city: 'Bucharest', fallbackTemp: 8 },
+    GR: { lat: 37.9838, lon: 23.7275, city: 'Athens', fallbackTemp: 15 },
+    SE: { lat: 59.3293, lon: 18.0686, city: 'Stockholm', fallbackTemp: 2 },
+    CZ: { lat: 50.0755, lon: 14.4378, city: 'Prague', fallbackTemp: 5 },
+    HU: { lat: 47.4979, lon: 19.0402, city: 'Budapest', fallbackTemp: 6 },
+    IL: { lat: 32.0853, lon: 34.7818, city: 'Tel Aviv', fallbackTemp: 19 },
+    DK: { lat: 55.6761, lon: 12.5683, city: 'Copenhagen', fallbackTemp: 5 },
+    FI: { lat: 60.1699, lon: 24.9384, city: 'Helsinki', fallbackTemp: 0 },
+    NO: { lat: 59.9139, lon: 10.7522, city: 'Oslo', fallbackTemp: 1 },
   };
 
   function isPrivateIp(ip: string): boolean {
@@ -6375,6 +6430,7 @@ ${JSON.stringify(payload)}`;
     'Europe/Rome': 'it', 'Europe/Istanbul': 'tr', 'Asia/Seoul': 'ko',
     'Asia/Jakarta': 'id', 'Asia/Makassar': 'id', 'Asia/Jayapura': 'id', 'Asia/Pontianak': 'id',
     'America/New_York': 'en', 'America/Chicago': 'en', 'America/Denver': 'en', 'America/Los_Angeles': 'en', 'America/Toronto': 'en', 'Europe/London': 'en', 'Australia/Sydney': 'en', 'Australia/Melbourne': 'en', 'Pacific/Auckland': 'en', 'Asia/Singapore': 'en', 'Europe/Dublin': 'en',
+    ...EXTENDED_TIMEZONES,
   };
 
   async function resolveVisitorGeo(req: Request): Promise<{ country: string; lat?: number; lon?: number; city?: string }> {
@@ -6553,7 +6609,7 @@ ${JSON.stringify(payload)}`;
     const country = geo.country;
     const tz = String(req.query?.tz || '').trim();
 
-    const supported = new Set(['en', 'zh', 'hi', 'es', 'fr', 'ar', 'bn', 'pt', 'ru', 'ja', 'ur', 'it', 'de', 'tr', 'ko', 'id']);
+    const supported = new Set<string>(SSR_LANG_CODES);
     let language = country && COUNTRY_TO_LANG[country] ? COUNTRY_TO_LANG[country] : '';
     let detectedByCountry = Boolean(language);
 
@@ -7565,7 +7621,7 @@ ${pagedEntries.join('\n')}
     res.type('application/xml').send(renderLocalizedUrlsetXml(getOrigin(req), 'en', 1));
   });
 
-  app.get(/^\/(?:sitemaps\/)?sitemap-(en|zh|hi|es|fr|ar|bn|pt|ru|ja|ur|it|de|tr|ko)(?:-(\d+))?\.xml$/, (req: Request, res: Response) => {
+  app.get(/^\/(?:sitemaps\/)?sitemap-(en|zh|hi|es|fr|ar|bn|pt|ru|ja|ur|it|de|tr|ko|id|vi|fa|th|pl|uk|ms|nl|ro|el|sv|cs|hu|he|da|fi|no)(?:-(\d+))?\.xml$/, (req: Request, res: Response) => {
     const m = req.path.match(/^\/(?:sitemaps\/)?sitemap-([a-z]{2})(?:-(\d+))?\.xml$/i);
     const lang = (m?.[1] || 'en').toLowerCase();
     const page = m?.[2] ? Math.max(1, Number(m[2])) : 1;
@@ -7632,8 +7688,8 @@ ${itemsXml}
     res.type('application/xml').send(renderLocalizedNewsSitemapXml(getOrigin(req), 'en'));
   });
 
-  app.get(/^\/(?:news-sitemaps\/news|news-sitemap)-(en|zh|hi|es|fr|ar|bn|pt|ru|ja|ur|it|de|tr|ko)\.xml$/, (req: Request, res: Response) => {
-    const m = req.path.match(/-(en|zh|hi|es|fr|ar|bn|pt|ru|ja|ur|it|de|tr|ko)\.xml$/i);
+  app.get(/^\/(?:news-sitemaps\/news|news-sitemap)-(en|zh|hi|es|fr|ar|bn|pt|ru|ja|ur|it|de|tr|ko|id|vi|fa|th|pl|uk|ms|nl|ro|el|sv|cs|hu|he|da|fi|no)\.xml$/, (req: Request, res: Response) => {
+    const m = req.path.match(/-(en|zh|hi|es|fr|ar|bn|pt|ru|ja|ur|it|de|tr|ko|id|vi|fa|th|pl|uk|ms|nl|ro|el|sv|cs|hu|he|da|fi|no)\.xml$/i);
     const lang = (m?.[1] || 'en').toLowerCase();
     res.type('application/xml').send(renderLocalizedNewsSitemapXml(getOrigin(req), lang));
   });
@@ -7680,7 +7736,7 @@ ${entriesXml}
     res.type('application/atom+xml').send(renderLocalizedAtomXml(getOrigin(req), 'en'));
   });
 
-  app.get(/^\/atom-(en|zh|hi|es|fr|ar|bn|pt|ru|ja|ur|it|de|tr|ko)\.xml$/, (req: Request, res: Response) => {
+  app.get(/^\/atom-(en|zh|hi|es|fr|ar|bn|pt|ru|ja|ur|it|de|tr|ko|id|vi|fa|th|pl|uk|ms|nl|ro|el|sv|cs|hu|he|da|fi|no)\.xml$/, (req: Request, res: Response) => {
     const lang = req.path.replace(/^\/atom-/, '').replace(/\.xml$/, '').toLowerCase();
     res.type('application/atom+xml').send(renderLocalizedAtomXml(getOrigin(req), lang));
   });
@@ -7738,7 +7794,7 @@ ${itemsXml}
     res.type('application/rss+xml').send(renderLocalizedRssXml(getOrigin(req), 'en'));
   });
 
-  app.get(/^\/rss-(en|zh|hi|es|fr|ar|bn|pt|ru|ja|ur|it|de|tr|ko)\.xml$/, (req: Request, res: Response) => {
+  app.get(/^\/rss-(en|zh|hi|es|fr|ar|bn|pt|ru|ja|ur|it|de|tr|ko|id|vi|fa|th|pl|uk|ms|nl|ro|el|sv|cs|hu|he|da|fi|no)\.xml$/, (req: Request, res: Response) => {
     const lang = req.path.replace(/^\/rss-/, '').replace(/\.xml$/, '').toLowerCase();
     res.type('application/rss+xml').send(renderLocalizedRssXml(getOrigin(req), lang));
   });
@@ -7982,6 +8038,9 @@ ${itemsXml}
     const FIVE_MIN_MS = 5 * 60_000;
     const missingArticles = allRecords.filter((r) => {
       if (!isArticlePubliclyVisible(r as unknown as Article)) {
+        return false;
+      }
+      if (r.nativeEditionLang && r.nativeEditionLang === r.editionLang) {
         return false;
       }
       const tText = String(r.title || '').trim();

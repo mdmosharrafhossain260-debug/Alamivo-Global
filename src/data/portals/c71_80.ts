@@ -52,7 +52,7 @@ export const COUNTRIES_71_80: HighCpmCountryGroup[] = [
     ['Gempak', 'gempak.com', 'gempak.com/rss', 'entertainment'],
     ['CodeBlue Health MY', 'codeblue.galencentre.org', 'codeblue.galencentre.org/feed/', 'health'],
     ['JobStreet MY Blog', 'www.jobstreet.com.my/career-advice', 'www.jobstreet.com.my/rss', 'jobs'],
-  ]),
+  ], 'ms'),
   buildCountryGroup(72, 'TH', 'Thailand', '$5–$10 RPM', [
     ['Bangkok Post', 'www.bangkokpost.com', 'www.bangkokpost.com/rss/data/topstories.xml', 'international'],
     ['The Nation Thailand', 'www.nationthailand.com', 'www.nationthailand.com/rss', 'politics'],
@@ -104,7 +104,7 @@ export const COUNTRIES_71_80: HighCpmCountryGroup[] = [
     ['TNN Thailand', 'www.tnnthailand.com', 'www.tnnthailand.com/rss', 'international'],
     ['BrandInside', 'brandinside.asia', 'brandinside.asia/feed/', 'business'],
     ['Positioning Mag', 'positioningmag.com', 'positioningmag.com/feed', 'business'],
-  ]),
+  ], 'th'),
   buildCountryGroup(73, 'PH', 'Philippines', '$5–$10 RPM', [
     ['Philippine Daily Inquirer', 'www.inquirer.net', 'www.inquirer.net/fullfeed', 'international'],
     ['The Philippine Star', 'www.philstar.com', 'www.philstar.com/rss/headlines', 'international'],
@@ -208,7 +208,7 @@ export const COUNTRIES_71_80: HighCpmCountryGroup[] = [
     ['Ngoisao.net', 'ngoisao.vnexpress.net', 'ngoisao.vnexpress.net/rss/home.rss', 'entertainment'],
     ['Eva.vn', 'eva.vn', 'eva.vn/rss/rss.php', 'lifestyle'],
     ['VietnamWorks Career', 'www.vietnamworks.com', 'www.vietnamworks.com/rss', 'jobs'],
-  ]),
+  ], 'vi'),
   buildCountryGroup(75, 'LK', 'Sri Lanka', '$4–$9 RPM', [
     ['Daily Mirror Sri Lanka', 'www.dailymirror.lk', 'www.dailymirror.lk/rss', 'international'],
     ['Ada Derana', 'www.adaderana.lk', 'www.adaderana.lk/rss.php', 'international'],

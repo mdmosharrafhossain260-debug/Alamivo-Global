@@ -52,7 +52,7 @@ export const COUNTRIES_81_90: HighCpmCountryGroup[] = [
     ['Debreceni Nap', 'debreceninap.hu', 'debreceninap.hu/feed/', 'international'],
     ['Szeged365', 'szeged365.hu', 'szeged365.hu/feed/', 'international'],
     ['PécsMa', 'www.pecsma.hu', 'www.pecsma.hu/feed/', 'international'],
-  ]),
+  ], 'hu'),
   buildCountryGroup(82, 'RO', 'Romania', '$6–$11 RPM', [
     ['Romania Insider', 'www.romania-insider.com', 'www.romania-insider.com/feed', 'international'],
     ['HotNews.ro', 'hotnews.ro', 'hotnews.ro/feed', 'politics'],
@@ -104,7 +104,7 @@ export const COUNTRIES_81_90: HighCpmCountryGroup[] = [
     ['Bihon.ro Oradea', 'www.bihon.ro', 'www.bihon.ro/feed/', 'international'],
     ['Edupedu.ro', 'www.edupedu.ro', 'www.edupedu.ro/feed/', 'education'],
     ['360medical.ro', 'www.360medical.ro', 'www.360medical.ro/feed/', 'health'],
-  ]),
+  ], 'ro'),
   buildCountryGroup(83, 'BG', 'Bulgaria', '$5–$10 RPM', [
     ['Novinite (Sofia News Agency)', 'www.novinite.com', 'www.novinite.com/services/news_rss.php', 'international'],
     ['BTA (Bulgarian News Agency)', 'www.bta.bg/en', 'www.bta.bg/en/rss', 'international'],
@@ -312,7 +312,7 @@ export const COUNTRIES_81_90: HighCpmCountryGroup[] = [
     ['The Village Ukraine', 'www.village.com.ua', 'www.village.com.ua/rss', 'lifestyle'],
     ['Work.ua Career Blog', 'www.work.ua/articles/', 'www.work.ua/rss', 'jobs'],
     ['Mozok / Health UA', 'mozok.ua', 'mozok.ua/rss', 'health'],
-  ]),
+  ], 'uk'),
   buildCountryGroup(87, 'BA', 'Bosnia & Herzegovina', '$5–$9 RPM', [
     ['Klix.ba', 'www.klix.ba', 'www.klix.ba/rss/svevijesti', 'international'],
     ['Dnevni avaz', 'avaz.ba', 'avaz.ba/rss', 'politics'],
@@ -520,5 +520,5 @@ export const COUNTRIES_81_90: HighCpmCountryGroup[] = [
     ['Sanatateinfo.md', 'www.sanatateinfo.md', 'www.sanatateinfo.md/rss', 'health'],
     ['Ecopresa.md', 'ecopresa.md', 'ecopresa.md/feed/', 'science'],
     ['Zona de Securitate', 'zonadesecuritate.md', 'zonadesecuritate.md/feed/', 'politics'],
-  ]),
+  ], 'ro'),
 ];

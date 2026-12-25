@@ -15,6 +15,7 @@ export interface OnPageSeoAudit {
 
 export const ALL_SITE_LANG_CODES = [
   'en', 'bn', 'zh', 'hi', 'es', 'fr', 'ar', 'pt', 'ru', 'ja', 'ur', 'de', 'it', 'tr', 'ko', 'id',
+  'vi', 'fa', 'th', 'pl', 'uk', 'ms', 'nl', 'ro', 'el', 'sv', 'cs', 'hu', 'he', 'da', 'fi', 'no',
 ] as const;
 
 const SITE_LANG_SET = new Set<string>(ALL_SITE_LANG_CODES);
@@ -107,6 +108,26 @@ export const COUNTRY_CODE_TO_EDITION_LANG: Record<string, LanguageCode> = {
   TR: 'tr',
   KR: 'ko',
   ID: 'id',
+  VN: 'vi',
+  IR: 'fa',
+  AF: 'fa',
+  TH: 'th',
+  PL: 'pl',
+  UA: 'uk',
+  MY: 'ms',
+  BN: 'ms',
+  NL: 'nl',
+  RO: 'ro',
+  MD: 'ro',
+  GR: 'el',
+  CY: 'el',
+  SE: 'sv',
+  CZ: 'cs',
+  HU: 'hu',
+  IL: 'he',
+  DK: 'da',
+  FI: 'fi',
+  NO: 'no',
   US: 'en',
   GB: 'en',
   CA: 'en',
@@ -263,6 +284,15 @@ const CCTLD_TO_COUNTRY_CODE: Record<string, string> = {
   uz: 'UZ',
   md: 'MD',
   mu: 'MU',
+  ir: 'IR',
+  af: 'AF',
+  ua: 'UA',
+  il: 'IL',
+  gr: 'GR',
+  cz: 'CZ',
+  sk: 'SK',
+  bg: 'BG',
+  bn: 'BN',
 };
 
 const COUNTRY_NAME_TO_CODE: Record<string, string> = {
@@ -316,6 +346,27 @@ const COUNTRY_NAME_TO_CODE: Record<string, string> = {
   'new zealand': 'NZ',
   ireland: 'IE',
   singapore: 'SG',
+  vietnam: 'VN',
+  iran: 'IR',
+  afghanistan: 'AF',
+  thailand: 'TH',
+  poland: 'PL',
+  ukraine: 'UA',
+  malaysia: 'MY',
+  brunei: 'BN',
+  netherlands: 'NL',
+  romania: 'RO',
+  moldova: 'MD',
+  greece: 'GR',
+  cyprus: 'CY',
+  sweden: 'SE',
+  czechia: 'CZ',
+  'czech republic': 'CZ',
+  hungary: 'HU',
+  israel: 'IL',
+  denmark: 'DK',
+  finland: 'FI',
+  norway: 'NO',
 };
 
 export function inferCountryCodeFromUrl(rawUrl?: string): string | undefined {

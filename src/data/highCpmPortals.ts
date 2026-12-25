@@ -9,6 +9,7 @@ import { COUNTRIES_61_70 } from './portals/c61_70';
 import { COUNTRIES_71_80 } from './portals/c71_80';
 import { COUNTRIES_81_90 } from './portals/c81_90';
 import { COUNTRIES_91_100 } from './portals/c91_100';
+import { COUNTRIES_101_IR } from './portals/c101_ir';
 
 export type { HighCpmPortal, HighCpmCountryGroup };
 
@@ -23,6 +24,7 @@ export const HIGH_CPM_COUNTRY_GROUPS: HighCpmCountryGroup[] = [
   ...COUNTRIES_71_80,
   ...COUNTRIES_81_90,
   ...COUNTRIES_91_100,
+  ...COUNTRIES_101_IR,
 ];
 
 export const ALL_HIGH_CPM_PORTALS: HighCpmPortal[] = HIGH_CPM_COUNTRY_GROUPS.flatMap(

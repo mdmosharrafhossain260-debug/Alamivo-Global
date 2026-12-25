@@ -27,6 +27,7 @@
         "scheduledAt": { "type": "string", "maxLength": 64 },
         "newsScope": { "type": "string", "enum": ["international", "regional"] },
         "editionLang": { "type": "string", "maxLength": 16 },
+        "nativeEditionLang": { "type": "string", "maxLength": 16 },
         "targetCountry": { "type": "string", "maxLength": 100 },
         "canonicalOverride": { "type": "string", "maxLength": 2000 },
         "isBreaking": { "type": "boolean" },
@@ -116,7 +117,9 @@
         "adText": { "type": "string", "maxLength": 400 },
         "imageUrl": { "type": "string", "maxLength": 1000 },
         "videoUrl": { "type": "string", "maxLength": 1000 },
-        "targetUrl": { "type": "string", "maxLength": 1000 }
+        "targetUrl": { "type": "string", "maxLength": 1000 },
+        "targetLanguages": { "type": "array" },
+        "targetCountries": { "type": "array" }
       },
       "required": ["id", "name", "position", "isEnabled", "adType"]
     },
@@ -270,7 +273,7 @@
     },
     "ArticleTranslationBundle": {
       "title": "ArticleTranslationBundle",
-      "description": "Pre-translated 14-language bundle persisted per article.",
+      "description": "Pre-translated 32-language bundle persisted per article.",
       "type": "object",
       "properties": {
         "articleId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
@@ -287,7 +290,7 @@
     },
     "/article_translations/{articleId}": {
       "schema": { "$ref": "#/entities/ArticleTranslationBundle" },
-      "description": "Pre-generated 14-language translations per article."
+      "description": "Pre-generated 32-language translations per article."
     },
     "/breaking_news/{alertId}": {
       "schema": { "$ref": "#/entities/BreakingNews" },

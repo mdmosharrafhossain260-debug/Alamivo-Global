@@ -78,13 +78,58 @@
     --font-brand: "Playfair Display", "Cinzel", Georgia, serif;
   }
 
+  html[lang^="fa"] {
+    --font-serif: "Amiri", "Fraunces", Georgia, serif;
+    --font-sans: "Cairo", "Plus Jakarta Sans", system-ui, sans-serif;
+    --font-mono: "Cairo", "JetBrains Mono", ui-monospace, monospace;
+    --font-brand: "Amiri", Georgia, serif;
+  }
+
+  html[lang^="he"] {
+    --font-serif: "Fraunces", "Heebo", system-ui, serif;
+    --font-sans: "Heebo", "Plus Jakarta Sans", system-ui, sans-serif;
+    --font-mono: "Heebo", "JetBrains Mono", ui-monospace, monospace;
+    --font-brand: "Heebo", "Fraunces", sans-serif;
+  }
+
+  html[lang^="th"] {
+    --font-serif: "Noto Serif Thai", "Fraunces", Georgia, serif;
+    --font-sans: "Noto Sans Thai", "Plus Jakarta Sans", system-ui, sans-serif;
+    --font-mono: "Noto Sans Thai", "JetBrains Mono", ui-monospace, monospace;
+    --font-brand: "Noto Serif Thai", Georgia, serif;
+  }
+
+  html[lang^="uk"] {
+    --font-serif: "Playfair Display", Georgia, serif;
+    --font-sans: "PT Sans", "Plus Jakarta Sans", system-ui, sans-serif;
+    --font-mono: "PT Sans", "JetBrains Mono", ui-monospace, monospace;
+    --font-brand: "Playfair Display", "Cinzel", Georgia, serif;
+  }
+
+  html[lang^="el"] {
+    --font-serif: "Playfair Display", "Fraunces", Georgia, serif;
+    --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+    --font-brand: "Playfair Display", Georgia, serif;
+  }
+
   html[lang^="es"],
   html[lang^="fr"],
   html[lang^="pt"],
   html[lang^="de"],
   html[lang^="it"],
   html[lang^="tr"],
-  html[lang^="id"] {
+  html[lang^="id"],
+  html[lang^="vi"],
+  html[lang^="pl"],
+  html[lang^="ms"],
+  html[lang^="nl"],
+  html[lang^="ro"],
+  html[lang^="sv"],
+  html[lang^="cs"],
+  html[lang^="hu"],
+  html[lang^="da"],
+  html[lang^="fi"],
+  html[lang^="no"] {
     --font-serif: "Fraunces", "Playfair Display", Georgia, serif;
     --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
     --font-brand: "Fraunces", Georgia, serif;
@@ -135,7 +180,18 @@ html[lang^="pt"] .font-brand,
 html[lang^="de"] .font-brand,
 html[lang^="it"] .font-brand,
 html[lang^="tr"] .font-brand,
-html[lang^="id"] .font-brand {
+html[lang^="id"] .font-brand,
+html[lang^="vi"] .font-brand,
+html[lang^="pl"] .font-brand,
+html[lang^="ms"] .font-brand,
+html[lang^="nl"] .font-brand,
+html[lang^="ro"] .font-brand,
+html[lang^="sv"] .font-brand,
+html[lang^="cs"] .font-brand,
+html[lang^="hu"] .font-brand,
+html[lang^="da"] .font-brand,
+html[lang^="fi"] .font-brand,
+html[lang^="no"] .font-brand {
   font-family: "Fraunces", Georgia, serif;
   font-weight: 800;
   letter-spacing: 0.02em;
@@ -143,7 +199,9 @@ html[lang^="id"] .font-brand {
   font-optical-sizing: auto;
 }
 
-html[lang^="ru"] .font-brand {
+html[lang^="ru"] .font-brand,
+html[lang^="uk"] .font-brand,
+html[lang^="el"] .font-brand {
   font-family: "Playfair Display", "Bodoni Moda", Georgia, serif;
   font-weight: 800;
   letter-spacing: 0.03em;

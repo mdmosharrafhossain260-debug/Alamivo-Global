@@ -52,7 +52,7 @@ export const COUNTRIES_41_50: HighCpmCountryGroup[] = [
     ['NaTemat.pl', 'natemat.pl', 'natemat.pl/rss', 'opinion'],
     ['Kultura Liberalna', 'kulturaliberalna.pl', 'kulturaliberalna.pl/feed/', 'opinion'],
     ['Filmweb News', 'www.filmweb.pl', 'www.filmweb.pl/feed/news/latest', 'entertainment'],
-  ]),
+  ], 'pl'),
   buildCountryGroup(42, 'CZ', 'Czechia', '$7–$13 RPM', [
     ['Radio Prague International', 'english.radio.cz', 'english.radio.cz/rss', 'international'],
     ['Expats.cz', 'www.expats.cz', 'www.expats.cz/rss', 'international'],
@@ -104,7 +104,7 @@ export const COUNTRIES_41_50: HighCpmCountryGroup[] = [
     ['VTM.cz Science', 'vtm.zive.cz', 'vtm.zive.cz/rss/sc-47/', 'science'],
     ['Vesmír Science', 'vesmir.cz', 'vesmir.cz/cz/rss.xml', 'science'],
     ['Kinobox.cz', 'www.kinobox.cz', 'www.kinobox.cz/rss', 'entertainment'],
-  ]),
+  ], 'cs'),
   buildCountryGroup(43, 'EE', 'Estonia', '$8–$14 RPM', [
     ['ERR News (English)', 'news.err.ee', 'news.err.ee/rss', 'international'],
     ['ERR Uudised', 'www.err.ee', 'www.err.ee/rss', 'international'],
@@ -416,7 +416,7 @@ export const COUNTRIES_41_50: HighCpmCountryGroup[] = [
     ['Eleftheria Larissa', 'www.eleftheria.gr', 'www.eleftheria.gr/rss', 'international'],
     ['Iatronet.gr', 'www.iatronet.gr', 'www.iatronet.gr/rss', 'health'],
     ['Zougla.gr', 'www.zougla.gr', 'www.zougla.gr/rss', 'international'],
-  ]),
+  ], 'el'),
   buildCountryGroup(49, 'CY', 'Cyprus', '$7–$12 RPM', [
     ['Cyprus Mail', 'cyprus-mail.com', 'cyprus-mail.com/feed/', 'international'],
     ['In-Cyprus (Philenews)', 'in-cyprus.philenews.com', 'in-cyprus.philenews.com/feed/', 'international'],
@@ -468,7 +468,7 @@ export const COUNTRIES_41_50: HighCpmCountryGroup[] = [
     ['Havadis Kıbrıs', 'www.havadiskibris.com', 'www.havadiskibris.com/feed/', 'international'],
     ['Cyprus Property News', 'www.news.cyprus-property-buyers.com', 'www.news.cyprus-property-buyers.com/feed/', 'business'],
     ['Cyprus Shipping News', 'cyprusshippingnews.com', 'cyprusshippingnews.com/feed/', 'business'],
-  ]),
+  ], 'el'),
   buildCountryGroup(50, 'MT', 'Malta', '$7–$13 RPM', [
     ['Times of Malta', 'timesofmalta.com', 'timesofmalta.com/rss', 'international'],
     ['MaltaToday', 'www.maltatoday.com.mt', 'www.maltatoday.com.mt/rss', 'politics'],

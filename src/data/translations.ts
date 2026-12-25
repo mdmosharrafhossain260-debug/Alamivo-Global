@@ -1,4 +1,14 @@
 import type { LanguageCode, LanguageMeta } from '../types';
+import {
+  buildExtendedFeatureLabels,
+  buildExtendedUiTranslations,
+  EXTENDED_CATEGORY_TRANSLATIONS,
+  EXTENDED_LANGUAGES,
+  EXTENDED_NOT_FOUND,
+  EXTENDED_SECTION_TRANSLATIONS,
+  EXTENDED_SOCIAL_NETWORK_NAMES,
+  EXTENDED_TIMEZONES,
+} from './extendedLanguages';
 
 export const TOP_LANGUAGES: LanguageMeta[] = [
   {
@@ -225,6 +235,7 @@ export const TOP_LANGUAGES: LanguageMeta[] = [
       'ALAMIVO — Jurnalisme digital independen global dan nasional. Jelajahi melampaui yang tak dikenal. Investigasi, ekonomi, dunia, teknologi, dan budaya.',
     headerNoticeText: 'Edisi Digital & Cetak ALAMIVO: Jelajahi Melampaui yang Tak Dikenal.',
   },
+  ...EXTENDED_LANGUAGES,
 ];
 
 export const LANGUAGE_MAP: Record<LanguageCode, LanguageMeta> = Object.fromEntries(
@@ -236,6 +247,7 @@ const NATIVE_DIGIT_MAPS: Partial<Record<LanguageCode, readonly string[]>> = {
   hi: ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'],
   ar: ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'],
   ur: ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'],
+  fa: ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'],
 };
 
 /**
@@ -415,6 +427,7 @@ const TIMEZONE_TO_LANG: Record<string, LanguageCode> = {
   'Asia/Makassar': 'id',
   'Asia/Jayapura': 'id',
   'Asia/Pontianak': 'id',
+  ...EXTENDED_TIMEZONES,
 };
 
 export function detectBrowserLocaleLanguage(): LanguageCode {
@@ -443,6 +456,22 @@ export function detectBrowserLocaleLanguage(): LanguageCode {
       if (lower.includes('-tr')) return 'tr';
       if (lower.includes('-kr')) return 'ko';
       if (lower.includes('-id')) return 'id';
+      if (lower.includes('-vn')) return 'vi';
+      if (lower.includes('-ir') || lower.includes('-af')) return 'fa';
+      if (lower.includes('-th')) return 'th';
+      if (lower.includes('-pl')) return 'pl';
+      if (lower.includes('-ua')) return 'uk';
+      if (lower.includes('-my') || lower.includes('-bn')) return 'ms';
+      if (lower.includes('-nl')) return 'nl';
+      if (lower.includes('-ro') || lower.includes('-md')) return 'ro';
+      if (lower.includes('-gr') || lower.includes('-cy')) return 'el';
+      if (lower.includes('-se')) return 'sv';
+      if (lower.includes('-cz')) return 'cs';
+      if (lower.includes('-hu')) return 'hu';
+      if (lower.includes('-il')) return 'he';
+      if (lower.includes('-dk')) return 'da';
+      if (lower.includes('-fi')) return 'fi';
+      if (lower.includes('-no')) return 'no';
       const base = lower.split('-')[0] as LanguageCode;
       if (LANGUAGE_MAP[base]) return base;
     }
@@ -3076,6 +3105,7 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UiStrings> = {
     explore: 'Jelajahi',
     more: 'Lainnya',
   },
+  ...buildExtendedUiTranslations(EN_UI),
 };
 
 export const SOCIAL_NETWORK_NAMES: Record<LanguageCode, Record<string, string>> = {
@@ -3237,6 +3267,7 @@ export const SOCIAL_NETWORK_NAMES: Record<LanguageCode, Record<string, string>> 
     Reddit: 'Reddit', Threads: 'Threads', Bluesky: 'Bluesky', TikTok: 'TikTok', Pinterest: 'Pinterest',
     WhatsApp: 'WhatsApp', Telegram: 'Telegram',
   },
+  ...EXTENDED_SOCIAL_NETWORK_NAMES,
 };
 
 export interface CategoryTranslation {
@@ -3602,6 +3633,7 @@ export const CATEGORY_TRANSLATIONS: Record<
     jobs: { name: 'Karier', description: 'Tren ketenagakerjaan dan karier jarak jauh.', subs: { 'govt-jobs': 'Sektor Publik', 'tech-careers': 'Karier Teknologi', 'skills-fellowships': 'Beasiswa & Pelatihan' } },
     special: { name: 'Laporan Khusus', description: 'Investigasi mendalam, iklim, dan liputan lapangan.', subs: { 'climate-dispatches': 'Iklim', 'on-the-ground': 'Liputan Lapangan' } },
   },
+  ...EXTENDED_CATEGORY_TRANSLATIONS,
 };
 
 export interface ExtraFeatureLabels {
@@ -3620,22 +3652,24 @@ export interface ExtraFeatureLabels {
   openLinkLabel: string;
 }
 
+const EN_FEATURE_LABELS: ExtraFeatureLabels = {
+  shareAndEarn: 'Share & Earn',
+  shareAffiliateCopied: 'Partner post & safe short link copied! Paste anywhere to share & earn.',
+  shareAllNetworks: 'Share on Social Media (Auto-Generates & Copies Post)',
+  autoPostCopiedToast: 'Full post with title, summary, hashtags & safe short link copied! Just paste to publish.',
+  postReadyHint: 'Clicking any network copies title, summary, hashtags, keywords & safe short link.',
+  detailsInCommentsTitle: 'Show "Details in Comments" Banner',
+  detailsInCommentsDefault: 'Details in Comments 👇',
+  sponsorAdOnCard: 'Include Sponsor Ad on Card',
+  chooseSponsorSlot: 'Select Sponsor Placement',
+  noSponsor: 'No Sponsor Strip',
+  readInCommentsBadge: 'Shared Link Preview',
+  externalResource: 'Recommended Partner Link',
+  openLinkLabel: 'Open Link',
+};
+
 export const FEATURE_LABELS: Record<LanguageCode, ExtraFeatureLabels> = {
-  en: {
-    shareAndEarn: 'Share & Earn',
-    shareAffiliateCopied: 'Partner post & safe short link copied! Paste anywhere to share & earn.',
-    shareAllNetworks: 'Share on Social Media (Auto-Generates & Copies Post)',
-    autoPostCopiedToast: 'Full post with title, summary, hashtags & safe short link copied! Just paste to publish.',
-    postReadyHint: 'Clicking any network copies title, summary, hashtags, keywords & safe short link.',
-    detailsInCommentsTitle: 'Show "Details in Comments" Banner',
-    detailsInCommentsDefault: 'Details in Comments 👇',
-    sponsorAdOnCard: 'Include Sponsor Ad on Card',
-    chooseSponsorSlot: 'Select Sponsor Placement',
-    noSponsor: 'No Sponsor Strip',
-    readInCommentsBadge: 'Shared Link Preview',
-    externalResource: 'Recommended Partner Link',
-    openLinkLabel: 'Open Link',
-  },
+  en: EN_FEATURE_LABELS,
   bn: {
     shareAndEarn: 'শেয়ার করে আয়',
     shareAffiliateCopied: 'অ্যাফিলিয়েট পোস্ট ও সংক্ষিপ্ত লিংক কপি হয়েছে! পেস্ট করে শেয়ার করুন ও আয় করুন।',
@@ -3861,6 +3895,7 @@ export const FEATURE_LABELS: Record<LanguageCode, ExtraFeatureLabels> = {
     externalResource: 'Tautan Web Pilihan',
     openLinkLabel: 'Buka Tautan',
   },
+  ...buildExtendedFeatureLabels(EN_FEATURE_LABELS),
 };
 
 export const NOT_FOUND_COPY: Record<
@@ -3947,6 +3982,7 @@ export const NOT_FOUND_COPY: Record<
     title: 'Laporan ini tidak dapat ditemukan',
     subtitle: 'Artikel atau rubrik mungkin telah dipindahkan, diarsipkan, atau belum tersedia dalam bahasa yang dipilih.',
   },
+  ...EXTENDED_NOT_FOUND,
 };
 
 export const SECTION_TRANSLATIONS: Record<Exclude<LanguageCode, 'en'>, Record<string, string>> = {
@@ -4280,6 +4316,7 @@ export const SECTION_TRANSLATIONS: Record<Exclude<LanguageCode, 'en'>, Record<st
     'sec-20': 'Laporan Khusus',
     'sec-11': 'Opini & Editorial',
   },
+  ...EXTENDED_SECTION_TRANSLATIONS,
 };
 
 export interface StaticPageEntry {
@@ -4561,6 +4598,150 @@ export function getStaticPageContent(
       terms: 'Ketentuan penggunaan dan hak cipta.',
       'ad-policy': 'Pemisahan jelas antara iklan komersial dan keputusan redaksi.',
     },
+    vi: {
+      about: ctx.siteTagline,
+      contact: 'Tòa soạn, liên hệ báo chí và hợp tác thương mại.',
+      editorial: 'Xác minh sự thật, tính độc lập và minh bạch nguồn tin.',
+      corrections: 'Trách nhiệm giải trình và đính chính với độc giả.',
+      privacy: `Cách ${ctx.siteName} bảo vệ tài khoản và quyền riêng tư của độc giả.`,
+      terms: 'Điều khoản sử dụng và bản quyền.',
+      'ad-policy': 'Phân tách rõ ràng giữa quảng cáo và quyết định biên tập.',
+    },
+    fa: {
+      about: ctx.siteTagline,
+      contact: 'تحریریه، درخواست‌های رسانه‌ای و همکاری‌های تجاری.',
+      editorial: 'راستی‌آزمایی، استقلال و شفافیت منابع.',
+      corrections: 'پاسخ‌گویی و اصلاح شفاف در برابر خوانندگان.',
+      privacy: `نحوه حفاظت ${ctx.siteName} از حساب‌ها و حریم خصوصی خوانندگان.`,
+      terms: 'شرایط استفاده و حقوق نشر.',
+      'ad-policy': 'تفکیک روشن میان تبلیغات و تصمیم‌های تحریریه.',
+    },
+    th: {
+      about: ctx.siteTagline,
+      contact: 'กองบรรณาธิการ ติดต่อสื่อมวลชน และความร่วมมือทางธุรกิจ',
+      editorial: 'การตรวจสอบข้อเท็จจริง ความเป็นอิสระ และความโปร่งใสของแหล่งข่าว',
+      corrections: 'ความรับผิดชอบและการแก้ไขข้อมูลอย่างโปร่งใสต่อผู้อ่าน',
+      privacy: `วิธีที่ ${ctx.siteName} คุ้มครองบัญชีและความเป็นส่วนตัวของผู้อ่าน`,
+      terms: 'ข้อกำหนดการใช้งานและลิขสิทธิ์',
+      'ad-policy': 'การแบ่งแยกอย่างชัดเจนระหว่างโฆษณาและการตัดสินใจด้านบรรณาธิการ',
+    },
+    pl: {
+      about: ctx.siteTagline,
+      contact: 'Redakcja, zapytania prasowe i partnerstwa handlowe.',
+      editorial: 'Weryfikacja faktów, niezależność i przejrzystość źródeł.',
+      corrections: 'Odpowiedzialność i jawne sprostowania dla czytelników.',
+      privacy: `Jak ${ctx.siteName} chroni konta i prywatność czytelników.`,
+      terms: 'Warunki korzystania i prawa autorskie.',
+      'ad-policy': 'Wyraźny rozdział reklamy od decyzji redakcyjnych.',
+    },
+    uk: {
+      about: ctx.siteTagline,
+      contact: 'Редакція, запити преси та комерційне партнерство.',
+      editorial: 'Перевірка фактів, незалежність і прозорість джерел.',
+      corrections: 'Відповідальність і прозорі спростування для читачів.',
+      privacy: `Як ${ctx.siteName} захищає облікові записи та приватність читачів.`,
+      terms: 'Умови використання та авторські права.',
+      'ad-policy': 'Чітке розмежування реклами та редакційних рішень.',
+    },
+    ms: {
+      about: ctx.siteTagline,
+      contact: 'Meja editorial, pertanyaan media dan kerjasama komersial.',
+      editorial: 'Pengesahan fakta, kebebasan dan ketelusan sumber.',
+      corrections: 'Akauntabiliti dan pembetulan telus kepada pembaca.',
+      privacy: `Cara ${ctx.siteName} melindungi akaun dan privasi pembaca.`,
+      terms: 'Terma penggunaan dan hak cipta.',
+      'ad-policy': 'Pemisahan jelas antara iklan dan keputusan editorial.',
+    },
+    nl: {
+      about: ctx.siteTagline,
+      contact: 'Redactie, persvragen en commerciële samenwerkingen.',
+      editorial: 'Factchecking, onafhankelijkheid en bronvermelding.',
+      corrections: 'Verantwoording en transparante correcties voor lezers.',
+      privacy: `Hoe ${ctx.siteName} lezersaccounts en privacy beschermt.`,
+      terms: 'Gebruiksvoorwaarden en auteursrecht.',
+      'ad-policy': 'Duidelijke scheiding tussen reclame en redactie.',
+    },
+    ro: {
+      about: ctx.siteTagline,
+      contact: 'Redacție, solicitări de presă și parteneriate comerciale.',
+      editorial: 'Verificarea faptelor, independență și transparența surselor.',
+      corrections: 'Responsabilitate și rectificări transparente pentru cititori.',
+      privacy: `Cum protejează ${ctx.siteName} conturile și confidențialitatea cititorilor.`,
+      terms: 'Termeni de utilizare și drepturi de autor.',
+      'ad-policy': 'Separare clară între publicitate și deciziile editoriale.',
+    },
+    el: {
+      about: ctx.siteTagline,
+      contact: 'Σύνταξη, ερωτήματα τύπου και εμπορικές συνεργασίες.',
+      editorial: 'Επαλήθευση γεγονότων, ανεξαρτησία και διαφάνεια πηγών.',
+      corrections: 'Λογοδοσία και διαφανείς διορθώσεις προς τους αναγνώστες.',
+      privacy: `Πώς το ${ctx.siteName} προστατεύει τους λογαριασμούς και το απόρρητο των αναγνωστών.`,
+      terms: 'Όροι χρήσης και πνευματικά δικαιώματα.',
+      'ad-policy': 'Σαφής διαχωρισμός διαφήμισης και συντακτικών αποφάσεων.',
+    },
+    sv: {
+      about: ctx.siteTagline,
+      contact: 'Redaktion, pressförfrågningar och kommersiella samarbeten.',
+      editorial: 'Faktagranskning, oberoende och källtransparens.',
+      corrections: 'Ansvarstagande och transparenta rättelser för läsarna.',
+      privacy: `Hur ${ctx.siteName} skyddar läsarkonton och integritet.`,
+      terms: 'Användarvillkor och upphovsrätt.',
+      'ad-policy': 'Tydlig skiljelinje mellan annonser och redaktionella beslut.',
+    },
+    cs: {
+      about: ctx.siteTagline,
+      contact: 'Redakce, tiskové dotazy a obchodní partnerství.',
+      editorial: 'Ověřování faktů, nezávislost a transparentnost zdrojů.',
+      corrections: 'Odpovědnost a otevřené opravy pro čtenáře.',
+      privacy: `Jak ${ctx.siteName} chrání účty a soukromí čtenářů.`,
+      terms: 'Podmínky užití a autorská práva.',
+      'ad-policy': 'Jasné oddělení reklamy od redakčních rozhodnutí.',
+    },
+    hu: {
+      about: ctx.siteTagline,
+      contact: 'Szerkesztőség, sajtómegkeresések és kereskedelmi partnerségek.',
+      editorial: 'Tényellenőrzés, függetlenség és forrástranszparencia.',
+      corrections: 'Elszámoltathatóság és átlátható helyreigazítások az olvasók felé.',
+      privacy: `Hogyan védi az ${ctx.siteName} az olvasói fiókokat és adatokat.`,
+      terms: 'Felhasználási feltételek és szerzői jogok.',
+      'ad-policy': 'Világos elválasztás a reklám és a szerkesztőségi döntések között.',
+    },
+    he: {
+      about: ctx.siteTagline,
+      contact: 'מערכת, פניות תקשורת ושיתופי פעולה מסחריים.',
+      editorial: 'אימות עובדות, עצמאות ושקיפות מקורות.',
+      corrections: 'אחריותיות ותיקונים שקופים עבור הקוראים.',
+      privacy: `כיצד ${ctx.siteName} מגן על חשבונות ופרטיות הקוראים.`,
+      terms: 'תנאי שימוש וזכויות יוצרים.',
+      'ad-policy': 'הפרדה ברורה בין פרסומות להחלטות מערכת.',
+    },
+    da: {
+      about: ctx.siteTagline,
+      contact: 'Redaktion, pressehenvendelser og kommercielle partnerskaber.',
+      editorial: 'Faktatjek, uafhængighed og kildegennemsigtighed.',
+      corrections: 'Ansvarlighed og åbne rettelser over for læserne.',
+      privacy: `Hvordan ${ctx.siteName} beskytter læserkonti og privatliv.`,
+      terms: 'Brugsvilkår og ophavsret.',
+      'ad-policy': 'Klar adskillelse mellem annoncering og redaktionelle beslutninger.',
+    },
+    fi: {
+      about: ctx.siteTagline,
+      contact: 'Toimitus, mediatiedustelut ja kaupalliset kumppanuudet.',
+      editorial: 'Faktantarkistus, riippumattomuus ja lähdeläpinäkyvyys.',
+      corrections: 'Vastuullisuus ja avoimet oikaisut lukijoille.',
+      privacy: `Näin ${ctx.siteName} suojaa lukijatilejä ja yksityisyyttä.`,
+      terms: 'Käyttöehdot ja tekijänoikeudet.',
+      'ad-policy': 'Selkeä ero mainonnan ja toimituksellisten päätösten välillä.',
+    },
+    no: {
+      about: ctx.siteTagline,
+      contact: 'Redaksjon, pressehenvendelser og kommersielle partnerskap.',
+      editorial: 'Faktasjekk, uavhengighet og kildeåpenhet.',
+      corrections: 'Ansvarlighet og åpne rettelser overfor leserne.',
+      privacy: `Hvordan ${ctx.siteName} beskytter leserkontoer og personvern.`,
+      terms: 'Bruksvilkår og opphavsrett.',
+      'ad-policy': 'Klart skille mellom annonsering og redaksjonelle beslutninger.',
+    },
   };
 
   const localizedBodyMap: Record<Exclude<LanguageCode, 'en' | 'bn'>, Record<typeof type, string[]>> = {
@@ -4732,6 +4913,198 @@ export function getStaticPageContent(
       terms: [`Seluruh jurnalisme orisinal dan fotografi di ${ctx.siteName} dilindungi hak cipta ${ctx.publisherName}.`],
       'ad-policy': ['Seluruh ruang bersponsor diberi label jelas dan tidak pernah memengaruhi keputusan editorial.'],
     },
+    vi: {
+      about: [
+        `${ctx.siteName} là tòa soạn kỹ thuật số độc lập cam kết đưa tin chính xác về thị trường toàn cầu, quản trị, công nghệ và các vấn đề công cộng.`,
+        `Xuất bản bởi ${ctx.publisherName} dưới sự điều hành của ${ctx.editorName}, với văn phòng tại New York, London, Toronto, Sydney và Dhaka.`,
+      ],
+      contact: [`Email: ${ctx.contactEmail}`, `Điện thoại: ${ctx.contactPhone}`, `Văn phòng: ${ctx.officeAddress}`],
+      editorial: [`Mọi bài viết trên ${ctx.siteName} đều qua kiểm chứng đa nguồn và duyệt biên tập trước khi xuất bản.`],
+      corrections: [`Khi có sai sót thực tế, ${ctx.siteName} nhanh chóng đính chính minh bạch (${ctx.contactEmail}).`],
+      privacy: ['Hồ sơ độc giả đăng nhập bằng Google chỉ lưu dấu trang và tùy chọn đọc. Chúng tôi không bao giờ bán dữ liệu cá nhân.'],
+      terms: [`Mọi nội dung báo chí và hình ảnh gốc trên ${ctx.siteName} thuộc bản quyền của ${ctx.publisherName}.`],
+      'ad-policy': ['Các nội dung tài trợ đều được gắn nhãn rõ ràng và không ảnh hưởng đến quyết định biên tập.'],
+    },
+    fa: {
+      about: [
+        `${ctx.siteName} یک تحریریه دیجیتال مستقل و متعهد به گزارشگری دقیق درباره بازارهای جهانی، حکمرانی، فناوری و امور عمومی است.`,
+        `منتشرشده توسط ${ctx.publisherName} با سردبیری ${ctx.editorName} و دفاتری در نیویورک، لندن، تورنتو، سیدنی و داکا.`,
+      ],
+      contact: [`ایمیل: ${ctx.contactEmail}`, `تلفن: ${ctx.contactPhone}`, `دفتر: ${ctx.officeAddress}`],
+      editorial: [`هر گزارش در ${ctx.siteName} پیش از انتشار از چند منبع راستی‌آزمایی و توسط تحریریه بررسی می‌شود.`],
+      corrections: [`در صورت خطای واقعی، ${ctx.siteName} به‌سرعت اصلاحیه شفاف منتشر می‌کند (${ctx.contactEmail}).`],
+      privacy: ['حساب خوانندگان متصل به گوگل فقط نشانک‌ها و تنظیمات مطالعه را ذخیره می‌کند. ما هرگز داده‌های شخصی را نمی‌فروشیم.'],
+      terms: [`تمامی مطالب و تصاویر اصلی در ${ctx.siteName} تحت کپی‌رایت ${ctx.publisherName} محفوظ است.`],
+      'ad-policy': ['تمامی فضاهای حمایت‌شده به‌وضوح مشخص می‌شوند و بر استقلال تحریریه تأثیر نمی‌گذارند.'],
+    },
+    th: {
+      about: [
+        `${ctx.siteName} เป็นกองบรรณาธิการดิจิทัลอิสระที่มุ่งมั่นรายงานข่าวอย่างแม่นยำเกี่ยวกับตลาดโลก การกำกับดูแล เทคโนโลยี และประเด็นสาธารณะ`,
+        `จัดพิมพ์โดย ${ctx.publisherName} ภายใต้การดูแลของ ${ctx.editorName} พร้อมสำนักงานในนิวยอร์ก ลอนดอน โตรอนโต ซิดนีย์ และธากา`,
+      ],
+      contact: [`อีเมล: ${ctx.contactEmail}`, `โทรศัพท์: ${ctx.contactPhone}`, `สำนักงาน: ${ctx.officeAddress}`],
+      editorial: [`ทุกรายงานบน ${ctx.siteName} ผ่านการตรวจสอบจากหลายแหล่งข่าวและการพิจารณาของบรรณาธิการก่อนเผยแพร่`],
+      corrections: [`หากเกิดข้อผิดพลาด ${ctx.siteName} จะแก้ไขข้อมูลอย่างรวดเร็วและโปร่งใส (${ctx.contactEmail})`],
+      privacy: ['บัญชีผู้อ่านที่เข้าสู่ระบบผ่าน Google จะเก็บเฉพาะบุ๊กมาร์กและการตั้งค่าการอ่าน เราไม่ขายข้อมูลส่วนบุคคล'],
+      terms: [`บทความและภาพถ่ายต้นฉบับทั้งหมดบน ${ctx.siteName} ได้รับการคุ้มครองลิขสิทธิ์โดย ${ctx.publisherName}`],
+      'ad-policy': ['พื้นที่โฆษณาทั้งหมดมีการระบุอย่างชัดเจนและไม่มีผลต่อความเป็นอิสระของกองบรรณาธิการ'],
+    },
+    pl: {
+      about: [
+        `${ctx.siteName} to niezależna redakcja cyfrowa dostarczająca rzetelne relacje o rynkach światowych, polityce, technologii i sprawach publicznych.`,
+        `Wydawany przez ${ctx.publisherName} pod redakcją ${ctx.editorName}, z biurami w Nowym Jorku, Londynie, Toronto, Sydney i Dhace.`,
+      ],
+      contact: [`E-mail: ${ctx.contactEmail}`, `Telefon: ${ctx.contactPhone}`, `Biuro: ${ctx.officeAddress}`],
+      editorial: [`Każdy artykuł w ${ctx.siteName} przechodzi wieloźródłową weryfikację i recenzję redakcyjną przed publikacją.`],
+      corrections: [`W razie błędu merytorycznego ${ctx.siteName} publikuje szybkie i jawne sprostowanie (${ctx.contactEmail}).`],
+      privacy: ['Konta czytelników logujących się przez Google zapisują tylko zakładki i preferencje. Nie sprzedajemy danych osobowych.'],
+      terms: [`Wszystkie oryginalne teksty i zdjęcia w ${ctx.siteName} podlegają prawom autorskim ${ctx.publisherName}.`],
+      'ad-policy': ['Treści sponsorowane są wyraźnie oznaczone i nie wpływają na niezależność redakcji.'],
+    },
+    uk: {
+      about: [
+        `${ctx.siteName} — незалежна цифрова редакція, присвячена точному висвітленню світових ринків, політики, технологій і суспільних подій.`,
+        `Видається ${ctx.publisherName} під керівництвом ${ctx.editorName} із бюро в Нью-Йорку, Лондоні, Торонто, Сіднеї та Дацці.`,
+      ],
+      contact: [`E-mail: ${ctx.contactEmail}`, `Телефон: ${ctx.contactPhone}`, `Офіс: ${ctx.officeAddress}`],
+      editorial: [`Кожен матеріал на ${ctx.siteName} проходить багатоджерельну перевірку та редакційний розгляд перед публікацією.`],
+      corrections: [`У разі фактичної помилки ${ctx.siteName} оперативно публікує прозоре спростування (${ctx.contactEmail}).`],
+      privacy: ['Профілі Google зберігають лише закладки та налаштування читання. Ми ніколи не продаємо персональні дані.'],
+      terms: [`Усі оригінальні матеріали й фотографії на ${ctx.siteName} захищені авторським правом ${ctx.publisherName}.`],
+      'ad-policy': ['Усі спонсоровані матеріали чітко позначені та не впливають на редакційну політику.'],
+    },
+    ms: {
+      about: [
+        `${ctx.siteName} ialah bilik berita digital bebas yang komited kepada laporan tepat mengenai pasaran global, tadbir urus, teknologi dan hal ehwal awam.`,
+        `Diterbitkan oleh ${ctx.publisherName} di bawah pimpinan ${ctx.editorName}, dengan biro di New York, London, Toronto, Sydney dan Dhaka.`,
+      ],
+      contact: [`E-mel: ${ctx.contactEmail}`, `Telefon: ${ctx.contactPhone}`, `Pejabat: ${ctx.officeAddress}`],
+      editorial: [`Setiap laporan di ${ctx.siteName} melalui pengesahan pelbagai sumber dan semakan editorial sebelum diterbitkan.`],
+      corrections: [`Jika berlaku kesilapan fakta, ${ctx.siteName} segera menerbitkan pembetulan telus (${ctx.contactEmail}).`],
+      privacy: ['Profil pembaca Google hanya menyimpan penanda buku dan keutamaan bacaan. Kami tidak pernah menjual data peribadi.'],
+      terms: [`Semua penulisan dan fotografi asal di ${ctx.siteName} dilindungi hak cipta ${ctx.publisherName}.`],
+      'ad-policy': ['Semua kandungan tajaan dilabel jelas dan tidak memengaruhi keputusan editorial.'],
+    },
+    nl: {
+      about: [
+        `${ctx.siteName} is een onafhankelijke digitale redactie voor nauwkeurige verslaggeving over wereldmarkten, bestuur, technologie en publieke zaken.`,
+        `Uitgegeven door ${ctx.publisherName} onder hoofdredactie van ${ctx.editorName}, met bureaus in New York, Londen, Toronto, Sydney en Dhaka.`,
+      ],
+      contact: [`E-mail: ${ctx.contactEmail}`, `Telefoon: ${ctx.contactPhone}`, `Kantoor: ${ctx.officeAddress}`],
+      editorial: [`Elk artikel op ${ctx.siteName} wordt vóór publicatie door meerdere bronnen gecontroleerd en redactioneel beoordeeld.`],
+      corrections: [`Bij feitelijke onjuistheden publiceert ${ctx.siteName} direct een transparante correctie (${ctx.contactEmail}).`],
+      privacy: ['Met Google ingelogde lezersprofielen bewaren alleen bladwijzers en leesvoorkeuren. Wij verkopen nooit persoonsgegevens.'],
+      terms: [`Alle originele journalistiek en fotografie op ${ctx.siteName} is auteursrechtelijk beschermd door ${ctx.publisherName}.`],
+      'ad-policy': ['Gesponsorde uitingen worden duidelijk gemarkeerd en beïnvloeden de redactie nooit.'],
+    },
+    ro: {
+      about: [
+        `${ctx.siteName} este o redacție digitală independentă dedicată jurnalismului riguros despre piețele globale, guvernanță, tehnologie și afaceri publice.`,
+        `Publicat de ${ctx.publisherName} sub coordonarea lui ${ctx.editorName}, cu birouri în New York, Londra, Toronto, Sydney și Dhaka.`,
+      ],
+      contact: [`E-mail: ${ctx.contactEmail}`, `Telefon: ${ctx.contactPhone}`, `Birou: ${ctx.officeAddress}`],
+      editorial: [`Fiecare articol publicat pe ${ctx.siteName} trece prin verificare din surse multiple și revizie editorială.`],
+      corrections: [`În cazul unei erori factuale, ${ctx.siteName} publică rapid o rectificare transparentă (${ctx.contactEmail}).`],
+      privacy: ['Profilurile conectate prin Google salvează doar marcaje și preferințe de lectură. Nu vindem niciodată date personale.'],
+      terms: [`Tot conținutul original și fotografiile de pe ${ctx.siteName} sunt protejate de drepturile ${ctx.publisherName}.`],
+      'ad-policy': ['Spațiile sponsorizate sunt etichetate clar și nu influențează deciziile editoriale.'],
+    },
+    el: {
+      about: [
+        `Το ${ctx.siteName} είναι ένα ανεξάρτητο ψηφιακό ειδησεογραφικό μέσο αφιερωμένο στην ακριβή κάλυψη των διεθνών αγορών, της διακυβέρνησης, της τεχνολογίας και των δημόσιων υποθέσεων.`,
+        `Εκδίδεται από το ${ctx.publisherName} υπό τη διεύθυνση του ${ctx.editorName}, με γραφεία σε Νέα Υόρκη, Λονδίνο, Τορόντο, Σίδνεϊ και Ντάκα.`,
+      ],
+      contact: [`Email: ${ctx.contactEmail}`, `Τηλέφωνο: ${ctx.contactPhone}`, `Γραφεία: ${ctx.officeAddress}`],
+      editorial: [`Κάθε ρεπορτάζ στο ${ctx.siteName} ελέγχεται από πολλαπλές πηγές και συντακτική ομάδα πριν τη δημοσίευση.`],
+      corrections: [`Σε περίπτωση πραγματικού λάθους, το ${ctx.siteName} δημοσιεύει άμεσα διαφανή διόρθωση (${ctx.contactEmail}).`],
+      privacy: ['Τα προφίλ αναγνωστών μέσω Google αποθηκεύουν μόνο σελιδοδείκτες και προτιμήσεις. Δεν πωλούμε ποτέ προσωπικά δεδομένα.'],
+      terms: [`Όλα τα πρωτότυπα άρθρα και οι φωτογραφίες στο ${ctx.siteName} προστατεύονται από πνευματικά δικαιώματα του ${ctx.publisherName}.`],
+      'ad-policy': ['Οι χορηγούμενες καταχωρίσεις επισημαίνονται σαφώς και δεν επηρεάζουν τη συντακτική ανεξαρτησία.'],
+    },
+    sv: {
+      about: [
+        `${ctx.siteName} är en oberoende digital redaktion dedikerad till noggrann rapportering om globala marknader, styrning, teknik och samhällsfrågor.`,
+        `Utgiven av ${ctx.publisherName} under chefredaktör ${ctx.editorName}, med redaktioner i New York, London, Toronto, Sydney och Dhaka.`,
+      ],
+      contact: [`E-post: ${ctx.contactEmail}`, `Telefon: ${ctx.contactPhone}`, `Kontor: ${ctx.officeAddress}`],
+      editorial: [`Varje artikel på ${ctx.siteName} genomgår källkontroll från flera källor och redaktionell granskning.`],
+      corrections: [`Vid faktafel publicerar ${ctx.siteName} skyndsamt en transparent rättelse (${ctx.contactEmail}).`],
+      privacy: ['Läsarprofiler via Google sparar endast bokmärken och läsinställningar. Vi säljer aldrig personuppgifter.'],
+      terms: [`All originaljournalistik och fotografi på ${ctx.siteName} är upphovsrättsskyddad av ${ctx.publisherName}.`],
+      'ad-policy': ['Sponsrat innehåll är tydligt märkt och påverkar aldrig redaktionella beslut.'],
+    },
+    cs: {
+      about: [
+        `${ctx.siteName} je nezávislá digitální redakce zaměřená na přesné zpravodajství o světových trzích, vládnutí, technologiích a veřejných záležitostech.`,
+        `Vydává ${ctx.publisherName} pod vedením ${ctx.editorName}, s kancelářemi v New Yorku, Londýně, Torontu, Sydney a Dháce.`,
+      ],
+      contact: [`E-mail: ${ctx.contactEmail}`, `Telefon: ${ctx.contactPhone}`, `Kancelář: ${ctx.officeAddress}`],
+      editorial: [`Každý článek na ${ctx.siteName} prochází před vydáním ověřením z více zdrojů a redakční kontrolou.`],
+      corrections: [`V případě věcné chyby ${ctx.siteName} neprodleně zveřejní transparentní opravu (${ctx.contactEmail}).`],
+      privacy: ['Profily přihlášené přes Google ukládají jen záložky a nastavení čtení. Osobní údaje nikdy neprodáváme.'],
+      terms: [`Veškerá původní žurnalistika a fotografie na ${ctx.siteName} jsou chráněny autorskými právy ${ctx.publisherName}.`],
+      'ad-policy': ['Sponzorovaný obsah je zřetelně označen a nikdy neovlivňuje redakční nezávislost.'],
+    },
+    hu: {
+      about: [
+        `Az ${ctx.siteName} független digitális szerkesztőség, amely pontos tudósításokat közöl a globális piacokról, a kormányzásról, a technológiáról és a közügyekről.`,
+        `Kiadja a ${ctx.publisherName}, főszerkesztő: ${ctx.editorName}; irodáink New Yorkban, Londonban, Torontóban, Sydney-ben és Dakkában találhatók.`,
+      ],
+      contact: [`E-mail: ${ctx.contactEmail}`, `Telefon: ${ctx.contactPhone}`, `Iroda: ${ctx.officeAddress}`],
+      editorial: [`Az ${ctx.siteName} minden cikke többforrásos ellenőrzésen és szerkesztői jóváhagyáson esik át megjelenés előtt.`],
+      corrections: [`Ténybeli hiba esetén az ${ctx.siteName} haladéktalanul és átláthatóan helyreigazítást közöl (${ctx.contactEmail}).`],
+      privacy: ['A Google-fiókkal belépett olvasói profilok csak könyvjelzőket és beállításokat tárolnak. Személyes adatokat soha nem értékesítünk.'],
+      terms: [`Az ${ctx.siteName} minden eredeti írása és fotója a ${ctx.publisherName} szerzői jogi védelme alatt áll.`],
+      'ad-policy': ['A szponzorált tartalmak egyértelműen jelöltek, és nem befolyásolják a szerkesztőségi döntéseket.'],
+    },
+    he: {
+      about: [
+        `${ctx.siteName} היא מערכת חדשות דיגיטלית עצמאית המחויבת לדיווח מדויק על שווקים גלובליים, ממשל, טכנולוגיה וענייני ציבור.`,
+        `יוצא לאור על ידי ${ctx.publisherName} בעריכת ${ctx.editorName}, עם שלוחות בניו יורק, לונדון, טורונטו, סידני ודאקה.`,
+      ],
+      contact: [`דוא״ל: ${ctx.contactEmail}`, `טלפון: ${ctx.contactPhone}`, `משרדים: ${ctx.officeAddress}`],
+      editorial: [`כל ידיעה ב-${ctx.siteName} עוברת אימות ממספר מקורות ובדיקת עריכה לפני הפרסום.`],
+      corrections: [`במקרה של טעות עובדתית, ${ctx.siteName} מפרסם במהירות תיקון שקוף (${ctx.contactEmail}).`],
+      privacy: ['פרופילי קוראים המחוברים דרך Google שומרים רק סימניות והעדפות קריאה. איננו מוכרים מידע אישי.'],
+      terms: [`כל התוכן העיתונאי והצילומים המקוריים ב-${ctx.siteName} מוגנים בזכויות היוצרים של ${ctx.publisherName}.`],
+      'ad-policy': ['תכנים ממומנים מסומנים בבירור ואינם משפיעים על החלטות המערכת.'],
+    },
+    da: {
+      about: [
+        `${ctx.siteName} er en uafhængig digital redaktion med fokus på præcis dækning af globale markeder, ledelse, teknologi og samfundsforhold.`,
+        `Udgivet af ${ctx.publisherName} under chefredaktør ${ctx.editorName}, med kontorer i New York, London, Toronto, Sydney og Dhaka.`,
+      ],
+      contact: [`E-mail: ${ctx.contactEmail}`, `Telefon: ${ctx.contactPhone}`, `Kontor: ${ctx.officeAddress}`],
+      editorial: [`Alle artikler på ${ctx.siteName} gennemgår kildekontrol fra flere kilder og redaktionel gennemgang.`],
+      corrections: [`Ved faktuelle fejl udsender ${ctx.siteName} hurtigt en gennemsigtig rettelse (${ctx.contactEmail}).`],
+      privacy: ['Læserprofiler via Google gemmer kun bogmærker og læseindstillinger. Vi sælger aldrig personoplysninger.'],
+      terms: [`Al original journalistik og fotografi på ${ctx.siteName} er beskyttet af ${ctx.publisherName}s ophavsret.`],
+      'ad-policy': ['Sponsoreret indhold er tydeligt mærket og påvirker aldrig redaktionelle beslutninger.'],
+    },
+    fi: {
+      about: [
+        `${ctx.siteName} on riippumaton digitaalinen toimitus, joka tuottaa tarkkaa uutisointia globaaleista markkinoista, hallinnosta, teknologiasta ja yhteiskunnallisista asioista.`,
+        `Julkaisija ${ctx.publisherName}, päätoimittaja ${ctx.editorName}; toimituksemme toimivat New Yorkissa, Lontoossa, Torontossa, Sydneyssä ja Dhakassa.`,
+      ],
+      contact: [`Sähköposti: ${ctx.contactEmail}`, `Puhelin: ${ctx.contactPhone}`, `Toimisto: ${ctx.officeAddress}`],
+      editorial: [`Jokainen ${ctx.siteName}-artikkeli käy läpi usean lähteen tarkistuksen ja toimituksellisen arvion ennen julkaisua.`],
+      corrections: [`Asiavirheen sattuessa ${ctx.siteName} julkaisee nopeasti avoimen oikaisun (${ctx.contactEmail}).`],
+      privacy: ['Google-kirjautumisella luodut profiilit tallentavat vain kirjanmerkkejä ja lukuasetuksia. Emme koskaan myy henkilötietoja.'],
+      terms: [`Kaikki alkuperäinen journalismi ja valokuvaus ${ctx.siteName}-palvelussa on suojattu ${ctx.publisherName}:n tekijänoikeuksilla.`],
+      'ad-policy': ['Sponsoroidut sisällöt on merkitty selkeästi eivätkä ne vaikuta toimituksen riippumattomuuteen.'],
+    },
+    no: {
+      about: [
+        `${ctx.siteName} er en uavhengig digital redaksjon som leverer nøyaktig journalistikk om globale markeder, styring, teknologi og samfunnsspørsmål.`,
+        `Utgitt av ${ctx.publisherName} under redaktør ${ctx.editorName}, med kontorer i New York, London, Toronto, Sydney og Dhaka.`,
+      ],
+      contact: [`E-post: ${ctx.contactEmail}`, `Telefon: ${ctx.contactPhone}`, `Kontor: ${ctx.officeAddress}`],
+      editorial: [`Hver artikkel på ${ctx.siteName} går gjennom kildekontroll fra flere kilder og redaksjonell vurdering.`],
+      corrections: [`Ved faktiske feil publiserer ${ctx.siteName} raskt en åpen rettelse (${ctx.contactEmail}).`],
+      privacy: ['Leserprofiler via Google lagrer kun bokmerker og leseinnstillinger. Vi selger aldri personopplysninger.'],
+      terms: [`All original journalistikk og fotografi på ${ctx.siteName} er opphavsrettslig beskyttet av ${ctx.publisherName}.`],
+      'ad-policy': ['Sponset innhold er tydelig merket og påvirker aldri redaksjonelle beslutninger.'],
+    },
   };
 
   const privacyExtraByLang: Partial<Record<LanguageCode, string>> = {
@@ -4750,6 +5123,22 @@ export function getStaticPageContent(
     tr: `Google AdSense ve üçüncü taraf çerezleri: Google dahil reklam ortakları ilgili reklamları göstermek için çerez kullanabilir. Kişiselleştirilmiş reklamları https://adssettings.google.com üzerinden kapatabilir veya ${ctx.contactEmail} adresine yazabilirsiniz.`,
     ko: `Google AdSense 및 제3자 쿠키: Google을 포함한 광고 파트너는 관련 광고를 표시하기 위해 쿠키를 사용할 수 있습니다. https://adssettings.google.com에서 맞춤형 광고를 해제하거나 ${ctx.contactEmail}로 문의할 수 있습니다.`,
     id: `Google AdSense dan cookie pihak ketiga: Mitra periklanan termasuk Google dapat menggunakan cookie untuk menampilkan iklan yang relevan. Anda dapat menonaktifkan iklan yang dipersonalisasi di https://adssettings.google.com atau menghubungi ${ctx.contactEmail}.`,
+    vi: `Google AdSense và cookie bên thứ ba: Các đối tác quảng cáo bao gồm Google có thể sử dụng cookie để hiển thị quảng cáo phù hợp. Bạn có thể tắt quảng cáo cá nhân hóa tại https://adssettings.google.com hoặc liên hệ ${ctx.contactEmail}.`,
+    fa: `Google AdSense و کوکی‌های شخص ثالث: شرکای تبلیغاتی از جمله Google ممکن است برای نمایش تبلیغات مرتبط از کوکی استفاده کنند. می‌توانید تبلیغات شخصی‌سازی‌شده را در https://adssettings.google.com غیرفعال کنید یا با ${ctx.contactEmail} تماس بگیرید.`,
+    th: `Google AdSense และคุกกี้บุคคลที่สาม: พันธมิตรโฆษณารวมถึง Google อาจใช้คุกกี้เพื่อแสดงโฆษณาที่เกี่ยวข้อง คุณสามารถปิดโฆษณาที่ปรับให้เหมาะกับแต่ละบุคคลได้ที่ https://adssettings.google.com หรือติดต่อ ${ctx.contactEmail}`,
+    pl: `Google AdSense i pliki cookie stron trzecich: Partnerzy reklamowi, w tym Google, mogą używać plików cookie do wyświetlania trafnych reklam. Reklamy spersonalizowane można wyłączyć na https://adssettings.google.com lub pisząc na ${ctx.contactEmail}.`,
+    uk: `Google AdSense і файли cookie третіх сторін: Рекламні партнери, зокрема Google, можуть використовувати cookie для показу релевантної реклами. Персоналізовану рекламу можна вимкнути на https://adssettings.google.com або звернутися на ${ctx.contactEmail}.`,
+    ms: `Google AdSense dan kuki pihak ketiga: Rakan pengiklanan termasuk Google mungkin menggunakan kuki untuk memaparkan iklan yang relevan. Anda boleh mematikan iklan diperibadikan di https://adssettings.google.com atau hubungi ${ctx.contactEmail}.`,
+    nl: `Google AdSense en cookies van derden: Advertentiepartners waaronder Google kunnen cookies gebruiken om relevante advertenties te tonen. Gepersonaliseerde advertenties kunt u uitschakelen via https://adssettings.google.com of via ${ctx.contactEmail}.`,
+    ro: `Google AdSense și cookie-uri terțe: Partenerii de publicitate, inclusiv Google, pot utiliza cookie-uri pentru a afișa reclame relevante. Puteți dezactiva reclamele personalizate la https://adssettings.google.com sau contactând ${ctx.contactEmail}.`,
+    el: `Google AdSense και cookies τρίτων: Οι διαφημιστικοί συνεργάτες συμπεριλαμβανομένης της Google ενδέχεται να χρησιμοποιούν cookies για σχετικές διαφημίσεις. Μπορείτε να απενεργοποιήσετε τις εξατομικευμένες διαφημίσεις στο https://adssettings.google.com ή μέσω ${ctx.contactEmail}.`,
+    sv: `Google AdSense och tredjepartscookies: Annonspartners inklusive Google kan använda cookies för att visa relevanta annonser. Du kan stänga av anpassade annonser på https://adssettings.google.com eller kontakta ${ctx.contactEmail}.`,
+    cs: `Google AdSense a soubory cookie třetích stran: Reklamní partneři včetně Google mohou používat cookies k zobrazování relevantních reklam. Personalizované reklamy můžete vypnout na https://adssettings.google.com nebo napsat na ${ctx.contactEmail}.`,
+    hu: `Google AdSense és harmadik fél cookie-k: A hirdetési partnerek, köztük a Google, cookie-kat használhatnak releváns hirdetések megjelenítéséhez. A személyre szabott hirdetéseket a https://adssettings.google.com oldalon kapcsolhatja ki, vagy írjon a ${ctx.contactEmail} címre.`,
+    he: `Google AdSense וקובצי Cookie של צד שלישי: שותפי פרסום כולל Google עשויים להשתמש בקובצי Cookie להצגת מודעות רלוונטיות. ניתן לבטל מודעות מותאמות אישית ב-https://adssettings.google.com או לפנות אל ${ctx.contactEmail}.`,
+    da: `Google AdSense og tredjepartscookies: Annoncepartnere herunder Google kan bruge cookies til at vise relevante annoncer. Du kan fravælge tilpassede annoncer på https://adssettings.google.com eller kontakte ${ctx.contactEmail}.`,
+    fi: `Google AdSense ja kolmannen osapuolen evästeet: Mainoskumppanit, mukaan lukien Google, voivat käyttää evästeitä osuvien mainosten näyttämiseen. Voit poistaa personoidut mainokset käytöstä osoitteessa https://adssettings.google.com tai ottamalla yhteyttä osoitteeseen ${ctx.contactEmail}.`,
+    no: `Google AdSense og tredjeparts informasjonskapsler: Annonsepartnere inkludert Google kan bruke informasjonskapsler til å vise relevante annonser. Du kan slå av tilpassede annonser på https://adssettings.google.com eller kontakte ${ctx.contactEmail}.`,
   };
   const localizedPrivacyExtra =
     type === 'privacy' && privacyExtraByLang[lang]

@@ -1,3 +1,5 @@
+import { EXTENDED_CORE_DICTIONARY } from './extendedLanguages';
+
 export type NonEnTargetLang =
   | 'bn'
   | 'zh'
@@ -13,7 +15,23 @@ export type NonEnTargetLang =
   | 'it'
   | 'tr'
   | 'ko'
-  | 'id';
+  | 'id'
+  | 'vi'
+  | 'fa'
+  | 'th'
+  | 'pl'
+  | 'uk'
+  | 'ms'
+  | 'nl'
+  | 'ro'
+  | 'el'
+  | 'sv'
+  | 'cs'
+  | 'hu'
+  | 'he'
+  | 'da'
+  | 'fi'
+  | 'no';
 
 /**
  * Curated high-frequency newsroom & editorial dictionary across all 15 non-English editions.
@@ -100,7 +118,12 @@ export const NEWSROOM_DICTIONARY: Record<string, Partial<Record<NonEnTargetLang,
 
 const LOWER_DICT_INDEX = new Map<string, Partial<Record<NonEnTargetLang, string>>>();
 for (const [engTerm, translations] of Object.entries(NEWSROOM_DICTIONARY)) {
-  LOWER_DICT_INDEX.set(engTerm.trim().toLowerCase(), translations);
+  LOWER_DICT_INDEX.set(engTerm.trim().toLowerCase(), { ...translations });
+}
+for (const [engTerm, extTr] of Object.entries(EXTENDED_CORE_DICTIONARY)) {
+  const key = engTerm.trim().toLowerCase();
+  const prev = LOWER_DICT_INDEX.get(key) || {};
+  LOWER_DICT_INDEX.set(key, { ...prev, ...extTr });
 }
 
 /**
@@ -142,10 +165,10 @@ export function buildGlossaryPromptHints(targetLang: string, sourceTexts: string
   if (!combined) return '';
 
   const pairs: string[] = [];
-  for (const [engTerm, trMap] of Object.entries(NEWSROOM_DICTIONARY)) {
+  for (const [engTerm, trMap] of LOWER_DICT_INDEX.entries()) {
     const targetVal = trMap[lang];
     if (!targetVal || engTerm.length < 3) continue;
-    if (combined.includes(engTerm.toLowerCase())) {
+    if (combined.includes(engTerm)) {
       pairs.push(`${engTerm} => ${targetVal}`);
       if (pairs.length >= 24) break;
     }

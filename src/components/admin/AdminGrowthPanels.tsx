@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   CheckCircle2,
   Copy,
@@ -15,76 +15,73 @@ import { TOP_LANGUAGES } from '../../data/translations';
 import { getAuthHeaders } from '../../utils/authHeaders';
 import type {
   AdminTabId,
-  AiUsageSummary,
   PortalSettings,
-  PublishingLogEntry,
   TrafficCampaign,
-  TranslationFailureLog,
 } from '../../types';
 
 const TRAFFIC_PLATFORMS = [
   {
     id: 'google-news',
-    name: 'Google News & Discover',
-    cost: 'Free ($0)',
-    rpm: 'Tier-1 High CPM',
-    bestFor: 'Breaking news, large 1200px hero photos, Key Takeaways',
+    name: 'গুগল নিউজ ও ডিসকভার',
+    cost: 'বিনামূল্যে ($0)',
+    rpm: 'উচ্চ সিপিএম (Tier-1)',
+    bestFor: 'ব্রেকিং নিউজ, বড় ১২০০px কভার ছবি, মূল সারসংক্ষেপ',
     url: 'https://publishercenter.google.com/',
   },
   {
     id: 'msn-start',
-    name: 'Microsoft Start / MSN Hub',
-    cost: 'Free Revenue Share',
-    rpm: 'Very High Desktop RPM',
-    bestFor: 'Finance, Tech, World Politics, Lifestyle',
+    name: 'মাইক্রোসফট স্টার্ট / এমএসএন হাব',
+    cost: 'বিনামূল্যে রেভিনিউ শেয়ার',
+    rpm: 'অত্যন্ত উচ্চ ডেস্কটপ RPM',
+    bestFor: 'অর্থনীতি, প্রযুক্তি, বিশ্ব রাজনীতি, লাইফস্টাইল',
     url: 'https://www.msn.com/en-us/msnpartnerhub',
   },
   {
     id: 'flipboard',
-    name: 'Flipboard Publisher',
-    cost: 'Free ($0)',
-    rpm: 'High Tier-1 RPM',
-    bestFor: 'Curated tech, business, world explainers',
+    name: 'ফ্লিপবোর্ড পাবলিশার',
+    cost: 'বিনামূল্যে ($0)',
+    rpm: 'উচ্চ Tier-1 RPM',
+    bestFor: 'বাছাইকৃত প্রযুক্তি, ব্যবসা ও বিশ্ব বিশ্লেষণ',
     url: 'https://about.flipboard.com/publishers/',
   },
   {
     id: 'apple-news',
-    name: 'Apple News Format',
-    cost: 'Free ($0)',
-    rpm: 'Premium iOS CPM',
-    bestFor: 'US, UK, Canada & Australia mobile readers',
+    name: 'অ্যাপল নিউজ ফরম্যাট',
+    cost: 'বিনামূল্যে ($0)',
+    rpm: 'প্রিমিয়াম iOS CPM',
+    bestFor: 'যুক্তরাষ্ট্র, যুক্তরাজ্য, কানাডা ও অস্ট্রেলিয়ার মোবাইল পাঠক',
     url: 'https://www.icloud.com/newspublisher/',
   },
   {
     id: 'smartnews',
-    name: 'SmartNews & NewsBreak',
-    cost: 'USA Local & National',
-    rpm: 'Strong US Mobile RPM',
-    bestFor: 'Fast US trending headlines & metro stories',
+    name: 'স্মার্টনিউজ ও নিউজব্রেক',
+    cost: 'যুক্তরাষ্ট্র স্থানীয় ও জাতীয়',
+    rpm: 'শক্তিশালী ইউএস মোবাইল RPM',
+    bestFor: 'দ্রুত ট্রেন্ডিং শিরোনাম ও শহরের সংবাদ',
     url: 'https://www.smartnews.com/en/publishers/',
   },
   {
     id: 'pinterest',
-    name: 'Pinterest Rich Pins',
-    cost: 'Free / $3+ Boost',
-    rpm: 'High Consumer CPM',
-    bestFor: 'Long-tail evergreen guides, lifestyle, markets, deals',
+    name: 'পিন্টারেস্ট রিচ পিনস',
+    cost: 'বিনামূল্যে / $3+ বুস্ট',
+    rpm: 'উচ্চ কনজিউমার CPM',
+    bestFor: 'চিরসবুজ গাইড, লাইফস্টাইল, বাজার ও অফার',
     url: 'https://www.pinterest.com/business/hub/',
   },
   {
     id: 'reddit',
-    name: 'Reddit Niche Subreddits',
-    cost: 'Free / $0.10 CPC',
-    rpm: 'High Tech & Finance RPM',
+    name: 'রেডিট নিশ সাবরেডিট',
+    cost: 'বিনামূল্যে / $0.10 CPC',
+    rpm: 'উচ্চ প্রযুক্তি ও অর্থনীতি RPM',
     bestFor: 'r/news, r/worldnews, r/technology, r/economics, r/stocks',
     url: 'https://ads.reddit.com/',
   },
   {
     id: 'quora-linkedin',
-    name: 'Quora Spaces & LinkedIn',
-    cost: 'Free / B2B Boost',
-    rpm: 'Highest B2B Finance CPM',
-    bestFor: 'Economy, AI, Geopolitics, Business Markets',
+    name: 'কোরা স্পেসেস ও লিংকডইন',
+    cost: 'বিনামূল্যে / B2B বুস্ট',
+    rpm: 'সর্বোচ্চ B2B অর্থনীতি CPM',
+    bestFor: 'অর্থনীতি, এআই, ভূ-রাজনীতি, ব্যবসা ও বাজার',
     url: 'https://www.linkedin.com/campaignmanager',
   },
 ];
@@ -96,93 +93,9 @@ export function AdminOverviewPanel({
   onSwitchTab: (t: AdminTabId) => void;
   onOpenCard: (articleId: string) => void;
 }) {
-  const { allArticles, categories, adSlots, comments, breakingNews, analytics, settings, saveSettings, showToast } =
-    useNews();
+  const { allArticles, categories, adSlots, comments, breakingNews, analytics } = useNews();
   const [timeframe, setTimeframe] = useState<'today' | 'week' | 'month' | 'year' | 'total'>('total');
   const [countrySearch, setCountrySearch] = useState('');
-  const [opsData, setOpsData] = useState<{
-    publishingLogs: PublishingLogEntry[];
-    translationFailures: TranslationFailureLog[];
-    aiUsage: AiUsageSummary | null;
-    editionCounts: Record<string, number>;
-    pendingApprovalCount: number;
-    scheduledCount: number;
-  }>({
-    publishingLogs: [],
-    translationFailures: [],
-    aiUsage: null,
-    editionCounts: {},
-    pendingApprovalCount: 0,
-    scheduledCount: 0,
-  });
-  const [retryingKey, setRetryingKey] = useState<string | null>(null);
-
-  const loadOpsSummary = useCallback(async () => {
-    try {
-      const headers = await getAuthHeaders();
-      const res = await fetch('/api/news/ops-summary', { headers });
-      if (res.ok) {
-        const d = await res.json();
-        const rawUsage = d.aiUsage && typeof d.aiUsage === 'object' ? d.aiUsage : null;
-        const normalizedUsage: AiUsageSummary | null = rawUsage
-          ? {
-              totalCalls: Number(rawUsage.totalCalls ?? rawUsage.totalRequests ?? 0),
-              totalRequests: Number(rawUsage.totalRequests ?? rawUsage.totalCalls ?? 0),
-              estimatedPromptTokens: Number(
-                rawUsage.estimatedPromptTokens ?? rawUsage.totalInputTokens ?? 0
-              ),
-              totalInputTokens: Number(
-                rawUsage.totalInputTokens ?? rawUsage.estimatedPromptTokens ?? 0
-              ),
-              estimatedOutputTokens: Number(
-                rawUsage.estimatedOutputTokens ?? rawUsage.totalOutputTokens ?? 0
-              ),
-              totalOutputTokens: Number(
-                rawUsage.totalOutputTokens ?? rawUsage.estimatedOutputTokens ?? 0
-              ),
-              estimatedCostUsd: Number(rawUsage.estimatedCostUsd ?? 0),
-              lastCallAt: rawUsage.lastCallAt ?? rawUsage.updatedAt ?? null,
-              byOperation: rawUsage.byOperation || {},
-            }
-          : null;
-        setOpsData({
-          publishingLogs: Array.isArray(d.publishingLogs) ? d.publishingLogs : [],
-          translationFailures: Array.isArray(d.translationFailures) ? d.translationFailures : [],
-          aiUsage: normalizedUsage,
-          editionCounts: d.langCounts || d.editionCounts || {},
-          pendingApprovalCount: Number(d.pendingApprovalCount || 0),
-          scheduledCount: Number(d.scheduledCount || 0),
-        });
-      }
-    } catch {
-      // ignore transient network failures
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadOpsSummary();
-  }, [loadOpsSummary, allArticles.length]);
-
-  const handleRetryTranslation = async (articleId: string, targetLang: string) => {
-    const key = `${articleId}:${targetLang}`;
-    setRetryingKey(key);
-    try {
-      const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
-      const res = await fetch('/api/news/retry-translation', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ articleId, targetLang }),
-      });
-      if (res.ok) {
-        showToast(`Retried translation for ${targetLang.toUpperCase()}`);
-        await loadOpsSummary();
-      } else {
-        showToast('Retry translation failed');
-      }
-    } finally {
-      setRetryingKey(null);
-    }
-  };
 
   const tf = analytics.timeframeStats?.[timeframe];
   const views = tf ? tf.views : timeframe === 'total' ? analytics.totalViews : 0;
@@ -215,13 +128,13 @@ export function AdminOverviewPanel({
       {/* Top Single-Line Device-Based Reader Split */}
       <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded px-4 py-3 flex items-center justify-between gap-4 overflow-x-auto no-scrollbar">
         <span className="text-xs font-bold uppercase tracking-wider text-stone-600 dark:text-stone-300 whitespace-nowrap shrink-0">
-          Device-Based Reader Split
+          ডিভাইস অনুযায়ী পাঠক বিভাজন
         </span>
         <div className="flex items-center gap-5 sm:gap-7 text-xs whitespace-nowrap shrink-0">
           {[
-            { label: 'Mobile Devices', pct: analytics.devices.mobile, color: 'bg-rose-800' },
-            { label: 'Desktop & Laptop', pct: analytics.devices.desktop, color: 'bg-stone-700 dark:bg-stone-300' },
-            { label: 'Tablet Readers', pct: analytics.devices.tablet, color: 'bg-amber-600' },
+            { label: 'মোবাইল ডিভাইস', pct: analytics.devices.mobile, color: 'bg-rose-800' },
+            { label: 'ডেস্কটপ ও ল্যাপটপ', pct: analytics.devices.desktop, color: 'bg-stone-700 dark:bg-stone-300' },
+            { label: 'ট্যাবলেট পাঠক', pct: analytics.devices.tablet, color: 'bg-amber-600' },
           ].map((d) => (
             <div key={d.label} className="flex items-center gap-2 shrink-0">
               <span className="text-stone-600 dark:text-stone-400">{d.label}</span>
@@ -239,12 +152,12 @@ export function AdminOverviewPanel({
       {/* KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
         {[
-          { label: 'Total Articles', val: Number(allArticles.length || 0).toLocaleString() },
-          { label: 'Total Visitors', val: Number(visitors || 0).toLocaleString() },
-          { label: 'Total Views', val: Number(views || 0).toLocaleString() },
-          { label: 'Categories', val: Number(categories.length || 0).toLocaleString() },
-          { label: 'Active Ad Slots', val: Number(adSlots.filter((s) => s.isEnabled).length || 0).toLocaleString() },
-          { label: 'Comments', val: Number(comments.length || 0).toLocaleString() },
+          { label: 'মোট সংবাদ', val: Number(allArticles.length || 0).toLocaleString() },
+          { label: 'মোট ভিজিটর', val: Number(visitors || 0).toLocaleString() },
+          { label: 'মোট ভিউ', val: Number(views || 0).toLocaleString() },
+          { label: 'বিভাগসমূহ', val: Number(categories.length || 0).toLocaleString() },
+          { label: 'সক্রিয় বিজ্ঞাপন স্লট', val: Number(adSlots.filter((s) => s.isEnabled).length || 0).toLocaleString() },
+          { label: 'মন্তব্যসমূহ', val: Number(comments.length || 0).toLocaleString() },
         ].map((kpi) => (
           <div
             key={kpi.label}
@@ -262,16 +175,16 @@ export function AdminOverviewPanel({
       <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="font-serif text-lg font-bold text-stone-950 dark:text-white">
-            Traffic & Ad Performance
+            ট্রাফিক ও বিজ্ঞাপন পারফরম্যান্স
           </h3>
           <div className="flex items-center gap-1 p-1 bg-stone-100 dark:bg-stone-800 rounded text-xs">
             {(
               [
-                ['today', 'Today'],
-                ['week', 'This Week'],
-                ['month', 'This Month'],
-                ['year', 'This Year'],
-                ['total', 'All time'],
+                ['today', 'আজ'],
+                ['week', 'এই সপ্তাহে'],
+                ['month', 'এই মাসে'],
+                ['year', 'এই বছরে'],
+                ['total', 'সর্বমোট'],
               ] as const
             ).map(([k, label]) => (
               <button
@@ -292,21 +205,21 @@ export function AdminOverviewPanel({
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
           <div className="p-3 rounded bg-stone-50 dark:bg-stone-800/60">
-            <p className="text-stone-500 dark:text-stone-400">Story Views</p>
+            <p className="text-stone-500 dark:text-stone-400">সংবাদ ভিউ</p>
             <p className="text-lg font-bold font-mono tabular-nums mt-1">{Number(views || 0).toLocaleString()}</p>
           </div>
           <div className="p-3 rounded bg-stone-50 dark:bg-stone-800/60">
-            <p className="text-stone-500 dark:text-stone-400">Ad Impressions</p>
+            <p className="text-stone-500 dark:text-stone-400">বিজ্ঞাপন ইমপ্রেশন</p>
             <p className="text-lg font-bold font-mono tabular-nums mt-1">
               {Number(impressions || 0).toLocaleString()}
             </p>
           </div>
           <div className="p-3 rounded bg-stone-50 dark:bg-stone-800/60">
-            <p className="text-stone-500 dark:text-stone-400">Ad Clicks</p>
+            <p className="text-stone-500 dark:text-stone-400">বিজ্ঞাপন ক্লিক</p>
             <p className="text-lg font-bold font-mono tabular-nums mt-1">{Number(clicks || 0).toLocaleString()}</p>
           </div>
           <div className="p-3 rounded bg-stone-50 dark:bg-stone-800/60">
-            <p className="text-stone-500 dark:text-stone-400">Click-Through Rate (CTR)</p>
+            <p className="text-stone-500 dark:text-stone-400">ক্লিক-থ্রু রেট (CTR)</p>
             <p className="text-lg font-bold font-mono tabular-nums mt-1">{ctr}%</p>
           </div>
         </div>
@@ -315,12 +228,12 @@ export function AdminOverviewPanel({
           {/* Referrer Breakdown */}
           <div className="space-y-4">
             <h4 className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-              Traffic Acquisition Sources (Live)
+              ট্রাফিক আসার উৎস (লাইভ)
             </h4>
             <div className="divide-y divide-stone-200 dark:divide-stone-800 text-xs">
               {analytics.referrers.length === 0 ? (
                 <p className="py-6 text-center text-stone-500">
-                  No traffic source data recorded yet.
+                  এখনও কোনো ট্রাফিক উৎসের তথ্য সংরক্ষিত হয়নি।
                 </p>
               ) : (
                 analytics.referrers.map((r) => (
@@ -342,7 +255,7 @@ export function AdminOverviewPanel({
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h4 className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-                Country-Wise Visitors (Live)
+                দেশ অনুযায়ী ভিজিটর (লাইভ)
               </h4>
               <div className="relative">
                 <Search className="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
@@ -350,7 +263,7 @@ export function AdminOverviewPanel({
                   type="text"
                   value={countrySearch}
                   onChange={(e) => setCountrySearch(e.target.value)}
-                  placeholder="Filter by country or ISO..."
+                  placeholder="দেশ বা আইএসও কোড খুঁজুন..."
                   className="pl-8 pr-3 py-1 text-xs rounded border border-stone-300 dark:border-stone-700 bg-transparent"
                 />
               </div>
@@ -359,8 +272,8 @@ export function AdminOverviewPanel({
               {filteredCountries.length === 0 ? (
                 <p className="py-6 text-center text-stone-500">
                   {activeCountries.length === 0
-                    ? 'No visitor location data recorded yet.'
-                    : 'No matching countries found.'}
+                    ? 'এখনও ভিজিটর লোকেশনের কোনো তথ্য সংরক্ষিত হয়নি।'
+                    : 'মিলে যাওয়া কোনো দেশ পাওয়া যায়নি।'}
                 </p>
               ) : (
                 filteredCountries.map((c) => (
@@ -384,13 +297,13 @@ export function AdminOverviewPanel({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="font-serif text-lg font-bold">Top Read Stories</h3>
+            <h3 className="font-serif text-lg font-bold">সর্বাধিক পঠিত সংবাদ</h3>
             <button
               type="button"
               onClick={() => onSwitchTab('articles')}
               className="text-xs font-semibold text-rose-800 dark:text-rose-400 hover:underline cursor-pointer"
             >
-              Manage all
+              সব দেখুন
             </button>
           </div>
           <div className="divide-y divide-stone-200 dark:divide-stone-800 text-xs">
@@ -401,7 +314,7 @@ export function AdminOverviewPanel({
                     {st.title}
                   </p>
                   <p className="text-stone-500 tabular-nums">
-                    {st.categoryName} · {Number(st.viewCount || 0).toLocaleString()} views
+                    {st.categoryName} · {Number(st.viewCount || 0).toLocaleString()} ভিউ
                   </p>
                 </div>
                 <button
@@ -409,7 +322,7 @@ export function AdminOverviewPanel({
                   onClick={() => onOpenCard(st.id)}
                   className="px-2.5 py-1 rounded border border-stone-200 dark:border-stone-700 font-semibold shrink-0 cursor-pointer"
                 >
-                  News Card
+                  নিউজ কার্ড
                 </button>
               </div>
             ))}
@@ -418,13 +331,13 @@ export function AdminOverviewPanel({
 
         <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded p-5 space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="font-serif text-lg font-bold">Active News Alerts & Comments</h3>
+            <h3 className="font-serif text-lg font-bold">সক্রিয় সংবাদ অ্যালার্ট ও মন্তব্য</h3>
             <button
               type="button"
               onClick={() => onSwitchTab('breaking')}
               className="text-xs font-semibold text-rose-800 dark:text-rose-400 hover:underline cursor-pointer"
             >
-              Manage alerts
+              অ্যালার্ট পরিচালনা
             </button>
           </div>
           <div className="space-y-2 text-xs">
@@ -435,193 +348,20 @@ export function AdminOverviewPanel({
               >
                 <span className="truncate font-medium">{b.title}</span>
                 <span className="font-mono text-[11px] text-rose-700 dark:text-rose-400 shrink-0">
-                  {b.isActive ? 'Live' : 'Paused'}
+                  {b.isActive ? 'চালু' : 'বিরতিতে'}
                 </span>
               </div>
             ))}
           </div>
           <div className="pt-2 border-t border-stone-200 dark:border-stone-800 flex items-center justify-between">
-            <span className="text-xs font-semibold">Recent Reader Comments ({comments.length})</span>
+            <span className="text-xs font-semibold">সাম্প্রতিক পাঠকদের মন্তব্য ({comments.length})</span>
             <button
               type="button"
               onClick={() => onSwitchTab('comments')}
               className="text-xs font-semibold text-rose-800 dark:text-rose-400 hover:underline cursor-pointer"
             >
-              Moderate →
+              ব্যবস্থাপনা করুন →
             </button>
-          </div>
-        </div>
-      </div>
-
-      {/* 6-Language Editions & Editorial Automation Governance */}
-      <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded p-5 space-y-4 text-xs">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 dark:border-stone-800 pb-3">
-          <div>
-            <h3 className="font-serif text-lg font-bold text-stone-950 dark:text-white">
-              6-Language Edition Coverage &amp; AI Newsroom Operations
-            </h3>
-            <p className="text-stone-500">
-              Pending Approval Queue:{' '}
-              <strong>{allArticles.filter((a) => a.approvalStatus === 'pending_review').length}</strong>{' '}
-              · Scheduled Queue:{' '}
-              <strong>
-                {
-                  allArticles.filter(
-                    (a) =>
-                      a.status === 'published' &&
-                      Boolean(a.scheduledAt) &&
-                      Date.parse(a.scheduledAt || '') > Date.now()
-                  ).length
-                }
-              </strong>
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() =>
-                void saveSettings({
-                  aiAutoPublishEnabled: !settings.aiAutoPublishEnabled,
-                  aiApprovalRequired: Boolean(settings.aiAutoPublishEnabled),
-                })
-              }
-              className={`px-3 py-1.5 rounded font-semibold cursor-pointer ${
-                settings.aiAutoPublishEnabled
-                  ? 'bg-emerald-700 text-white'
-                  : 'bg-amber-600 text-white'
-              }`}
-            >
-              {settings.aiAutoPublishEnabled
-                ? 'AI Pipeline: Direct Auto-Publish (Click for Approval Queue)'
-                : 'AI Pipeline: Approval Queue ON (Click for Auto-Publish)'}
-            </button>
-            <button
-              type="button"
-              onClick={() => void loadOpsSummary()}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-stone-300 dark:border-stone-700 font-semibold cursor-pointer"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-              <span>Refresh Logs</span>
-            </button>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-8 gap-2">
-          {TOP_LANGUAGES.map((l) => (
-            <div
-              key={l.code}
-              className="p-2 rounded border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-800/50"
-            >
-              <p className="font-bold text-stone-900 dark:text-stone-100 truncate">
-                {l.shortCode} · {l.nativeName}
-              </p>
-              <p className="font-mono text-[11px] text-stone-500 mt-0.5">
-                {opsData.editionCounts[l.code] ?? 0} stories
-              </p>
-            </div>
-          ))}
-        </div>
-
-        {opsData.aiUsage && (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
-            <div className="p-3 rounded bg-stone-50 dark:bg-stone-800/60">
-              <p className="text-stone-500">AI API Requests</p>
-              <p className="text-base font-bold font-mono tabular-nums mt-0.5">
-                {Number(opsData.aiUsage.totalCalls ?? opsData.aiUsage.totalRequests ?? 0).toLocaleString()}
-              </p>
-            </div>
-            <div className="p-3 rounded bg-stone-50 dark:bg-stone-800/60">
-              <p className="text-stone-500">Est. Input Tokens</p>
-              <p className="text-base font-bold font-mono tabular-nums mt-0.5">
-                {Number(
-                  opsData.aiUsage.estimatedPromptTokens ?? opsData.aiUsage.totalInputTokens ?? 0
-                ).toLocaleString()}
-              </p>
-            </div>
-            <div className="p-3 rounded bg-stone-50 dark:bg-stone-800/60">
-              <p className="text-stone-500">Est. Output Tokens</p>
-              <p className="text-base font-bold font-mono tabular-nums mt-0.5">
-                {Number(
-                  opsData.aiUsage.estimatedOutputTokens ?? opsData.aiUsage.totalOutputTokens ?? 0
-                ).toLocaleString()}
-              </p>
-            </div>
-            <div className="p-3 rounded bg-stone-50 dark:bg-stone-800/60">
-              <p className="text-stone-500">Est. Gemini Cost</p>
-              <p className="text-base font-bold font-mono tabular-nums mt-0.5 text-emerald-700 dark:text-emerald-400">
-                ${Number(opsData.aiUsage.estimatedCostUsd ?? 0).toFixed(4)}
-              </p>
-            </div>
-          </div>
-        )}
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2">
-          <div className="space-y-2">
-            <h4 className="font-bold uppercase tracking-wider text-stone-500">
-              Recent AI Publishing &amp; Scheduling Logs ({opsData.publishingLogs.length})
-            </h4>
-            <div className="max-h-56 overflow-y-auto divide-y divide-stone-200 dark:divide-stone-800 border border-stone-200 dark:border-stone-800 rounded px-3">
-              {opsData.publishingLogs.length === 0 ? (
-                <p className="py-5 text-center text-stone-500">No publishing logs recorded yet.</p>
-              ) : (
-                opsData.publishingLogs.slice(0, 15).map((entry) => {
-                  const ts = entry.timestamp || entry.createdAt;
-                  const formattedTs =
-                    ts && !Number.isNaN(Date.parse(ts)) ? new Date(ts).toLocaleTimeString() : '—';
-                  return (
-                    <div key={entry.id} className="py-2 flex items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="font-semibold truncate">{entry.title || 'Article'}</p>
-                        <p className="text-[11px] text-stone-500 truncate">
-                          {entry.mode || entry.action || 'publish'} · {entry.status || 'published'} ·{' '}
-                          {entry.sourceName || entry.details || 'ALAMIVO'}
-                        </p>
-                      </div>
-                      <span className="font-mono text-[10px] text-stone-400 shrink-0">
-                        {formattedTs}
-                      </span>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <h4 className="font-bold uppercase tracking-wider text-stone-500">
-              Translation Failures &amp; Retry Queue ({opsData.translationFailures.length})
-            </h4>
-            <div className="max-h-56 overflow-y-auto divide-y divide-stone-200 dark:divide-stone-800 border border-stone-200 dark:border-stone-800 rounded px-3">
-              {opsData.translationFailures.length === 0 ? (
-                <p className="py-5 text-center text-stone-500">
-                  All 16-language translations are healthy.
-                </p>
-              ) : (
-                opsData.translationFailures.slice(0, 15).map((fail) => {
-                  const failLang = String(fail.targetLang || fail.lang || 'bn');
-                  return (
-                    <div key={fail.id} className="py-2 flex items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="font-semibold truncate">
-                          [{failLang.toUpperCase()}] {fail.articleTitle || 'Article'}
-                        </p>
-                        <p className="text-[11px] text-rose-700 dark:text-rose-400 truncate">
-                          {fail.reason || 'Retry needed'}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        disabled={retryingKey === `${fail.articleId}:${failLang}`}
-                        onClick={() => void handleRetryTranslation(fail.articleId, failLang)}
-                        className="px-2.5 py-1 rounded bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 font-semibold shrink-0 cursor-pointer disabled:opacity-50"
-                      >
-                        {retryingKey === `${fail.articleId}:${failLang}` ? 'Retrying...' : 'Retry'}
-                      </button>
-                    </div>
-                  );
-                })
-              )}
-            </div>
           </div>
         </div>
       </div>
@@ -676,10 +416,10 @@ export function AdminSeoPanel() {
           channel,
           url: manualUrl,
           mode: 'manual',
-          status: 'Submitted',
+          status: 'জমা দেওয়া হয়েছে',
           submittedAt: new Date().toISOString(),
         });
-        showToast('URL submitted for indexing');
+        showToast('লিংক ইনডেক্সিংয়ের জন্য জমা দেওয়া হয়েছে');
       }
     } finally {
       setSubmitting(false);
@@ -700,10 +440,10 @@ export function AdminSeoPanel() {
         channel: 'IndexNow (Bing / Yandex / Seznam)',
         url: '/news-sitemap.xml',
         mode: 'auto',
-        status: 'Pinged 200 OK',
+        status: 'পিং সফল (200 OK)',
         submittedAt: new Date().toISOString(),
       });
-      showToast('Search engines & IndexNow pinged');
+      showToast('সার্চ ইঞ্জিন ও IndexNow পিং করা হয়েছে');
     } finally {
       setPinging(false);
     }
@@ -723,14 +463,14 @@ export function AdminSeoPanel() {
           urlCount?: number;
         };
         await addSeoSubmission({
-          id: `seo-16lang-${Date.now()}`,
-          channel: 'All 16 Languages (Google News + GSC + IndexNow + WebSub)',
+          id: `seo-32lang-${Date.now()}`,
+          channel: 'সব ৩২টি ভাষা (Google News + GSC + IndexNow + WebSub)',
           url: '/sitemap_index.xml',
           mode: 'manual',
-          status: `${data.languagesSubmitted || 16} Langs (${data.urlCount || 0} URLs)`,
+          status: `${data.languagesSubmitted || 32} ভাষা (${data.urlCount || 0} লিংক)`,
           submittedAt: new Date().toISOString(),
         });
-        showToast('Submitted all 16 languages to Google News, Search Console & IndexNow');
+        showToast('সব ৩২টি ভাষা Google News, Search Console ও IndexNow-তে জমা দেওয়া হয়েছে');
       }
     } finally {
       setSubmittingAllLangs(false);
@@ -745,10 +485,10 @@ export function AdminSeoPanel() {
           className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded p-5 space-y-3.5"
         >
           <h3 className="font-serif text-lg font-bold">
-            Search Console, Google News & AdSense Setup
+            সার্চ কনসোল, গুগল নিউজ ও অ্যাডসেন্স সেটআপ
           </h3>
           <label className="flex items-center justify-between text-xs font-medium py-0.5">
-            <span>Automatic Submission to Google News, GSC & IndexNow</span>
+            <span>Google News, GSC ও IndexNow-তে স্বয়ংক্রিয় জমা</span>
             <input
               type="checkbox"
               checked={autoSeo}
@@ -757,7 +497,7 @@ export function AdminSeoPanel() {
             />
           </label>
           <label className="flex items-center justify-between text-xs font-medium py-0.5">
-            <span>Google News Publisher XML Feed, Speakable & NewsArticle Schema</span>
+            <span>Google News XML ফিড, Speakable ও NewsArticle স্কিমা</span>
             <input
               type="checkbox"
               checked={gNews}
@@ -766,7 +506,7 @@ export function AdminSeoPanel() {
             />
           </label>
           <label className="flex items-center justify-between text-xs font-medium py-0.5">
-            <span>Google AdSense Auto-Ads Script Injection</span>
+            <span>Google AdSense অটো-অ্যাডস স্ক্রিপ্ট চালু</span>
             <input
               type="checkbox"
               checked={adsenseAutoAds}
@@ -776,7 +516,7 @@ export function AdminSeoPanel() {
           </label>
           <div className="space-y-1">
             <label className="text-xs font-semibold block">
-              Google AdSense Publisher ID (updates /ads.txt, /app-ads.txt & meta tag)
+              Google AdSense Publisher ID (/ads.txt, /app-ads.txt ও মেটা ট্যাগ হালনাগাদ করে)
             </label>
             <input
               type="text"
@@ -788,38 +528,38 @@ export function AdminSeoPanel() {
           </div>
           <div className="space-y-1">
             <label className="text-xs font-semibold block">
-              Google Search Console Verification Meta Content
+              Google Search Console যাচাইকরণ মেটা কোড
             </label>
             <input
               type="text"
               value={gscTag}
               onChange={(e) => setGscTag(e.target.value)}
-              placeholder="google-site-verification token..."
+              placeholder="google-site-verification টোকেন..."
               className="w-full px-3 py-2 text-xs rounded border border-stone-300 dark:border-stone-700 bg-transparent"
             />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="text-xs font-semibold block">
-                Bing Webmaster Verification (msvalidate.01)
+                Bing Webmaster যাচাইকরণ (msvalidate.01)
               </label>
               <input
                 type="text"
                 value={bingTag}
                 onChange={(e) => setBingTag(e.target.value)}
-                placeholder="Bing XML/meta token..."
+                placeholder="Bing টোকেন..."
                 className="w-full px-3 py-2 text-xs rounded border border-stone-300 dark:border-stone-700 bg-transparent"
               />
             </div>
             <div className="space-y-1">
               <label className="text-xs font-semibold block">
-                Yandex Verification Token
+                Yandex যাচাইকরণ টোকেন
               </label>
               <input
                 type="text"
                 value={yandexTag}
                 onChange={(e) => setYandexTag(e.target.value)}
-                placeholder="yandex-verification token..."
+                placeholder="yandex-verification টোকেন..."
                 className="w-full px-3 py-2 text-xs rounded border border-stone-300 dark:border-stone-700 bg-transparent"
               />
             </div>
@@ -827,7 +567,7 @@ export function AdminSeoPanel() {
           <div className="space-y-1">
             <div className="flex items-center justify-between">
               <label className="text-xs font-semibold block">
-                Custom Robots.txt Directives (appended safely to /robots.txt)
+                কাস্টম Robots.txt নির্দেশনা (/robots.txt ফাইলে যুক্ত হবে)
               </label>
               <a
                 href="/robots.txt"
@@ -835,14 +575,14 @@ export function AdminSeoPanel() {
                 rel="noopener noreferrer"
                 className="text-[11px] text-rose-800 dark:text-rose-400 hover:underline"
               >
-                Preview /robots.txt →
+                /robots.txt দেখুন →
               </a>
             </div>
             <textarea
               rows={2}
               value={robotsExtra}
               onChange={(e) => setRobotsExtra(e.target.value)}
-              placeholder="Optional User-agent / Disallow / Crawl-delay directives..."
+              placeholder="ঐচ্ছিক User-agent / Disallow / Crawl-delay নির্দেশনা..."
               className="w-full px-3 py-2 text-xs rounded border border-stone-300 dark:border-stone-700 bg-transparent font-mono"
             />
           </div>
@@ -852,7 +592,7 @@ export function AdminSeoPanel() {
               className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-rose-900 text-white rounded cursor-pointer"
             >
               <Save className="w-3.5 h-3.5" />
-              <span>Save SEO & AdSense Settings</span>
+              <span>এসইও ও অ্যাডসেন্স সেটিংস সংরক্ষণ করুন</span>
             </button>
             <button
               type="button"
@@ -861,7 +601,7 @@ export function AdminSeoPanel() {
               className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border border-stone-300 dark:border-stone-700 rounded cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${pinging ? 'animate-spin' : ''}`} />
-              <span>{pinging ? 'Pinging...' : 'Ping Search Engines Now'}</span>
+              <span>{pinging ? 'পিং হচ্ছে...' : 'সার্চ ইঞ্জিন পিং করুন'}</span>
             </button>
             <button
               type="button"
@@ -872,8 +612,8 @@ export function AdminSeoPanel() {
               <Globe className={`w-3.5 h-3.5 ${submittingAllLangs ? 'animate-spin' : ''}`} />
               <span>
                 {submittingAllLangs
-                  ? 'Submitting 16 Languages...'
-                  : 'Submit All 16 Languages (GSC + News + IndexNow)'}
+                  ? '৩২টি ভাষা জমা হচ্ছে...'
+                  : 'সব ৩২টি ভাষা জমা দিন (GSC + News + IndexNow)'}
               </span>
             </button>
           </div>
@@ -883,9 +623,9 @@ export function AdminSeoPanel() {
           onSubmit={handleManualSubmit}
           className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded p-5 space-y-4"
         >
-          <h3 className="font-serif text-lg font-bold">Manual Indexing & Search Engine Submission</h3>
+          <h3 className="font-serif text-lg font-bold">ম্যানুয়াল ইনডেক্সিং ও সার্চ ইঞ্জিন জমা</h3>
           <div className="space-y-1">
-            <label className="text-xs font-semibold block">Submission Channel / Target</label>
+            <label className="text-xs font-semibold block">জমা দেওয়ার মাধ্যম</label>
             <select
               value={channel}
               onChange={(e) => setChannel(e.target.value)}
@@ -898,7 +638,7 @@ export function AdminSeoPanel() {
             </select>
           </div>
           <div className="space-y-1">
-            <label className="text-xs font-semibold block">Exact URL or Article Path</label>
+            <label className="text-xs font-semibold block">সঠিক ইউআরএল বা সংবাদের পথ</label>
             <input
               type="text"
               value={manualUrl}
@@ -912,23 +652,23 @@ export function AdminSeoPanel() {
             className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 rounded cursor-pointer"
           >
             <Send className="w-3.5 h-3.5" />
-            <span>{submitting ? 'Submitting...' : 'Submit Manually Now'}</span>
+            <span>{submitting ? 'জমা হচ্ছে...' : 'এখনই জমা দিন'}</span>
           </button>
 
           <div className="pt-3 border-t border-stone-200 dark:border-stone-800 flex flex-wrap gap-3 text-xs">
             {[
-              ['/sitemap_index.xml', 'Master Sitemap Index'],
-              ['/sitemap.xml', 'Main XML Sitemap'],
-              ['/news-sitemap.xml', 'Google News Sitemap (48h)'],
-              ['/image-sitemap.xml', 'Google Image Sitemap'],
-              ['/video-sitemap.xml', 'Google Video Sitemap'],
+              ['/sitemap_index.xml', 'মাস্টার সাইটম্যাপ ইনডেক্স'],
+              ['/sitemap.xml', 'মূল XML সাইটম্যাপ'],
+              ['/news-sitemap.xml', 'গুগল নিউজ সাইটম্যাপ (৪৮ ঘণ্টা)'],
+              ['/image-sitemap.xml', 'গুগল ইমেজ সাইটম্যাপ'],
+              ['/video-sitemap.xml', 'গুগল ভিডিও সাইটম্যাপ'],
               ['/rss.xml', 'RSS 2.0 + WebSub'],
               ['/atom.xml', 'Atom 1.0 + WebSub'],
               ['/feed.json', 'JSON Feed 1.1'],
               ['/ads.txt', 'Ads.txt'],
               ['/app-ads.txt', 'App-Ads.txt'],
               ['/robots.txt', 'Robots.txt'],
-              ['/manifest.webmanifest', 'Web App Manifest'],
+              ['/manifest.webmanifest', 'ওয়েব অ্যাপ ম্যানিফেস্ট'],
               ['/llms.txt', 'LLMs.txt'],
               ['/humans.txt', 'Humans.txt'],
             ].map(([href, label]) => (
@@ -950,10 +690,10 @@ export function AdminSeoPanel() {
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 dark:border-stone-800 pb-3">
           <div>
             <h3 className="font-serif text-lg font-bold">
-              Search Console, Google News & AdSense Approval Readiness
+              সার্চ কনসোল, গুগল নিউজ ও অ্যাডসেন্স অনুমোদন প্রস্তুতি
             </h3>
             <p className="text-xs text-stone-500">
-              All technical, Schema.org, international hreflang, and monetization prerequisites for Publisher Center, Discover, AdSense & high-RPM ranking.
+              পাবলিশার সেন্টার, ডিসকভার, অ্যাডসেন্স ও উচ্চ-সিপিএম র‍্যাংকিংয়ের জন্য সকল কারিগরি ও মনিটাইজেশন প্রস্তুতি।
             </p>
           </div>
           {gscTag.trim() && (
@@ -963,12 +703,12 @@ export function AdminSeoPanel() {
                 void navigator.clipboard.writeText(
                   `<meta name="google-site-verification" content="${gscTag.trim()}" />`
                 );
-                showToast('Copied Search Console meta verification tag');
+                showToast('Search Console মেটা ট্যাগ কপি হয়েছে');
               }}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-stone-300 dark:border-stone-700 rounded cursor-pointer"
             >
               <Copy className="w-3.5 h-3.5" />
-              <span>Copy GSC Meta Tag</span>
+              <span>GSC মেটা ট্যাগ কপি করুন</span>
             </button>
           )}
         </div>
@@ -976,55 +716,55 @@ export function AdminSeoPanel() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
           {[
             {
-              title: 'On-Page SEO & AI Optimizer',
-              detail: 'Keyword-first slugs, SERP titles, 120–160c descriptions, SpeakableSpecification & internal topic tags',
+              title: 'অন-পেজ এসইও ও এআই অপ্টিমাইজার',
+              detail: 'কিওয়ার্ড স্লাগ, SERP শিরোনাম, ১২০–১৬০ অক্ষরের বিবরণ ও SpeakableSpecification স্কিমা',
               ready: true,
             },
             {
-              title: 'Image SEO & /image-sitemap.xml',
-              detail: 'Keyword image filenames, rich Alt/Title/Caption, ImageObject microdata + geo_location XML feed',
+              title: 'ইমেজ এসইও ও /image-sitemap.xml',
+              detail: 'কিওয়ার্ড ফাইলনাম, Alt/Title/Caption, ImageObject মাইক্রোডাটা ও জিও-লোকেশন ফিড',
               ready: true,
             },
             {
-              title: '6-Language Localized URLs & Hreflang',
-              detail: 'Distinct per-language URLs (/:lang/article/:slug, /:lang), localized Schema, 6x sitemaps & news feeds',
+              title: '৩২ ভাষার আলাদা সাবপেজ ও Hreflang',
+              detail: 'প্রতিটি ভাষার জন্য আলাদা লিংক (/:lang/article/:slug, /:lang), লোকাল স্কিমা ও সাইটম্যাপ',
               ready: true,
             },
             {
-              title: 'Off-Page WebSub, IndexNow & Cute Anti-Ban Links',
-              detail: '6-language PubSubHubbub + IndexNow push + rotating unique /s/<code> short share URLs per click',
+              title: 'অফ-পেজ WebSub, IndexNow ও শর্ট লিংক',
+              detail: 'PubSubHubbub ও IndexNow পুশ এবং শেয়ারের জন্য আলাদা শর্ট লিংক /s/<code>',
               ready: autoSeo,
             },
             {
-              title: 'Local SEO Bureaus & Geo Schema',
-              detail: 'NY HQ + Dhaka Bureau PostalAddress, GeoCoordinates, contentLocation & geo.region/placename meta',
+              title: 'লোকাল এসইও ব্যুরো ও জিও স্কিমা',
+              detail: 'ঠিকানা, জিও-কোঅর্ডিনেট, contentLocation ও geo.region/placename মেটা ট্যাগ',
               ready: true,
             },
             {
-              title: 'AdSense Privacy & Editorial Trust',
-              detail: 'GDPR/DoubleClick cookie opt-out Privacy Policy, About, Corrections, Contact & Ad Policy',
+              title: 'অ্যাডসেন্স গোপনীয়তা নীতি ও বিশ্বাসযোগ্যতা',
+              detail: 'গোপনীয়তা নীতি, আমাদের সম্পর্কে, সংশোধনী নীতি, যোগাযোগ ও বিজ্ঞাপন নীতিমালা প্রস্তুত',
               ready: true,
             },
             {
-              title: 'AdSense Crawler & Ads.txt Ready',
+              title: 'অ্যাডসেন্স ক্রলার ও Ads.txt প্রস্তুত',
               detail: adsenseId.trim()
-                ? `Active in /ads.txt, /app-ads.txt & Mediapartners-Google allowed (${adsenseId.trim()})`
-                : 'Mediapartners-Google allowed — paste ca-pub-... ID above & Save for AdSense approval',
+                ? `/ads.txt ও /app-ads.txt-এ সক্রিয় (${adsenseId.trim()})`
+                : 'Mediapartners-Google অনুমোদিত — উপরে ca-pub-... আইডি বসিয়ে সংরক্ষণ করুন',
               ready: Boolean(adsenseId.trim()),
             },
             {
-              title: 'Search Console Ownership Token',
+              title: 'সার্চ কনসোল মালিকানা টোকেন',
               detail: gscTag.trim()
-                ? `Active GSC verification tag: ${gscTag.trim().slice(0, 18)}…`
-                : 'Paste GSC meta content token above & Save',
+                ? `সক্রিয় GSC ট্যাগ: ${gscTag.trim().slice(0, 18)}…`
+                : 'উপরে GSC মেটা টোকেন বসিয়ে সংরক্ষণ করুন',
               ready: Boolean(gscTag.trim()),
             },
             {
-              title: 'Bing & Yandex Webmaster Tokens',
+              title: 'Bing ও Yandex ওয়েবমাস্টার টোকেন',
               detail:
                 bingTag.trim() || yandexTag.trim()
-                  ? `Active: ${[bingTag.trim() ? 'Bing' : '', yandexTag.trim() ? 'Yandex' : ''].filter(Boolean).join(' + ')}`
-                  : 'Optional: paste Bing msvalidate.01 / Yandex token above',
+                  ? `সক্রিয়: ${[bingTag.trim() ? 'Bing' : '', yandexTag.trim() ? 'Yandex' : ''].filter(Boolean).join(' + ')}`
+                  : 'ঐচ্ছিক: উপরে Bing msvalidate.01 অথবা Yandex টোকেন দিন',
               ready: Boolean(bingTag.trim() || yandexTag.trim()),
             },
           ].map((item) => (
@@ -1050,10 +790,10 @@ export function AdminSeoPanel() {
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 dark:border-stone-800 pb-3">
           <div>
             <h3 className="font-serif text-lg font-bold">
-              6-Language Google News &amp; Search Console Sitemap Directory
+              ৩২ ভাষার গুগল নিউজ ও সার্চ কনসোল সাইটম্যাপ ডিরেক্টরি
             </h3>
             <p className="text-xs text-stone-500">
-              Every language has its own dedicated URL structure, localized titles/descriptions, Google News XML sitemap, Web Sitemap, and RSS feed for separate Search Console &amp; Publisher Center indexing.
+              প্রতিটি ভাষার জন্য আলাদা লিংক, গুগল নিউজ সাইটম্যাপ, ওয়েব সাইটম্যাপ ও RSS ফিড রয়েছে।
             </p>
           </div>
           <a
@@ -1062,7 +802,7 @@ export function AdminSeoPanel() {
             rel="noopener noreferrer"
             className="text-xs font-semibold text-rose-800 dark:text-rose-400 hover:underline"
           >
-            Master /sitemap_index.xml →
+            মাস্টার /sitemap_index.xml →
           </a>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
@@ -1086,7 +826,7 @@ export function AdminSeoPanel() {
                   rel="noopener noreferrer"
                   className="text-rose-800 dark:text-rose-400 hover:underline"
                 >
-                  News
+                  নিউজ
                 </a>
                 <a
                   href={`/sitemaps/sitemap-${l.code}.xml`}
@@ -1094,7 +834,7 @@ export function AdminSeoPanel() {
                   rel="noopener noreferrer"
                   className="text-stone-700 dark:text-stone-300 hover:underline"
                 >
-                  Web
+                  ওয়েব
                 </a>
                 <a
                   href={`/rss-${l.code}.xml`}
@@ -1112,18 +852,18 @@ export function AdminSeoPanel() {
 
       <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded p-5 space-y-3">
         <h3 className="font-serif text-lg font-bold">
-          SEO & Google News Submission History ({seoSubmissions.length})
+          এসইও ও গুগল নিউজ জমা দেওয়ার ইতিহাস ({seoSubmissions.length})
         </h3>
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left">
             <thead className="border-b border-stone-200 dark:border-stone-800 text-stone-500">
               <tr>
-                <th className="py-2 pr-4">Channel</th>
-                <th className="py-2 pr-4">URL</th>
-                <th className="py-2 pr-4">Mode</th>
-                <th className="py-2 pr-4">Status</th>
-                <th className="py-2 pr-4">Submitted</th>
-                <th className="py-2">Action</th>
+                <th className="py-2 pr-4">মাধ্যম</th>
+                <th className="py-2 pr-4">লিংক</th>
+                <th className="py-2 pr-4">ধরন</th>
+                <th className="py-2 pr-4">অবস্থা</th>
+                <th className="py-2 pr-4">সময়</th>
+                <th className="py-2">পদক্ষেপ</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
@@ -1144,7 +884,7 @@ export function AdminSeoPanel() {
                       onClick={() => void deleteSeoSubmission(sub.id)}
                       className="text-rose-700 hover:underline cursor-pointer"
                     >
-                      Delete
+                      মুছুন
                     </button>
                   </td>
                 </tr>
@@ -1207,7 +947,7 @@ export function AdminMarketingPanel() {
       pinterest: `${selectedArticle.title} | ALAMIVO\n${selectedArticle.excerpt}\n${trackedUrl}`,
     };
     navigator.clipboard?.writeText(map[kind]).catch(() => {});
-    showToast(`Copied ${kind.toUpperCase()} share copy`);
+    showToast(`${kind.toUpperCase()} শেয়ার কপি হয়েছে`);
   };
 
   return (
@@ -1226,7 +966,7 @@ export function AdminMarketingPanel() {
               <p className="text-stone-500 dark:text-stone-400">
                 {p.cost} · {p.rpm}
               </p>
-              <p className="text-stone-600 dark:text-stone-300">Best for: {p.bestFor}</p>
+              <p className="text-stone-600 dark:text-stone-300">সেরা ব্যবহার: {p.bestFor}</p>
             </div>
             <a
               href={p.url}
@@ -1234,7 +974,7 @@ export function AdminMarketingPanel() {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 font-semibold text-rose-800 dark:text-rose-400 hover:underline"
             >
-              <span>Open Portal</span>
+              <span>পোর্টাল খুলুন</span>
               <ExternalLink className="w-3 h-3" />
             </a>
           </div>
@@ -1245,11 +985,11 @@ export function AdminMarketingPanel() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded p-5 space-y-4">
           <h3 className="font-serif text-lg font-bold">
-            Campaign Budget &amp; RPM Calculator (Planner)
+            ক্যাম্পেইন বাজেট ও RPM ক্যালকুলেটর (পরিকল্পনাকারী)
           </h3>
           <div className="grid grid-cols-2 gap-4 text-xs">
             <div className="space-y-1">
-              <label className="font-semibold block">Daily Budget (USD)</label>
+              <label className="font-semibold block">দৈনিক বাজেট (USD)</label>
               <input
                 type="number"
                 min={0}
@@ -1259,7 +999,7 @@ export function AdminMarketingPanel() {
               />
             </div>
             <div className="space-y-1">
-              <label className="font-semibold block">Target Site RPM ($)</label>
+              <label className="font-semibold block">লক্ষ্য সাইট RPM ($)</label>
               <input
                 type="number"
                 min={1}
@@ -1271,23 +1011,23 @@ export function AdminMarketingPanel() {
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs pt-2">
             <div className="p-3 rounded bg-stone-50 dark:bg-stone-800">
-              <p className="text-stone-500">Monthly Spend</p>
+              <p className="text-stone-500">মাসিক খরচ</p>
               <p className="font-mono font-bold text-base tabular-nums">${monthlySpend}</p>
             </div>
             <div className="p-3 rounded bg-stone-50 dark:bg-stone-800">
-              <p className="text-stone-500">Est. US/UK Clicks</p>
+              <p className="text-stone-500">আনুমানিক ক্লিক</p>
               <p className="font-mono font-bold text-base tabular-nums">
                 {Number(estClicks || 0).toLocaleString()}
               </p>
             </div>
             <div className="p-3 rounded bg-stone-50 dark:bg-stone-800">
-              <p className="text-stone-500">Est. Pageviews</p>
+              <p className="text-stone-500">আনুমানিক পেজভিউ</p>
               <p className="font-mono font-bold text-base tabular-nums">
                 {Number(estPageviews || 0).toLocaleString()}
               </p>
             </div>
             <div className="p-3 rounded bg-stone-50 dark:bg-stone-800">
-              <p className="text-stone-500">Est. Ad Revenue</p>
+              <p className="text-stone-500">আনুমানিক আয়</p>
               <p className="font-mono font-bold text-base tabular-nums text-emerald-700 dark:text-emerald-400">
                 ${Number(estRevenue || 0).toLocaleString()}
               </p>
@@ -1296,9 +1036,9 @@ export function AdminMarketingPanel() {
         </div>
 
         <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded p-5 space-y-4 text-xs">
-          <h3 className="font-serif text-lg font-bold">UTM Campaign Builder & Social Amplifier</h3>
+          <h3 className="font-serif text-lg font-bold">UTM ক্যাম্পেইন বিল্ডার ও সোশ্যাল শেয়ার</h3>
           <div className="space-y-1">
-            <label className="font-semibold block">Select Story to Promote</label>
+            <label className="font-semibold block">প্রচারের জন্য সংবাদ নির্বাচন করুন</label>
             <select
               value={selectedArticleId}
               onChange={(e) => setSelectedArticleId(e.target.value)}
@@ -1316,21 +1056,21 @@ export function AdminMarketingPanel() {
               type="text"
               value={utmSource}
               onChange={(e) => setUtmSource(e.target.value)}
-              placeholder="UTM Source"
+              placeholder="UTM উৎস"
               className="px-2.5 py-2 rounded border border-stone-300 dark:border-stone-700 bg-transparent"
             />
             <input
               type="text"
               value={utmMedium}
               onChange={(e) => setUtmMedium(e.target.value)}
-              placeholder="UTM Medium"
+              placeholder="UTM মাধ্যম"
               className="px-2.5 py-2 rounded border border-stone-300 dark:border-stone-700 bg-transparent"
             />
             <input
               type="text"
               value={utmCampaign}
               onChange={(e) => setUtmCampaign(e.target.value)}
-              placeholder="Campaign Tag"
+              placeholder="ক্যাম্পেইন ট্যাগ"
               className="px-2.5 py-2 rounded border border-stone-300 dark:border-stone-700 bg-transparent"
             />
           </div>
@@ -1339,40 +1079,40 @@ export function AdminMarketingPanel() {
               type="button"
               onClick={() => {
                 navigator.clipboard?.writeText(trackedUrl).catch(() => {});
-                showToast('UTM link copied');
+                showToast('UTM লিংক কপি হয়েছে');
               }}
               className="inline-flex items-center gap-1 px-3 py-2 rounded border border-stone-300 dark:border-stone-700 font-semibold cursor-pointer"
             >
               <Copy className="w-3.5 h-3.5" />
-              <span>Copy UTM Link</span>
+              <span>UTM লিংক কপি</span>
             </button>
             <button
               type="button"
               onClick={() => void handleTrackCampaign()}
               className="px-3 py-2 rounded bg-rose-900 text-white font-semibold cursor-pointer"
             >
-              Track Campaign
+              ক্যাম্পেইন ট্র্যাক করুন
             </button>
             <button
               type="button"
               onClick={() => copySocialBrief('reddit')}
               className="px-2.5 py-2 rounded bg-stone-100 dark:bg-stone-800 font-semibold cursor-pointer"
             >
-              Copy Reddit
+              রেডিট কপি
             </button>
             <button
               type="button"
               onClick={() => copySocialBrief('x')}
               className="px-2.5 py-2 rounded bg-stone-100 dark:bg-stone-800 font-semibold cursor-pointer"
             >
-              Copy X / Threads
+              এক্স / থ্রেডস কপি
             </button>
             <button
               type="button"
               onClick={() => copySocialBrief('linkedin')}
               className="px-2.5 py-2 rounded bg-stone-100 dark:bg-stone-800 font-semibold cursor-pointer"
             >
-              Copy LinkedIn B2B
+              লিংকডইন কপি
             </button>
           </div>
         </div>
@@ -1381,19 +1121,19 @@ export function AdminMarketingPanel() {
       {/* Saved Campaigns */}
       <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded p-5 space-y-3">
         <h3 className="font-serif text-lg font-bold">
-          Active & Saved Traffic Campaigns ({campaigns.length})
+          সক্রিয় ও সংরক্ষিত ট্রাফিক ক্যাম্পেইন ({campaigns.length})
         </h3>
         {campaigns.length === 0 ? (
-          <p className="text-xs text-stone-500">No tracked campaigns yet.</p>
+          <p className="text-xs text-stone-500">এখনও কোনো ট্র্যাক করা ক্যাম্পেইন নেই।</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead className="border-b border-stone-200 dark:border-stone-800 text-stone-500">
                 <tr>
-                  <th className="py-2 pr-4">Campaign</th>
-                  <th className="py-2 pr-4">Channel</th>
-                  <th className="py-2 pr-4">Daily Budget</th>
-                  <th className="py-2">Actions</th>
+                  <th className="py-2 pr-4">ক্যাম্পেইন</th>
+                  <th className="py-2 pr-4">মাধ্যম</th>
+                  <th className="py-2 pr-4">দৈনিক বাজেট</th>
+                  <th className="py-2">পদক্ষেপ</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
@@ -1407,11 +1147,11 @@ export function AdminMarketingPanel() {
                         type="button"
                         onClick={() => {
                           navigator.clipboard?.writeText(c.targetUrl).catch(() => {});
-                          showToast('Campaign URL copied');
+                          showToast('ক্যাম্পেইন লিংক কপি হয়েছে');
                         }}
                         className="text-rose-800 dark:text-rose-400 hover:underline cursor-pointer"
                       >
-                        Copy URL
+                        লিংক কপি
                       </button>
                       <button
                         type="button"
@@ -1447,13 +1187,13 @@ export function AdminAuditPanel() {
     <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="font-serif text-lg font-bold">
-          Newsroom Audit Log ({filtered.length})
+          নিউজরুম অডিট লগ ({filtered.length})
         </h3>
         <input
           type="text"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
-          placeholder="Filter action, target, or admin..."
+          placeholder="কাজ, লক্ষ্য বা অ্যাডমিন খুঁজুন..."
           className="px-3 py-1.5 text-xs rounded border border-stone-300 dark:border-stone-700 bg-transparent w-64"
         />
       </div>
@@ -1462,18 +1202,18 @@ export function AdminAuditPanel() {
         <table className="w-full text-xs text-left">
           <thead className="border-b border-stone-200 dark:border-stone-800 text-stone-500">
             <tr>
-              <th className="py-2 pr-4">Timestamp</th>
-              <th className="py-2 pr-4">Action</th>
-              <th className="py-2 pr-4">Target</th>
-              <th className="py-2 pr-4">Details</th>
-              <th className="py-2">Actor</th>
+              <th className="py-2 pr-4">সময়</th>
+              <th className="py-2 pr-4">কাজ</th>
+              <th className="py-2 pr-4">লক্ষ্য</th>
+              <th className="py-2 pr-4">বিবরণ</th>
+              <th className="py-2">সম্পাদনকারী</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
             {filtered.length === 0 ? (
               <tr>
                 <td colSpan={5} className="py-8 text-center text-stone-500">
-                  No audit entries recorded yet.
+                  এখনও কোনো অডিট রেকর্ড জমা হয়নি।
                 </td>
               </tr>
             ) : (
@@ -1521,7 +1261,7 @@ export function AdminSettingsPanel() {
     >
       <div className="flex items-center justify-between border-b border-stone-200 dark:border-stone-800 pb-4">
         <h3 className="font-serif text-lg font-bold text-stone-950 dark:text-white">
-          Portal Identity, Contacts & Official Social Links
+          পোর্টাল পরিচয়, যোগাযোগ ও অফিসিয়াল সোশ্যাল লিংক
         </h3>
         <button
           type="submit"
@@ -1529,13 +1269,13 @@ export function AdminSettingsPanel() {
           className="inline-flex items-center gap-1.5 px-4 py-2 bg-rose-900 hover:bg-rose-800 text-white font-semibold rounded cursor-pointer"
         >
           <Save className="w-3.5 h-3.5" />
-          <span>{saving ? 'Saving...' : 'Save All Settings'}</span>
+          <span>{saving ? 'সংরক্ষণ হচ্ছে...' : 'সব সেটিংস সংরক্ষণ করুন'}</span>
         </button>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-1">
-          <label className="font-semibold block">Portal Name</label>
+          <label className="font-semibold block">পোর্টালের নাম</label>
           <input
             type="text"
             value={form.siteName}
@@ -1544,7 +1284,7 @@ export function AdminSettingsPanel() {
           />
         </div>
         <div className="space-y-1">
-          <label className="font-semibold block">Tagline</label>
+          <label className="font-semibold block">ট্যাগলাইন</label>
           <input
             type="text"
             value={form.siteTagline}
@@ -1553,7 +1293,7 @@ export function AdminSettingsPanel() {
           />
         </div>
         <div className="md:col-span-2 space-y-1">
-          <label className="font-semibold block">Portal Meta Description</label>
+          <label className="font-semibold block">পোর্টাল মেটা বিবরণ</label>
           <textarea
             rows={2}
             value={form.siteDescription}
@@ -1562,7 +1302,7 @@ export function AdminSettingsPanel() {
           />
         </div>
         <div className="space-y-1">
-          <label className="font-semibold block">Editor Name</label>
+          <label className="font-semibold block">সম্পাদকের নাম</label>
           <input
             type="text"
             value={form.editorName}
@@ -1571,7 +1311,7 @@ export function AdminSettingsPanel() {
           />
         </div>
         <div className="space-y-1">
-          <label className="font-semibold block">Publisher Name</label>
+          <label className="font-semibold block">প্রকাশকের নাম</label>
           <input
             type="text"
             value={form.publisherName}
@@ -1580,7 +1320,7 @@ export function AdminSettingsPanel() {
           />
         </div>
         <div className="space-y-1">
-          <label className="font-semibold block">Contact Email</label>
+          <label className="font-semibold block">যোগাযোগের ইমেইল</label>
           <input
             type="email"
             value={form.contactEmail}
@@ -1589,7 +1329,7 @@ export function AdminSettingsPanel() {
           />
         </div>
         <div className="space-y-1">
-          <label className="font-semibold block">Contact Phone</label>
+          <label className="font-semibold block">যোগাযোগের ফোন</label>
           <input
             type="text"
             value={form.contactPhone}
@@ -1598,7 +1338,7 @@ export function AdminSettingsPanel() {
           />
         </div>
         <div className="md:col-span-2 space-y-1">
-          <label className="font-semibold block">Office Address</label>
+          <label className="font-semibold block">অফিসের ঠিকানা</label>
           <input
             type="text"
             value={form.officeAddress}
@@ -1609,23 +1349,23 @@ export function AdminSettingsPanel() {
       </div>
 
       <div className="pt-4 border-t border-stone-200 dark:border-stone-800 space-y-3">
-        <h4 className="font-bold text-sm">Social Channels (USA & Global Networks)</h4>
+        <h4 className="font-bold text-sm">সোশ্যাল চ্যানেলসমূহ</h4>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           {(
             [
-              ['facebookUrl', 'Facebook URL'],
-              ['xUrl', 'X (Twitter) URL'],
-              ['instagramUrl', 'Instagram URL'],
-              ['youtubeUrl', 'YouTube URL'],
-              ['tiktokUrl', 'TikTok URL'],
-              ['linkedinUrl', 'LinkedIn URL'],
-              ['redditUrl', 'Reddit URL'],
-              ['threadsUrl', 'Threads URL'],
-              ['blueskyUrl', 'Bluesky URL'],
-              ['snapchatUrl', 'Snapchat URL'],
-              ['pinterestUrl', 'Pinterest URL'],
-              ['whatsappChannelUrl', 'WhatsApp Channel URL'],
-              ['telegramUrl', 'Telegram URL'],
+              ['facebookUrl', 'ফেসবুক লিংক'],
+              ['xUrl', 'এক্স (টুইটার) লিংক'],
+              ['instagramUrl', 'ইনস্টাগ্রাম লিংক'],
+              ['youtubeUrl', 'ইউটিউব লিংক'],
+              ['tiktokUrl', 'টিকটক লিংক'],
+              ['linkedinUrl', 'লিংকডইন লিংক'],
+              ['redditUrl', 'রেডিট লিংক'],
+              ['threadsUrl', 'থ্রেডস লিংক'],
+              ['blueskyUrl', 'ব্লুস্কাই লিংক'],
+              ['snapchatUrl', 'স্ন্যাপচ্যাট লিংক'],
+              ['pinterestUrl', 'পিন্টারেস্ট লিংক'],
+              ['whatsappChannelUrl', 'হোয়াটসঅ্যাপ চ্যানেল লিংক'],
+              ['telegramUrl', 'টেলিগ্রাম লিংক'],
             ] as const
           ).map(([field, label]) => (
             <div key={field} className="space-y-1">

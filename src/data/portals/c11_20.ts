@@ -156,7 +156,7 @@ export const COUNTRIES_11_20: HighCpmCountryGroup[] = [
     ['Voetbal International', 'www.vi.nl', 'www.vi.nl/rss', 'sports'],
     ['Motorsport.com NL', 'nl.motorsport.com', 'nl.motorsport.com/rss/all/news/', 'sports'],
     ['Follow the Money', 'www.ftm.nl', 'www.ftm.nl/rss', 'politics'],
-  ]),
+  ], 'nl'),
   buildCountryGroup(14, 'SE', 'Sweden', '$12–$19 RPM', [
     ['SVT Nyheter', 'www.svt.se/nyheter', 'www.svt.se/nyheter/rss.xml', 'international'],
     ['Sveriges Radio (Ekot)', 'sverigesradio.se', 'api.sr.se/api/rss/program/83', 'international'],
@@ -208,7 +208,7 @@ export const COUNTRIES_11_20: HighCpmCountryGroup[] = [
     ['M3 IDG Sweden', 'www.m3.se', 'www.m3.se/feed', 'technology'],
     ['Fotbollskanalen', 'www.fotbollskanalen.se', 'www.fotbollskanalen.se/rss', 'sports'],
     ['Sportbladet', 'www.aftonbladet.se/sportbladet', 'rss.aftonbladet.se/rss2/small/pages/sections/sportbladet/', 'sports'],
-  ]),
+  ], 'sv'),
   buildCountryGroup(15, 'AE', 'United Arab Emirates', '$11–$19 RPM', [
     ['Gulf News', 'gulfnews.com', 'gulfnews.com/rss', 'business'],
     ['Khaleej Times', 'www.khaleejtimes.com', 'www.khaleejtimes.com/rss', 'business'],
@@ -312,7 +312,7 @@ export const COUNTRIES_11_20: HighCpmCountryGroup[] = [
     ['SuomiKiekko', 'www.suomikiekko.com', 'www.suomikiekko.com/feed/', 'sports'],
     ['Jatkoaika.com', 'www.jatkoaika.com', 'www.jatkoaika.com/rss/uutiset.xml', 'sports'],
     ['Finland Today', 'finlandtoday.fi', 'finlandtoday.fi/feed/', 'international'],
-  ]),
+  ], 'fi'),
   buildCountryGroup(17, 'AT', 'Austria', '$10–$18 RPM', [
     ['ORF News', 'orf.at', 'rss.orf.at/news.xml', 'international'],
     ['Der Standard', 'www.derstandard.at', 'www.derstandard.at/rss', 'politics'],

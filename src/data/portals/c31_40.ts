@@ -416,7 +416,7 @@ export const COUNTRIES_31_40: HighCpmCountryGroup[] = [
     ['KlikDokter', 'www.klikdokter.com', 'www.klikdokter.com/rss', 'health'],
     ['Fimela.com', 'www.fimela.com', 'www.fimela.com/rss', 'lifestyle'],
     ['Grid.ID', 'www.grid.id', 'www.grid.id/rss', 'lifestyle'],
-  ]),
+  ], 'id'),
   buildCountryGroup(39, 'TR', 'Turkey', '$6–$11 RPM', [
     ['Anadolu Agency English', 'www.aa.com.tr/en', 'www.aa.com.tr/en/rss/default?cat=live', 'international'],
     ['Daily Sabah', 'www.dailysabah.com', 'www.dailysabah.com/rssFeed/1', 'international'],

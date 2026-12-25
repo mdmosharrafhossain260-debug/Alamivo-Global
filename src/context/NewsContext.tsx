@@ -12,6 +12,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
   limit,
   onSnapshot,
   orderBy,
@@ -354,15 +355,13 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
     }
   });
 
+  const [detectedCountry, setDetectedCountry] = useState<string>('');
   const [language, setLanguageState] = useState<LanguageCode>(() => {
     try {
       if (initialLoc.urlLang && LANGUAGE_MAP[initialLoc.urlLang]) return initialLoc.urlLang;
       const params = new URLSearchParams(window.location.search);
       const urlLang = (params.get('lang') || '').toLowerCase() as LanguageCode;
       if (urlLang && LANGUAGE_MAP[urlLang]) return urlLang;
-      const manual = localStorage.getItem('alamivo_lang_manual') === 'true';
-      const saved = localStorage.getItem('alamivo_lang') as LanguageCode | null;
-      if (manual && saved && LANGUAGE_MAP[saved]) return saved;
       return detectBrowserLocaleLanguage();
     } catch {
       return 'en';
@@ -377,6 +376,11 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
     ja: /[\u3040-\u30FF\u4E00-\u9FFF]/,
     ur: /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/,
     ko: /[\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F]/,
+    fa: /[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF]/,
+    th: /[\u0E00-\u0E7F]/,
+    uk: /[\u0400-\u04FF]/,
+    el: /[\u0370-\u03FF\u1F00-\u1FFF]/,
+    he: /[\u0590-\u05FF]/,
   };
   const CLIENT_SCRIPT_GLOBAL: Record<string, RegExp> = {
     bn: /[\u0980-\u09FF]/g,
@@ -387,6 +391,11 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
     ja: /[\u3040-\u30FF\u4E00-\u9FFF]/g,
     ur: /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/g,
     ko: /[\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F]/g,
+    fa: /[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF]/g,
+    th: /[\u0E00-\u0E7F]/g,
+    uk: /[\u0400-\u04FF]/g,
+    el: /[\u0370-\u03FF\u1F00-\u1FFF]/g,
+    he: /[\u0590-\u05FF]/g,
   };
 
   const ENGLISH_ONLY_STOPWORDS_GLOBAL =
@@ -425,13 +434,13 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
     }
     // Reject untranslated lowercase English words fused directly to Indic/Arabic/Urdu words (e.g. "Mentorsরা")
     if (
-      ['bn', 'hi', 'ar', 'ur'].includes(lang) &&
+      ['bn', 'hi', 'ar', 'ur', 'fa'].includes(lang) &&
       /[a-z]{3,}[\u0600-\u06FF\u0900-\u0DFF]/.test(plain)
     ) {
       return false;
     }
-    // Reject leaked untranslated English prose clauses in non-Latin targets (bn, zh, hi, ar, ru, ja, ur, ko)
-    if (['bn', 'zh', 'hi', 'ar', 'ru', 'ja', 'ur', 'ko'].includes(lang)) {
+    // Reject leaked untranslated English prose clauses in non-Latin targets
+    if (['bn', 'zh', 'hi', 'ar', 'ru', 'ja', 'ur', 'ko', 'fa', 'th', 'uk', 'el', 'he'].includes(lang)) {
       if (/(?:\b[a-z]{2,}\b\s+){3,}\b[a-z]{2,}\b/.test(plain)) {
         return false;
       }
@@ -463,8 +472,12 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
         }
       }
     }
-    // Reject leaked English sentences inside Latin targets (es, fr, pt, de, it, tr, id)
-    if (lang === 'es' || lang === 'fr' || lang === 'pt' || lang === 'de' || lang === 'it' || lang === 'tr' || lang === 'id') {
+    // Reject leaked English sentences inside Latin targets
+    if (
+      ['es', 'fr', 'pt', 'de', 'it', 'tr', 'id', 'vi', 'pl', 'ms', 'nl', 'ro', 'sv', 'cs', 'hu', 'da', 'fi', 'no'].includes(
+        lang
+      )
+    ) {
       const enStopHits = new Set(
         (plain.match(ENGLISH_ONLY_STOPWORDS_GLOBAL) || []).map((w) => w.toLowerCase())
       );
@@ -575,17 +588,8 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
     };
   }, [initialLoc.shortCode, initialLoc.param]);
 
-  // Auto-detect visitor's country/location language unless explicitly overridden via path prefix, ?lang=, or Global Translate menu
+  // Detect visitor location via server geo/timezone/browser locale and route root URL to that country's language subpage
   useEffect(() => {
-    try {
-      if (initialLoc.urlLang || initialLoc.shortCode) return;
-      const params = new URLSearchParams(window.location.search);
-      const urlLang = (params.get('lang') || '').toLowerCase() as LanguageCode;
-      if (urlLang && LANGUAGE_MAP[urlLang]) return;
-      if (localStorage.getItem('alamivo_lang_manual') === 'true') return;
-    } catch {
-      // ignore storage errors
-    }
     let active = true;
     const visitorTz = (() => {
       try {
@@ -594,19 +598,58 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
         return '';
       }
     })();
+    const shouldAutoRedirect = (() => {
+      try {
+        if (initialLoc.urlLang || initialLoc.shortCode) return false;
+        const curPath = window.location.pathname;
+        if (curPath.startsWith('/admin') || curPath.startsWith('/s/') || curPath.startsWith('/a/')) {
+          return false;
+        }
+        const params = new URLSearchParams(window.location.search);
+        const urlLang = (params.get('lang') || '').toLowerCase() as LanguageCode;
+        if (urlLang && LANGUAGE_MAP[urlLang]) return false;
+        return true;
+      } catch {
+        return false;
+      }
+    })();
+
+    const applyDetectedLang = (langCode: LanguageCode) => {
+      if (!LANGUAGE_MAP[langCode] || !shouldAutoRedirect) return;
+      setLanguageState(langCode);
+      try {
+        localStorage.setItem('alamivo_lang', langCode);
+        const curPath = window.location.pathname;
+        const targetPath = buildLocalizedPath(curPath, langCode);
+        if (targetPath !== curPath) {
+          const qs = window.location.search || '';
+          window.history.replaceState(null, '', `${targetPath}${qs}`);
+        }
+      } catch {
+        // ignore history/storage errors
+      }
+    };
+
+    // Immediate browser-locale redirect before network completes for non-English visitors on root
+    if (shouldAutoRedirect) {
+      const immediateLang = detectBrowserLocaleLanguage();
+      if (immediateLang && immediateLang !== 'en') {
+        applyDetectedLang(immediateLang);
+      }
+    }
+
     fetch(`/api/geo-language?tz=${encodeURIComponent(visitorTz)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
-        if (!active || !data?.language) return;
+        if (!active || !data) return;
+        if (typeof data.country === 'string' && data.country.trim()) {
+          setDetectedCountry(data.country.trim().toUpperCase());
+        }
+        if (!shouldAutoRedirect || !data.language) return;
         const detected = data.language as LanguageCode;
         if (!LANGUAGE_MAP[detected]) return;
-        try {
-          if (localStorage.getItem('alamivo_lang_manual') === 'true') return;
-        } catch {
-          // ignore
-        }
         if (data.detectedByCountry || detected !== 'en') {
-          setLanguageState(detected);
+          applyDetectedLang(detected);
         }
       })
       .catch(() => {});
@@ -757,7 +800,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
   const refreshWorkspace = useCallback(async () => {
     try {
       const headers = await getAuthHeaders();
-      const r = await fetch('/api/workspace', { headers });
+      const r = await fetch('/api/workspace', { headers, cache: 'no-store' });
       if (r.ok) {
         const data = await r.json();
         if (data?.workspace) {
@@ -775,7 +818,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let active = true;
     getAuthHeaders()
-      .then((headers) => fetch('/api/workspace', { headers }))
+      .then((headers) => fetch('/api/workspace', { headers, cache: 'no-store' }))
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (active && data?.workspace) {
@@ -929,158 +972,224 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
   const syncedArtStampRef = useRef<Map<string, string>>(new Map());
   const syncedMetaStampRef = useRef<Map<string, string>>(new Map());
 
-  // Firestore Public Listeners (bounded with limit and rules-aligned filters)
+  // Firestore Sync:
+  // - Admin: live listeners for instant CMS editing (without wasted article_translations bulk reads)
+  // - Public visitors: lightweight one-time getDocs/getDoc cached 5 min in sessionStorage,
+  //   querying newest published articles first so daily free-tier read quota is never exhausted.
   useEffect(() => {
-    const unsubs: Array<() => void> = [];
+    const isQuotaErr = (err: unknown): boolean => {
+      const msg = err instanceof Error ? err.message : String(err || '');
+      return /quota|resource-exhausted|429/i.test(msg);
+    };
 
-    const articlesQuery = isAdmin
-      ? query(collection(db, 'articles'), orderBy('publishedAt', 'desc'), limit(1000))
-      : query(collection(db, 'articles'), where('status', '==', 'published'), limit(1000));
-
-    unsubs.push(
-      onSnapshot(
-        articlesQuery,
-        (snap) => {
-          setCloudArticles(snap.docs.map((d) => ({ ...(d.data() as Article), id: d.id })));
-          setCloudArticlesLoaded(true);
-        },
-        (err) => {
-          console.warn('Articles listener:', err.message);
-          setCloudArticlesLoaded(true);
+    if (isAdmin) {
+      const unsubs: Array<() => void> = [];
+      let quotaStopped = false;
+      const onErr = (label: string) => (err: unknown) => {
+        if (isQuotaErr(err)) {
+          quotaStopped = true;
+          console.warn(`${label}: Firestore quota limit reached — serving cached/server posts.`);
+          return;
         }
-      )
-    );
+        const msg = err instanceof Error ? err.message : String(err || '');
+        console.warn(`${label}:`, msg);
+      };
 
-    const breakingQuery = isAdmin
-      ? query(collection(db, 'breaking_news'), limit(50))
-      : query(collection(db, 'breaking_news'), where('isActive', '==', true), limit(50));
-
-    unsubs.push(
-      onSnapshot(
-        breakingQuery,
-        (snap) => {
-          setCloudBreaking(snap.docs.map((d) => ({ ...(d.data() as BreakingNewsItem), id: d.id })));
-        },
-        (err) => console.warn('Breaking listener:', err.message)
-      )
-    );
-
-    const catQuery = isAdmin
-      ? query(collection(db, 'categories'), limit(50))
-      : query(collection(db, 'categories'), where('isActive', '==', true), limit(50));
-
-    unsubs.push(
-      onSnapshot(
-        catQuery,
-        (snap) => {
-          setCloudCategories(snap.docs.map((d) => ({ ...(d.data() as Category), id: d.id })));
-        },
-        (err) => console.warn('Categories listener:', err.message)
-      )
-    );
-
-    const adQuery = isAdmin
-      ? query(collection(db, 'ad_slots'), limit(80))
-      : query(collection(db, 'ad_slots'), where('isEnabled', '==', true), limit(80));
-
-    unsubs.push(
-      onSnapshot(
-        adQuery,
-        (snap) => {
-          setCloudAdSlots(snap.docs.map((d) => ({ ...(d.data() as AdSlot), id: d.id })));
-        },
-        (err) => console.warn('Ad slots listener:', err.message)
-      )
-    );
-
-    const secQuery = isAdmin
-      ? query(collection(db, 'homepage_sections'), limit(40))
-      : query(collection(db, 'homepage_sections'), where('isEnabled', '==', true), limit(40));
-
-    unsubs.push(
-      onSnapshot(
-        secQuery,
-        (snap) => {
-          setCloudSections(snap.docs.map((d) => ({ ...(d.data() as HomepageSection), id: d.id })));
-        },
-        (err) => console.warn('Sections listener:', err.message)
-      )
-    );
-
-    const repQuery = isAdmin
-      ? query(collection(db, 'reporters'), limit(50))
-      : query(collection(db, 'reporters'), where('isActive', '==', true), limit(50));
-
-    unsubs.push(
-      onSnapshot(
-        repQuery,
-        (snap) => {
-          setCloudReporters(snap.docs.map((d) => ({ ...(d.data() as Reporter), id: d.id })));
-        },
-        (err) => console.warn('Reporters listener:', err.message)
-      )
-    );
-
-    const affQuery = isAdmin
-      ? query(collection(db, 'affiliate_links'), limit(50))
-      : query(collection(db, 'affiliate_links'), where('isActive', '==', true), limit(50));
-
-    unsubs.push(
-      onSnapshot(
-        affQuery,
-        (snap) => {
-          setCloudAffiliates(snap.docs.map((d) => ({ ...(d.data() as AffiliateLink), id: d.id })));
-        },
-        (err) => console.warn('Affiliates listener:', err.message)
-      )
-    );
-
-    const cmtQuery = isAdmin
-      ? query(collection(db, 'comments'), limit(100))
-      : query(collection(db, 'comments'), where('status', '==', 'approved'), limit(100));
-
-    unsubs.push(
-      onSnapshot(
-        cmtQuery,
-        (snap) => {
-          setCloudComments(snap.docs.map((d) => ({ ...(d.data() as CommentItem), id: d.id })));
-        },
-        (err) => console.warn('Comments listener:', err.message)
-      )
-    );
-
-    unsubs.push(
-      onSnapshot(
-        doc(db, 'portal_settings', 'main'),
-        (snap) => {
-          if (snap.exists()) {
-            setCloudSettings(snap.data() as Partial<PortalSettings>);
+      unsubs.push(
+        onSnapshot(
+          query(collection(db, 'articles'), orderBy('publishedAt', 'desc'), limit(1000)),
+          (snap) => {
+            setCloudArticles(snap.docs.map((d) => ({ ...(d.data() as Article), id: d.id })));
+            setCloudArticlesLoaded(true);
+          },
+          (err) => {
+            onErr('Articles listener')(err);
+            setCloudArticlesLoaded(true);
           }
-        },
-        (err) => console.warn('Settings listener:', err.message)
-      )
-    );
+        )
+      );
 
-    unsubs.push(
-      onSnapshot(
-        query(collection(db, 'article_translations'), limit(1000)),
-        (snap) => {
-          const nextMap: Record<string, Record<string, Record<string, unknown>>> = {};
-          snap.docs.forEach((d) => {
-            const data = d.data() as { articleId?: string; langs?: Record<string, Record<string, unknown>> };
-            const artId = data.articleId || d.id;
-            if (artId && data.langs && typeof data.langs === 'object') {
-              nextMap[artId] = data.langs;
-            }
-          });
-          setCloudTranslations((prev) => ({ ...prev, ...nextMap }));
-        },
-        (err) => console.warn('Translations listener:', err.message)
-      )
-    );
+      if (!quotaStopped) {
+        unsubs.push(
+          onSnapshot(
+            query(collection(db, 'breaking_news'), limit(50)),
+            (snap) => setCloudBreaking(snap.docs.map((d) => ({ ...(d.data() as BreakingNewsItem), id: d.id }))),
+            onErr('Breaking listener')
+          ),
+          onSnapshot(
+            query(collection(db, 'categories'), limit(50)),
+            (snap) => setCloudCategories(snap.docs.map((d) => ({ ...(d.data() as Category), id: d.id }))),
+            onErr('Categories listener')
+          ),
+          onSnapshot(
+            query(collection(db, 'ad_slots'), limit(80)),
+            (snap) => setCloudAdSlots(snap.docs.map((d) => ({ ...(d.data() as AdSlot), id: d.id }))),
+            onErr('Ad slots listener')
+          ),
+          onSnapshot(
+            query(collection(db, 'homepage_sections'), limit(40)),
+            (snap) => setCloudSections(snap.docs.map((d) => ({ ...(d.data() as HomepageSection), id: d.id }))),
+            onErr('Sections listener')
+          ),
+          onSnapshot(
+            query(collection(db, 'reporters'), limit(50)),
+            (snap) => setCloudReporters(snap.docs.map((d) => ({ ...(d.data() as Reporter), id: d.id }))),
+            onErr('Reporters listener')
+          ),
+          onSnapshot(
+            query(collection(db, 'affiliate_links'), limit(50)),
+            (snap) => setCloudAffiliates(snap.docs.map((d) => ({ ...(d.data() as AffiliateLink), id: d.id }))),
+            onErr('Affiliates listener')
+          ),
+          onSnapshot(
+            query(collection(db, 'comments'), limit(100)),
+            (snap) => setCloudComments(snap.docs.map((d) => ({ ...(d.data() as CommentItem), id: d.id }))),
+            onErr('Comments listener')
+          ),
+          onSnapshot(
+            doc(db, 'portal_settings', 'main'),
+            (snap) => {
+              if (snap.exists()) setCloudSettings(snap.data() as Partial<PortalSettings>);
+            },
+            onErr('Settings listener')
+          )
+        );
+      }
+
+      return () => {
+        unsubs.forEach((fn) => fn());
+      };
+    }
+
+    // Public reader path: one-time bounded fetch cached for 5 minutes in sessionStorage
+    let cancelled = false;
+    const PUB_CACHE_KEY = 'alamivo_fs_pub_cache_v1';
+    const PUB_CACHE_TTL_MS = 5 * 60_000;
+
+    type PubCachePayload = {
+      ts: number;
+      articles?: Article[];
+      breaking?: BreakingNewsItem[];
+      categories?: Category[];
+      adSlots?: AdSlot[];
+      sections?: HomepageSection[];
+      reporters?: Reporter[];
+      affiliates?: AffiliateLink[];
+      comments?: CommentItem[];
+      settings?: Partial<PortalSettings> | null;
+    };
+
+    const applyPayload = (p: PubCachePayload) => {
+      if (Array.isArray(p.articles) && p.articles.length > 0) setCloudArticles(p.articles);
+      if (Array.isArray(p.breaking) && p.breaking.length > 0) setCloudBreaking(p.breaking);
+      if (Array.isArray(p.categories) && p.categories.length > 0) setCloudCategories(p.categories);
+      if (Array.isArray(p.adSlots) && p.adSlots.length > 0) setCloudAdSlots(p.adSlots);
+      if (Array.isArray(p.sections) && p.sections.length > 0) setCloudSections(p.sections);
+      if (Array.isArray(p.reporters) && p.reporters.length > 0) setCloudReporters(p.reporters);
+      if (Array.isArray(p.affiliates) && p.affiliates.length > 0) setCloudAffiliates(p.affiliates);
+      if (Array.isArray(p.comments) && p.comments.length > 0) setCloudComments(p.comments);
+      if (p.settings) setCloudSettings(p.settings);
+    };
+
+    try {
+      const raw = sessionStorage.getItem(PUB_CACHE_KEY);
+      if (raw) {
+        const cached = JSON.parse(raw) as PubCachePayload;
+        if (cached && typeof cached.ts === 'number' && Date.now() - cached.ts < PUB_CACHE_TTL_MS) {
+          applyPayload(cached);
+          setCloudArticlesLoaded(true);
+          return;
+        }
+      }
+    } catch {
+      // ignore storage read issues
+    }
+
+    const fetchPublicOnce = async () => {
+      const payload: PubCachePayload = { ts: Date.now() };
+      let hitQuota = false;
+      try {
+        // Fetch newest published articles first so fresh posts always surface at the top
+        let artSnap;
+        try {
+          artSnap = await getDocs(
+            query(
+              collection(db, 'articles'),
+              where('status', '==', 'published'),
+              orderBy('publishedAt', 'desc'),
+              limit(60)
+            )
+          );
+        } catch (idxErr) {
+          if (isQuotaErr(idxErr)) {
+            hitQuota = true;
+          } else {
+            artSnap = await getDocs(
+              query(collection(db, 'articles'), where('status', '==', 'published'), limit(60))
+            );
+          }
+        }
+        if (artSnap) {
+          payload.articles = artSnap.docs.map((d) => ({ ...(d.data() as Article), id: d.id }));
+        }
+      } catch (err) {
+        if (isQuotaErr(err)) hitQuota = true;
+      }
+
+      if (!hitQuota && !cancelled) {
+        const [brkRes, catRes, adRes, secRes, repRes, affRes, cmtRes, setRes] =
+          await Promise.allSettled([
+            getDocs(query(collection(db, 'breaking_news'), where('isActive', '==', true), limit(25))),
+            getDocs(query(collection(db, 'categories'), where('isActive', '==', true), limit(35))),
+            getDocs(query(collection(db, 'ad_slots'), where('isEnabled', '==', true), limit(60))),
+            getDocs(query(collection(db, 'homepage_sections'), where('isEnabled', '==', true), limit(30))),
+            getDocs(query(collection(db, 'reporters'), where('isActive', '==', true), limit(30))),
+            getDocs(query(collection(db, 'affiliate_links'), where('isActive', '==', true), limit(30))),
+            getDocs(query(collection(db, 'comments'), where('status', '==', 'approved'), limit(40))),
+            getDoc(doc(db, 'portal_settings', 'main')),
+          ]);
+        if (brkRes.status === 'fulfilled') {
+          payload.breaking = brkRes.value.docs.map((d) => ({ ...(d.data() as BreakingNewsItem), id: d.id }));
+        }
+        if (catRes.status === 'fulfilled') {
+          payload.categories = catRes.value.docs.map((d) => ({ ...(d.data() as Category), id: d.id }));
+        }
+        if (adRes.status === 'fulfilled') {
+          payload.adSlots = adRes.value.docs.map((d) => ({ ...(d.data() as AdSlot), id: d.id }));
+        }
+        if (secRes.status === 'fulfilled') {
+          payload.sections = secRes.value.docs.map((d) => ({ ...(d.data() as HomepageSection), id: d.id }));
+        }
+        if (repRes.status === 'fulfilled') {
+          payload.reporters = repRes.value.docs.map((d) => ({ ...(d.data() as Reporter), id: d.id }));
+        }
+        if (affRes.status === 'fulfilled') {
+          payload.affiliates = affRes.value.docs.map((d) => ({ ...(d.data() as AffiliateLink), id: d.id }));
+        }
+        if (cmtRes.status === 'fulfilled') {
+          payload.comments = cmtRes.value.docs.map((d) => ({ ...(d.data() as CommentItem), id: d.id }));
+        }
+        if (setRes.status === 'fulfilled' && setRes.value.exists()) {
+          payload.settings = setRes.value.data() as Partial<PortalSettings>;
+        }
+      }
+
+      if (!cancelled) {
+        applyPayload(payload);
+        setCloudArticlesLoaded(true);
+        try {
+          // Even on quota hit, cache empty timestamp briefly so reloads don't hammer Firestore
+          sessionStorage.setItem(PUB_CACHE_KEY, JSON.stringify(payload));
+        } catch {
+          // ignore storage quota errors
+        }
+      }
+    };
+
+    void fetchPublicOnce();
 
     return () => {
-      unsubs.forEach((fn) => fn());
+      cancelled = true;
     };
   }, [isAdmin]);
 
@@ -1421,6 +1530,16 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
       if (!doesArticleBelongToEdition(art, language)) {
         continue;
       }
+      // If the article was written directly in this country's language, show it immediately without translation.
+      if (art.nativeEditionLang && art.nativeEditionLang === language) {
+        ids.add(art.id);
+        continue;
+      }
+      const scriptRe = CLIENT_SCRIPT_REGEX[language];
+      if (scriptRe && art.editionLang === language && scriptRe.test(art.title || '') && scriptRe.test(art.content || '')) {
+        ids.add(art.id);
+        continue;
+      }
       const matchesSeed = seedTitleById.get(art.id) === art.title;
       const seedTr = matchesSeed ? artDict[art.id] : undefined;
       const cloudTr = cloudTranslations[art.id]?.[language] as Record<string, unknown> | undefined;
@@ -1620,10 +1739,19 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
   }, [cloudAdSlots, workspace.adSlots]);
 
   const adSlots = useMemo<AdSlot[]>(() => {
-    if (language === 'en' || route === 'admin') return rawAdSlots;
+    if (route === 'admin') return rawAdSlots;
+    const matched = rawAdSlots.filter((s) => {
+      const langs = s.targetLanguages && s.targetLanguages.length > 0 ? s.targetLanguages : null;
+      const countries = s.targetCountries && s.targetCountries.length > 0 ? s.targetCountries : null;
+      if (!langs && !countries) return true;
+      const langOk = Boolean(langs && langs.includes(language));
+      const countryOk = Boolean(countries && detectedCountry && countries.includes(detectedCountry));
+      return langOk || countryOk;
+    });
+    if (language === 'en') return matched;
     const adDict = SEED_AD_TRANSLATIONS[language] || {};
     const dyn = dynamicTranslations[language] || {};
-    return rawAdSlots.map((s) => {
+    return matched.map((s) => {
       const tr = adDict[s.id];
       return {
         ...s,
@@ -1633,7 +1761,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
           : s.adText,
       };
     });
-  }, [rawAdSlots, language, route, dynamicTranslations]);
+  }, [rawAdSlots, language, detectedCountry, route, dynamicTranslations]);
 
   const rawHomepageSections = useMemo<HomepageSection[]>(() => {
     const map = new Map<string, HomepageSection>();
@@ -1761,356 +1889,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
     };
   }, [language, route, fetchAndHydrateBundle]);
 
-  // Translate ALL non-seed and missing items reliably across all 6 languages via /api/translate
-  // Priority Lane 1: headlines, excerpts, active article body, navigation categories, ads, sections, affiliates, alerts & names
-  // Priority Lane 2: remaining full bodies, captions, credits, comments, and tags
-  useEffect(() => {
-    if (language === 'en' || route === 'admin') return;
-    if (bundleHydrationReadyLang !== language) return;
-    const reqLang = language;
-    const artDict = SEED_ARTICLE_TRANSLATIONS[reqLang] || {};
-    const brkDict = SEED_BREAKING_TRANSLATIONS[reqLang] || {};
-    const personDict = SEED_PERSON_NAMES[reqLang] || {};
-    const creditDict = SEED_PHOTO_CREDITS[reqLang] || {};
-    const captionDict = SEED_IMAGE_CAPTIONS[reqLang] || {};
-    const tagDict = SEED_TAG_TRANSLATIONS[reqLang] || {};
-    const catDict = CATEGORY_TRANSLATIONS[reqLang] || {};
-    const secDict = SECTION_TRANSLATIONS[reqLang] || {};
-    const adDict = SEED_AD_TRANSLATIONS[reqLang] || {};
-    const affDict = SEED_AFFILIATE_TRANSLATIONS[reqLang] || {};
-    const cmtDict = SEED_COMMENT_TRANSLATIONS[reqLang] || {};
-    const existingDyn = dynamicTranslations[reqLang] || {};
-
-    if (!inFlightTranslationKeysRef.current[reqLang]) {
-      inFlightTranslationKeysRef.current[reqLang] = new Set();
-    }
-    if (!translationAttemptsRef.current[reqLang]) {
-      translationAttemptsRef.current[reqLang] = {};
-    }
-    if (!translationRetryAfterRef.current[reqLang]) {
-      translationRetryAfterRef.current[reqLang] = {};
-    }
-    if (!lastTranslatedSourceRef.current[reqLang]) {
-      lastTranslatedSourceRef.current[reqLang] = {};
-    }
-    const inFlight = inFlightTranslationKeysRef.current[reqLang];
-    const attempts = translationAttemptsRef.current[reqLang];
-    const retryAfter = translationRetryAfterRef.current[reqLang];
-    const lastSent = lastTranslatedSourceRef.current[reqLang];
-    const now = Date.now();
-
-    const priorityMap = new Map<string, string>();
-    const secondaryMap = new Map<string, string>();
-    const enqueueInto = (targetMap: Map<string, string>, key: string, text?: string) => {
-      const clean = text?.trim();
-      if (!clean) return;
-      if (inFlight.has(key) || priorityMap.has(key) || secondaryMap.has(key)) return;
-      const sourceChanged = Boolean(lastSent[key] && lastSent[key] !== clean);
-      if (
-        existingDyn[key] &&
-        isCleanDynamicTranslation(reqLang, existingDyn[key], clean) &&
-        !sourceChanged
-      ) {
-        return;
-      }
-      if (!sourceChanged && retryAfter[key] && now < retryAfter[key]) return;
-      targetMap.set(key, clean);
-    };
-
-    const editionRawArticles = rawAllArticles.filter(
-      (a) => isArticlePubliclyVisible(a) && doesArticleBelongToEdition(a, reqLang)
-    );
-    const orderedArticles =
-      route === 'article' && routeParam
-        ? [...editionRawArticles].sort((a, b) => {
-            const aMatch = a.slug === routeParam || a.id === routeParam ? 0 : 1;
-            const bMatch = b.slug === routeParam || b.id === routeParam ? 0 : 1;
-            return aMatch - bMatch;
-          })
-        : route === 'category' && routeParam
-        ? [...editionRawArticles].sort((a, b) => {
-            const slug = routeParam.split('::')[0] || '';
-            const aMatch = a.categoryId === slug || a.categoryName.toLowerCase() === slug.toLowerCase() ? 0 : 1;
-            const bMatch = b.categoryId === slug || b.categoryName.toLowerCase() === slug.toLowerCase() ? 0 : 1;
-            return aMatch - bMatch;
-          })
-        : editionRawArticles;
-
-    // Pass 1: Categories, sections, ad slots, affiliates, visible headlines/excerpts, active article body, alerts & names
-    for (const c of rawCategories) {
-      const cTr = catDict[c.id];
-      if (!cTr?.name) enqueueInto(priorityMap, `cat:${c.id}:name`, c.name);
-      if (c.description && !cTr?.description) {
-        enqueueInto(secondaryMap, `cat:${c.id}:description`, c.description);
-      }
-      for (const sub of c.subCategories || []) {
-        if (!cTr?.subs?.[sub.id]) enqueueInto(priorityMap, `sub:${sub.id}:name`, sub.name);
-      }
-    }
-    for (const sec of rawHomepageSections) {
-      if (!secDict[sec.id]) enqueueInto(priorityMap, `sec:${sec.id}:title`, sec.title);
-    }
-    for (const s of rawAdSlots) {
-      const tr = adDict[s.id];
-      if (!tr?.name) enqueueInto(priorityMap, `ad:${s.id}:name`, s.name);
-      if (s.adText && !tr?.adText) enqueueInto(priorityMap, `ad:${s.id}:adText`, s.adText);
-    }
-    for (const af of rawAffiliateLinks) {
-      const tr = affDict[af.id];
-      if (!tr?.title) enqueueInto(priorityMap, `aff:${af.id}:title`, af.title);
-      if (af.badgeText && !tr?.badgeText) enqueueInto(priorityMap, `aff:${af.id}:badgeText`, af.badgeText);
-      if (af.ctaText && !tr?.ctaText) enqueueInto(priorityMap, `aff:${af.id}:ctaText`, af.ctaText);
-      if (af.customShareBody && !tr?.customShareBody) {
-        enqueueInto(secondaryMap, `aff:${af.id}:customShareBody`, af.customShareBody);
-      }
-    }
-
-    for (let artIdx = 0; artIdx < orderedArticles.length; artIdx += 1) {
-      const a = orderedArticles[artIdx];
-      const isActiveArticle =
-        route === 'article' && Boolean(routeParam) && (a.slug === routeParam || a.id === routeParam);
-      const isTopNewestBatch = artIdx < 16;
-      const matchesSeed = seedTitleById.get(a.id) === a.title && Boolean(artDict[a.id]);
-      const cloudTr = cloudTranslations[a.id]?.[reqLang] as Record<string, unknown> | undefined;
-      const hasCloud = (field: string, src?: string) =>
-        Boolean(src && typeof cloudTr?.[field] === 'string' && isCleanDynamicTranslation(reqLang, String(cloudTr[field]), src));
-
-      if (
-        !lookupDictionaryExact(reqLang, a.authorName) &&
-        !personDict[a.authorName] &&
-        !hasCloud('authorName', a.authorName)
-      ) {
-        enqueueInto(priorityMap, `art:${a.id}:authorName`, a.authorName);
-      }
-      if (!matchesSeed) {
-        // Prioritize title + excerpt + content together for active & top 16 newest articles
-        // so the strict per-language visibility gate unlocks the newest posts rapidly on every language click.
-        if (!hasCloud('title', a.title)) enqueueInto(priorityMap, `art:${a.id}:title`, a.title);
-        if (!hasCloud('excerpt', a.excerpt)) enqueueInto(priorityMap, `art:${a.id}:excerpt`, a.excerpt);
-        if (isActiveArticle || isTopNewestBatch) {
-          if (!hasCloud('content', a.content)) enqueueInto(priorityMap, `art:${a.id}:content`, a.content);
-        }
-        if (isActiveArticle) {
-          if (
-            a.authorDesignation &&
-            !lookupDictionaryExact(reqLang, a.authorDesignation) &&
-            !personDict[a.authorDesignation] &&
-            !hasCloud('authorDesignation', a.authorDesignation)
-          ) {
-            enqueueInto(priorityMap, `art:${a.id}:authorDesignation`, a.authorDesignation);
-          }
-          if (a.imageCaption && !captionDict[a.id] && !hasCloud('imageCaption', a.imageCaption)) {
-            enqueueInto(priorityMap, `art:${a.id}:imageCaption`, a.imageCaption);
-          }
-          if (a.seoTitle && !hasCloud('seoTitle', a.seoTitle)) {
-            enqueueInto(priorityMap, `art:${a.id}:seoTitle`, a.seoTitle);
-          }
-          if (a.seoDescription && !hasCloud('seoDescription', a.seoDescription)) {
-            enqueueInto(priorityMap, `art:${a.id}:seoDescription`, a.seoDescription);
-          }
-          if (a.imageAlt && !hasCloud('imageAlt', a.imageAlt)) {
-            enqueueInto(priorityMap, `art:${a.id}:imageAlt`, a.imageAlt);
-          }
-          if (a.focusKeyword && !hasCloud('focusKeyword', a.focusKeyword)) {
-            enqueueInto(priorityMap, `art:${a.id}:focusKeyword`, a.focusKeyword);
-          }
-        }
-      }
-    }
-    for (const r of rawReporters) {
-      if (!personDict[r.name]) {
-        enqueueInto(priorityMap, `rep:${r.id}:name`, r.name);
-      }
-    }
-    for (const b of rawBreakingNews) {
-      if (!brkDict[b.id] && !b.id.startsWith('auto-brk-')) {
-        enqueueInto(priorityMap, `brk:${b.id}`, b.title);
-      }
-    }
-
-    // Pass 2: Full bodies, credits, comments & tags for offscreen articles
-    for (const a of orderedArticles) {
-      const matchesSeed = seedTitleById.get(a.id) === a.title && Boolean(artDict[a.id]);
-      const cloudTr = cloudTranslations[a.id]?.[reqLang] as Record<string, unknown> | undefined;
-      const hasCloud = (field: string, src?: string) =>
-        Boolean(src && typeof cloudTr?.[field] === 'string' && isCleanDynamicTranslation(reqLang, String(cloudTr[field]), src));
-      const cloudTags =
-        cloudTr?.tagsMap && typeof cloudTr.tagsMap === 'object'
-          ? (cloudTr.tagsMap as Record<string, string>)
-          : {};
-      if (!matchesSeed) {
-        if (!hasCloud('content', a.content)) enqueueInto(secondaryMap, `art:${a.id}:content`, a.content);
-        if (a.authorDesignation && !personDict[a.authorDesignation] && !hasCloud('authorDesignation', a.authorDesignation)) {
-          enqueueInto(secondaryMap, `art:${a.id}:authorDesignation`, a.authorDesignation);
-        }
-        if (a.imageCaption && (!captionDict[a.id] || seedTitleById.get(a.id) !== a.title) && !hasCloud('imageCaption', a.imageCaption)) {
-          enqueueInto(secondaryMap, `art:${a.id}:imageCaption`, a.imageCaption);
-        }
-        if (a.seoTitle && !hasCloud('seoTitle', a.seoTitle)) {
-          enqueueInto(secondaryMap, `art:${a.id}:seoTitle`, a.seoTitle);
-        }
-        if (a.seoDescription && !hasCloud('seoDescription', a.seoDescription)) {
-          enqueueInto(secondaryMap, `art:${a.id}:seoDescription`, a.seoDescription);
-        }
-        if (a.imageAlt && !hasCloud('imageAlt', a.imageAlt)) {
-          enqueueInto(secondaryMap, `art:${a.id}:imageAlt`, a.imageAlt);
-        }
-        if (
-          a.imagePhotographer &&
-          !creditDict[a.imagePhotographer] &&
-          !personDict[a.imagePhotographer] &&
-          !hasCloud('imagePhotographer', a.imagePhotographer)
-        ) {
-          enqueueInto(secondaryMap, `art:${a.id}:imagePhotographer`, a.imagePhotographer);
-        }
-        for (const tg of a.tags || []) {
-          if (tg && !lookupDictionaryExact(reqLang, tg) && !tagDict[tg] && !cloudTags[tg]) {
-            enqueueInto(secondaryMap, `tag:${tg}`, tg);
-          }
-        }
-      }
-    }
-
-    const deletedComments = new Set(workspace.deletedCommentIds);
-    for (const c of [...cloudComments, ...DEFAULT_COMMENTS]) {
-      if (deletedComments.has(c.id)) continue;
-      if (!cmtDict[c.id]) enqueueInto(secondaryMap, `cmt:${c.id}:content`, c.content);
-      if (c.authorName && !personDict[c.authorName]) {
-        enqueueInto(secondaryMap, `cmt:${c.id}:authorName`, c.authorName);
-      }
-    }
-
-    const p1Batch = Array.from(priorityMap.entries())
-      .slice(0, 56)
-      .map(([key, text]) => ({ key, text }));
-    const p2Batch = Array.from(secondaryMap.entries())
-      .slice(0, p1Batch.length > 0 ? 4 : 10)
-      .map(([key, text]) => ({ key, text }));
-
-    if (p1Batch.length === 0 && p2Batch.length === 0) return;
-
-    const sendManagedBatch = (batch: Array<{ key: string; text: string }>, delayOnEndMs: number) => {
-      if (batch.length === 0) return;
-      setIsTranslating(true);
-      for (const item of batch) {
-        inFlight.add(item.key);
-        lastSent[item.key] = item.text;
-      }
-      let returnedCount = 0;
-      let rateLimitedOrFailed = false;
-      const returnedKeys = new Set<string>();
-      fetch('/api/translate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ targetLang: reqLang, items: batch }),
-      })
-        .then(async (r) => {
-          if (!r.ok) {
-            rateLimitedOrFailed = true;
-            return null;
-          }
-          return r.json();
-        })
-        .then(async (data) => {
-          if (activeLanguageRef.current !== reqLang) return;
-          const returned = ((data?.translations || {}) as Record<string, string>) || {};
-          const cleanReturned: Record<string, string> = {};
-          const missingForBrowser: Array<{ key: string; text: string }> = [];
-          for (const item of batch) {
-            const v = returned[item.key];
-            if (isCleanDynamicTranslation(reqLang, v, item.text)) {
-              cleanReturned[item.key] = v;
-              returnedKeys.add(item.key);
-              attempts[item.key] = 0;
-              delete retryAfter[item.key];
-              returnedCount += 1;
-            } else {
-              missingForBrowser.push(item);
-            }
-          }
-
-          if (missingForBrowser.length > 0) {
-            // Instant 0ms dictionary + visitor-IP neural MT fallback (works even when server Gemini quota hits 429)
-            const fallbackRes = await translateBatchInBrowserFallback(
-              reqLang,
-              missingForBrowser.slice(0, 20),
-              4
-            );
-            if (activeLanguageRef.current !== reqLang) return;
-            for (const item of missingForBrowser) {
-              const fbVal = fallbackRes[item.key];
-              if (isCleanDynamicTranslation(reqLang, fbVal, item.text)) {
-                cleanReturned[item.key] = fbVal;
-                returnedKeys.add(item.key);
-                attempts[item.key] = 0;
-                delete retryAfter[item.key];
-                returnedCount += 1;
-              } else {
-                const nextAttempt = (attempts[item.key] || 0) + 1;
-                attempts[item.key] = nextAttempt;
-                retryAfter[item.key] = Date.now() + (nextAttempt >= 3 ? 45_000 : 8_000);
-              }
-            }
-          }
-
-          if (returnedCount > 0) {
-            setDynamicTranslations((prev) => ({
-              ...prev,
-              [reqLang]: { ...(prev[reqLang] || {}), ...cleanReturned },
-            }));
-          }
-        })
-        .catch(() => {
-          rateLimitedOrFailed = true;
-          for (const item of batch) {
-            retryAfter[item.key] = Date.now() + 8_000;
-          }
-        })
-        .finally(() => {
-          for (const item of batch) {
-            inFlight.delete(item.key);
-          }
-          if (activeLanguageRef.current === reqLang) {
-            if (inFlight.size === 0) {
-              setIsTranslating(false);
-            }
-            const hasMoreQueued =
-              rateLimitedOrFailed ||
-              priorityMap.size > p1Batch.length ||
-              secondaryMap.size > p2Batch.length ||
-              batch.some((b) => !returnedKeys.has(b.key) && (attempts[b.key] || 0) < 3);
-            if (hasMoreQueued) {
-              window.setTimeout(() => {
-                if (activeLanguageRef.current === reqLang) {
-                  setTranslateTick((n) => n + 1);
-                }
-              }, rateLimitedOrFailed ? Math.max(delayOnEndMs, 3500) : delayOnEndMs);
-            }
-          }
-        });
-    };
-
-    if (p1Batch.length > 0) sendManagedBatch(p1Batch, 280);
-    if (p2Batch.length > 0) sendManagedBatch(p2Batch, 600);
-  }, [
-    language,
-    bundleHydrationReadyLang,
-    route,
-    routeParam,
-    rawAllArticles,
-    rawReporters,
-    rawBreakingNews,
-    rawCategories,
-    rawHomepageSections,
-    rawAdSlots,
-    rawAffiliateLinks,
-    cloudComments,
-    workspace.deletedCommentIds,
-    dynamicTranslations,
-    cloudTranslations,
-    seedTitleById,
-    translateTick,
-  ]);
+  // Live client translation is disabled: each country/language edition publishes its own dedicated articles.
 
   const rawComments = useMemo<CommentItem[]>(() => {
     const deleted = new Set(workspace.deletedCommentIds);
@@ -2406,11 +2185,13 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
     }
 
     const syncToFirestore = async () => {
+      let quotaHit = false;
       for (let i = 0; i < pendingArticles.length; i += 8) {
-        if (cancelled) return;
+        if (cancelled || quotaHit) return;
         const chunk = pendingArticles.slice(i, i + 8);
         await Promise.all(
           chunk.map(async (rawArt) => {
+            if (quotaHit) return;
             const stamp = `${rawArt.updatedAt || rawArt.publishedAt || ''}|${rawArt.status}|${rawArt.approvalStatus || ''}`;
             const cleanDoc = sanitizeArticleForFirestore(
               buildAutoSeoForArticle(rawArt, settings.siteName || 'ALAMIVO')
@@ -2419,6 +2200,10 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
               await setDoc(doc(db, 'articles', cleanDoc.id), cleanDoc);
               syncedArtStampRef.current.set(rawArt.id, stamp);
             } catch (err) {
+              const msg = err instanceof Error ? err.message : String(err || '');
+              if (/quota|resource-exhausted|429/i.test(msg)) {
+                quotaHit = true;
+              }
               console.warn(`Cloud backup skipped for ${rawArt.id}:`, err);
             }
           })
@@ -2666,7 +2451,14 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
         await persistArticleTranslationBundle(clean.id, precomputedTranslations);
       }
       const nonEnglishTargetLangs = eligibleLangs.filter((l) => l !== 'en');
-      if (publiclyLive && nonEnglishTargetLangs.length > 0 && precomputedLangCount < nonEnglishTargetLangs.length) {
+      const isAlreadyNativeForEdition =
+        Boolean(clean.nativeEditionLang && clean.nativeEditionLang === clean.editionLang);
+      if (
+        publiclyLive &&
+        !isAlreadyNativeForEdition &&
+        nonEnglishTargetLangs.length > 0 &&
+        precomputedLangCount < nonEnglishTargetLangs.length
+      ) {
         fetch('/api/news/translate-bundle', {
           method: 'POST',
           headers: authJsonHdrs,
@@ -2686,7 +2478,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
         deletedArticleIds: currentWs.deletedArticleIds.filter((id) => id !== clean.id),
         ...(nextSeoEntry ? { seoSubmissions: nextSeoEntry } : {}),
       });
-      if (publiclyLive && nonEnglishTargetLangs.length > 0) {
+      if (publiclyLive && !isAlreadyNativeForEdition && nonEnglishTargetLangs.length > 0) {
         void fetch('/api/translate/warm', {
           method: 'POST',
           headers: authJsonHdrs,
